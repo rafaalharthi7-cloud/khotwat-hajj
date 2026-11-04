@@ -309,15 +309,6 @@ function pick_cart_in_zone($zone_id) {
     $c = row("SELECT cart_id FROM CART WHERE zone_id = ? AND status = 'available' ORDER BY cart_id LIMIT 1 FOR UPDATE", 'i', [(int)$zone_id]);
     return $c ? (int)$c['cart_id'] : null;
 }
-function nearest_bookable_zone($conn, $lat, $lng) {
-    $best = null; $bd = null;
-    foreach (zone_overview(null, true) as $z) {
-        if ($z['lat'] === null || $z['lng'] === null) continue;
-        $d = pow($z['lat'] - $lat, 2) + pow($z['lng'] - $lng, 2);
-        if ($bd === null || $d < $bd) { $bd = $d; $best = $z; }
-    }
-    return $best;
-}
 
 // الطاقة الاستيعابية: العربات الموجودة فعليًا (الصيانة تُحسب لأنها تشغل مكان)
 function zone_cart_count($zone_id, $exclude_cart_id = 0) {

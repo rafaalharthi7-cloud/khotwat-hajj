@@ -1,7 +1,6 @@
 <?php
 require_once 'config/db.php';
 require_once 'includes/functions.php';
-ensure_zones($conn);
 
 $zones = zone_overview($conn, false);
 $me = current_user();

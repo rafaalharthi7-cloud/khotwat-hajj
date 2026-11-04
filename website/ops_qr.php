@@ -16,7 +16,7 @@ require_once 'includes/header.php';
 <div class="qr-grid">
 <?php foreach ($zones as $z): ?>
     <div class="qr-card">
-        <img src="assets/images/logo-light.png" alt="" class="qr-logo">
+        <img src="assets/images/logo.png" alt="" class="qr-logo">
         <h3><?php echo e($z['zone_name']); ?></h3>
         <div class="qr-img" data-url="<?php echo e(zone_qr_url($z['qr_code'])); ?>"></div>
         <div class="qr-code" dir="ltr"><?php echo e($z['qr_code']); ?></div>

@@ -1,7 +1,6 @@
 <?php
 require_once 'config/db.php';
 require_once 'includes/functions.php';
-ensure_zones($conn);
 
 if (isset($_GET['zone'])) {
     $zid = (int)$_GET['zone'];

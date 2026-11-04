@@ -103,7 +103,6 @@ function render_avatar($photo_url, $size = 44) {
     }
     return '<span class="avatar avatar-empty" style="width:' . (int)$size . 'px;height:' . (int)$size . 'px;font-size:' . round($size * 0.45) . 'px;"><i class="fa-solid fa-user"></i></span>';
 }
-function clean_input($data) { return htmlspecialchars(strip_tags(trim($data))); }
 function show_alert($message, $type = 'info') {
     $icon = ['info' => 'circle-info', 'error' => 'circle-exclamation', 'success' => 'circle-check', 'warning' => 'triangle-exclamation'][$type] ?? 'circle-info';
     return '<div class="alert alert-' . e($type) . '" role="status"><i class="fa-solid fa-' . $icon . '"></i><span>' . $message . '</span></div>';
@@ -171,6 +170,3 @@ function site_base_url() {
 }
 function zone_qr_url($code) { return site_base_url() . '/scan.php?code=' . urlencode($code); }
 
-// متوافق مع الصفحات القديمة
-function ensure_zones($conn, $force = false) { if ($force) ensure_default_zones($conn); }
-function ensure_phase3($conn) {}
