@@ -43,11 +43,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
-                  child: Image.asset('assets/logo.png', width: 34, height: 34),
-                ),
+                Image.asset('assets/logo.png', width: 46, height: 46),
                 const SizedBox(width: 10),
                 const Text('خطوة حاج', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
                 const Spacer(),

@@ -61,14 +61,8 @@ class _SplashScreenState extends State<SplashScreen> {
         backgroundColor: AppTheme.primaryColor,
         body: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
-              child: Image.asset('assets/logo.png', width: 90, height: 90),
-            ),
-            const SizedBox(height: 18),
-            const Text('خطوة حاج', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 24),
+            Image.asset('assets/logo.png', width: 220, height: 220),
+            const SizedBox(height: 28),
             const CircularProgressIndicator(color: AppTheme.secondaryColor),
           ]),
         ),
