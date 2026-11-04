@@ -17,7 +17,7 @@ require_once 'includes/header.php';
     <div class="hero-visual">
         <div class="hero-diamond">
             <div class="hero-diamond-inner">
-                <img src="assets/images/logo.png" alt="خطوة حاج" class="logo-img hero-logo">
+                <img src="assets/images/logo-full.png" alt="خطوة حاج" class="hero-logo">
             </div>
         </div>
     </div>

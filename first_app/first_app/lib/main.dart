@@ -61,7 +61,7 @@ class _SplashScreenState extends State<SplashScreen> {
         backgroundColor: AppTheme.primaryDark,
         body: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Image.asset('assets/logo.png', width: 220, height: 220),
+            Image.asset('assets/logo_full.png', width: 240, height: 240),
             const SizedBox(height: 28),
             const CircularProgressIndicator(color: AppTheme.secondaryColor),
           ]),
