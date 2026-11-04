@@ -132,14 +132,13 @@ class _OpsDashboardViewState extends State<OpsDashboardView> {
   Widget _kpi(String label, int n, Color color) => Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppTheme.card,
           borderRadius: BorderRadius.circular(16),
           border: Border(top: BorderSide(color: color, width: 4)),
-          boxShadow: const [BoxShadow(color: Color(0x120C5143), blurRadius: 10)],
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Text(label, style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
-          Text('$n', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: color == AppTheme.red ? AppTheme.red : AppTheme.primaryDark)),
+          Text('$n', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: color == AppTheme.red ? AppTheme.red : AppTheme.text)),
         ]),
       );
 

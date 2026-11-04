@@ -39,7 +39,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             width: double.infinity,
             padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 14, bottom: 46, left: 18, right: 18),
             decoration: const BoxDecoration(
-              gradient: LinearGradient(colors: [AppTheme.primaryColor, AppTheme.primaryDark], begin: Alignment.topRight, end: Alignment.bottomLeft),
+              gradient: LinearGradient(colors: [Color(0xFF2A3446), AppTheme.primaryDark], begin: Alignment.topRight, end: Alignment.bottomLeft),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
@@ -63,15 +63,15 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               const Text('احجز أقرب عربة نقل متاحة في مكة', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold, height: 1.4)),
               const SizedBox(height: 8),
               const Text('اختر المنطقة، والنظام يخصص لك عربة جاهزة — ومع متطوع «دفّاع» لو تحتاج مساعدة.',
-                  style: TextStyle(color: Color(0xFFD6E6DF), height: 1.6)),
+                  style: TextStyle(color: Color(0xFFCDD2DA), height: 1.6)),
               const SizedBox(height: 18),
               Row(children: [
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () => _open(const LoginScreen(portal: 'users')),
                     icon: const Icon(Icons.accessible),
-                    label: const Text('احجز عربة'),
-                    style: ElevatedButton.styleFrom(backgroundColor: AppTheme.secondaryColor, foregroundColor: AppTheme.primaryDark),
+                    label: const Text('ابدأ الحجز'),
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppTheme.primaryDark),
                   ),
                 ),
                 const SizedBox(width: 10),

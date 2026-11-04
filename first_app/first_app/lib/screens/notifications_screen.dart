@@ -55,7 +55,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 child: ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                   leading: CircleAvatar(
-                    backgroundColor: n.type == 'overdue' || n.type == 'expired' ? const Color(0xFFFBECEB) : AppTheme.primaryLight,
+                    backgroundColor: n.type == 'overdue' || n.type == 'expired' ? AppTheme.redBg : AppTheme.primaryLight,
                     child: Icon(icons[n.type] ?? Icons.notifications, color: n.type == 'overdue' || n.type == 'expired' ? AppTheme.red : AppTheme.primaryColor),
                   ),
                   title: Text(n.title, style: const TextStyle(fontWeight: FontWeight.bold)),

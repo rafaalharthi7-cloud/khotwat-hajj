@@ -84,6 +84,7 @@ class _ZonesScreenState extends State<ZonesScreen> {
             return c != 0 ? c : a.name.compareTo(b.name);
           });
         return ListView(padding: const EdgeInsets.all(16), children: [
+          if (open == null) const BookingSteps(0),
           if (open != null)
             InkWell(
               onTap: widget.onBooked,
@@ -95,7 +96,7 @@ class _ZonesScreenState extends State<ZonesScreen> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('عندك حجز مفتوح — العربة #${open.cartId}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                      Text('${open.statusLabel} · اضغط لعرض التذكرة', style: const TextStyle(color: Color(0xFFC9DDD5), fontSize: 13)),
+                      Text('${open.statusLabel} · اضغط لعرض التذكرة', style: const TextStyle(color: Color(0xFFFFF4DF), fontSize: 13)),
                     ]),
                   ),
                   const Icon(Icons.chevron_left, color: Colors.white),
@@ -171,7 +172,7 @@ class _ZonesScreenState extends State<ZonesScreen> {
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: sel ? AppTheme.primaryLight : const Color(0xFFFAFAF8),
+            color: sel ? AppTheme.primaryLight : AppTheme.soft,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: sel ? AppTheme.primaryColor : AppTheme.line, width: 1.5),
           ),
@@ -181,11 +182,11 @@ class _ZonesScreenState extends State<ZonesScreen> {
                 Text(z.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                 Text(
                   z.bookable ? '${z.cartsAvailable} عربات متاحة${z.cartsMaintenance > 0 ? ' · ${z.cartsMaintenance} تحت الصيانة' : ''}' : z.blockReason,
-                  style: TextStyle(fontSize: 12, color: z.bookable ? AppTheme.primaryColor : const Color(0xFFB03A3A)),
+                  style: TextStyle(fontSize: 12, color: z.bookable ? AppTheme.primaryColor : const Color(0xFFF2A79F)),
                 ),
               ]),
             ),
-            Icon(sel ? Icons.check_circle : Icons.circle_outlined, color: sel ? AppTheme.primaryColor : const Color(0xFFA9B3AD)),
+            Icon(sel ? Icons.check_circle : Icons.circle_outlined, color: sel ? AppTheme.primaryColor : const Color(0xFF4A5262)),
           ]),
         ),
       ),

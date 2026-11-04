@@ -92,9 +92,9 @@ class _LoginScreenState extends State<LoginScreen> {
         margin: const EdgeInsets.only(bottom: 14),
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
-          color: dark ? AppTheme.primaryDark : Colors.white,
+          color: dark ? AppTheme.primaryDark : AppTheme.card,
+          border: Border.all(color: AppTheme.line),
           borderRadius: BorderRadius.circular(22),
-          boxShadow: const [BoxShadow(color: Color(0x120C5143), blurRadius: 14)],
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
@@ -104,9 +104,9 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Icon(icon, color: dark ? AppTheme.secondaryColor : AppTheme.primaryColor, size: 28),
           ),
           const SizedBox(height: 12),
-          Text(title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: dark ? Colors.white : AppTheme.primaryDark)),
+          Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.text)),
           const SizedBox(height: 4),
-          Text(desc, style: TextStyle(color: dark ? const Color(0xFFB9CFC6) : AppTheme.muted)),
+          Text(desc, style: const TextStyle(color: AppTheme.muted)),
           const SizedBox(height: 10),
           Text('$action ←', style: TextStyle(fontWeight: FontWeight.bold, color: dark ? AppTheme.secondaryColor : AppTheme.primaryColor)),
         ]),
@@ -140,7 +140,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   List<Widget> _staffForm() => [
         AppCard(
-          color: Colors.white,
           child: Row(children: [
             Container(
               width: 52,

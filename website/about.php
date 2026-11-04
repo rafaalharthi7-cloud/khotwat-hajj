@@ -10,14 +10,14 @@ $lang = current_lang();
 <div class="form-card" style="max-width:760px;margin:0 auto 30px;">
 <?php if ($lang === 'en'): ?>
 
-    <h3 style="color:var(--primary-darkest);margin-bottom:12px;">Who we are</h3>
+    <h3 style="color:var(--text);margin-bottom:12px;">Who we are</h3>
     <p style="margin-bottom:18px;line-height:1.9;">
         <strong>Khatwa Hajj</strong> is a service that provides transport carts for pilgrims and Umrah
         performers in Makkah, especially the elderly and people with special needs. We own and look after
         every cart ourselves, and we offer the service completely free of charge.
     </p>
 
-    <h3 style="color:var(--primary-darkest);margin-bottom:12px;">What we do</h3>
+    <h3 style="color:var(--text);margin-bottom:12px;">What we do</h3>
     <ul style="line-height:2;padding-inline-start:20px;margin-bottom:18px;">
         <li>Carts are organised in zones across Makkah. Each zone has a fixed capacity and a clear status, so you always know where carts are ready.</li>
         <li>You choose a zone (or let us find the nearest one) and the system assigns you a safe, ready cart. Carts under maintenance are never offered.</li>
@@ -26,7 +26,7 @@ $lang = current_lang();
         <li>Anyone can donate a cart; we inspect it and manage it on the donor's behalf.</li>
     </ul>
 
-    <h3 style="color:var(--primary-darkest);margin-bottom:12px;">Our goals</h3>
+    <h3 style="color:var(--text);margin-bottom:12px;">Our goals</h3>
     <ul style="line-height:2;padding-inline-start:20px;">
         <li>Give pilgrims and Umrah performers a smoother, more dignified journey with far less waiting.</li>
         <li>Make available carts and collection points easy to find at a glance.</li>
@@ -36,13 +36,13 @@ $lang = current_lang();
 
 <?php else: ?>
 
-    <h3 style="color:var(--primary-darkest);margin-bottom:12px;">من نحن</h3>
+    <h3 style="color:var(--text);margin-bottom:12px;">من نحن</h3>
     <p style="margin-bottom:18px;line-height:1.9;">
         <strong>خطوة حاج</strong> خدمة توفّر عربات نقل للحجاج والمعتمرين في مكة المكرمة، وبالأخص كبار السن
         وذوي الاحتياجات الخاصة. كل العربات ملك خطوة حاج ونتولى متابعتها بأنفسنا، والخدمة مجانية بالكامل.
     </p>
 
-    <h3 style="color:var(--primary-darkest);margin-bottom:12px;">وش نقدّم</h3>
+    <h3 style="color:var(--text);margin-bottom:12px;">وش نقدّم</h3>
     <ul style="line-height:2;padding-inline-start:20px;margin-bottom:18px;">
         <li>العربات موزّعة على مناطق في مكة، ولكل منطقة طاقة استيعابية وحالة واضحة، فتعرف دائمًا وين العربات الجاهزة.</li>
         <li>تختار منطقتك (أو تخلّينا نختار لك الأقرب) والنظام يخصّص لك عربة سليمة وجاهزة. العربات اللي تحت الصيانة ما تنعرض ولا تنحجز.</li>
@@ -51,7 +51,7 @@ $lang = current_lang();
         <li>أي شخص يقدر يتبرّع بعربة، ونحن نفحصها ونديرها نيابة عنه.</li>
     </ul>
 
-    <h3 style="color:var(--primary-darkest);margin-bottom:12px;">أهدافنا</h3>
+    <h3 style="color:var(--text);margin-bottom:12px;">أهدافنا</h3>
     <ul style="line-height:2;padding-inline-start:20px;">
         <li>نساعد الحجاج والمعتمرين يحصلون على رحلة أيسر وأكرم، بأقل وقت انتظار.</li>
         <li>نسهّل الوصول للعربات المتاحة ونقاط التجميع بنظرة وحدة.</li>

@@ -112,10 +112,11 @@ class AppCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: padding,
         decoration: BoxDecoration(
-          color: color ?? Colors.white,
+          color: color ?? AppTheme.card,
           borderRadius: BorderRadius.circular(18),
-          border: borderColor == null ? null : Border(right: BorderSide(color: borderColor!, width: 5)),
-          boxShadow: const [BoxShadow(color: Color(0x120C5143), blurRadius: 14, offset: Offset(0, 2))],
+          border: borderColor == null
+              ? Border.all(color: AppTheme.line)
+              : Border(right: BorderSide(color: borderColor!, width: 5), top: const BorderSide(color: AppTheme.line), bottom: const BorderSide(color: AppTheme.line), left: const BorderSide(color: AppTheme.line)),
         ),
         child: child,
       );
@@ -125,12 +126,12 @@ class SectionTitle extends StatelessWidget {
   final String text;
   final IconData? icon;
   final Color color;
-  const SectionTitle(this.text, {super.key, this.icon, this.color = AppTheme.primaryDark});
+  const SectionTitle(this.text, {super.key, this.icon, this.color = AppTheme.text});
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 14, bottom: 10),
         child: Row(children: [
-          if (icon != null) ...[Icon(icon, color: color == AppTheme.primaryDark ? AppTheme.primaryColor : color, size: 22), const SizedBox(width: 8)],
+          if (icon != null) ...[Icon(icon, color: color == AppTheme.text ? AppTheme.secondaryColor : color, size: 22), const SizedBox(width: 8)],
           Expanded(child: Text(text, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color))),
         ]),
       );
@@ -170,11 +171,11 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (status) {
-      'pending_pickup' || 'pending' => (AppTheme.goldLight, const Color(0xFF8A5A00)),
-      'active' || 'approved' || 'available' => (AppTheme.primaryLight, AppTheme.primaryColor),
-      'completed' => (const Color(0xFFE7F5EC), const Color(0xFF17683F)),
-      'overdue' || 'lost' || 'rejected' || 'suspended' => (const Color(0xFFFBECEB), AppTheme.red),
-      _ => (const Color(0xFFEEEEEA), const Color(0xFF737A76)),
+      'pending_pickup' || 'pending' => (const Color(0x29E0A24A), const Color(0xFFEBC488)),
+      'active' || 'approved' || 'available' => (const Color(0x29B8975F), AppTheme.secondaryColor),
+      'completed' => (AppTheme.greenBg, const Color(0xFF8FD8AE)),
+      'overdue' || 'lost' || 'rejected' || 'suspended' => (AppTheme.redBg, const Color(0xFFF2A79F)),
+      _ => (AppTheme.greyBg, AppTheme.muted),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
@@ -209,10 +210,10 @@ class Notice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, ic) = error
-        ? (const Color(0xFFFBECEB), const Color(0xFFA5302A), Icons.error_outline)
+        ? (AppTheme.redBg, const Color(0xFFF2A79F), Icons.error_outline)
         : warning
-            ? (AppTheme.goldLight, const Color(0xFF8A5A00), Icons.warning_amber_rounded)
-            : (const Color(0xFFEAF3F7), const Color(0xFF1D5A75), Icons.info_outline);
+            ? (const Color(0x29E0A24A), const Color(0xFFEBC488), Icons.warning_amber_rounded)
+            : (AppTheme.infoBg, const Color(0xFFA9CDEA), Icons.info_outline);
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 12),
@@ -322,6 +323,46 @@ class Avatar extends StatelessWidget {
       backgroundColor: AppTheme.primaryLight,
       foregroundImage: url == null ? null : NetworkImage(url),
       child: Icon(Icons.person, color: AppTheme.primaryColor, size: size * .55),
+    );
+  }
+}
+
+/// مراحل الحجز (نفس .stepper في الموقع): 1 اختيار المنطقة · 2 تأكيد الحجز · 3 التذكرة
+class BookingSteps extends StatelessWidget {
+  final int current;
+  const BookingSteps(this.current, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    const labels = ['اختيار المنطقة', 'تأكيد الحجز', 'التذكرة'];
+    Widget dot(int i) {
+      final done = i < current, on = i == current;
+      return Expanded(
+        child: Column(children: [
+          Container(
+            width: 42,
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: done ? AppTheme.secondaryColor : AppTheme.backgroundColor,
+              border: Border.all(color: done || on ? AppTheme.secondaryColor : AppTheme.line, width: 2),
+            ),
+            child: done
+                ? const Icon(Icons.check, color: AppTheme.primaryDark, size: 20)
+                : Text('${i + 1}', style: TextStyle(fontWeight: FontWeight.bold, color: on ? AppTheme.secondaryColor : AppTheme.muted)),
+          ),
+          const SizedBox(height: 6),
+          Text(labels[i], style: TextStyle(fontSize: 12, color: on ? AppTheme.text : AppTheme.muted, fontWeight: on ? FontWeight.w600 : FontWeight.normal)),
+        ]),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Stack(children: [
+        Positioned(top: 20, left: 50, right: 50, child: Container(height: 2, color: AppTheme.line)),
+        Row(children: [dot(0), dot(1), dot(2)]),
+      ]),
     );
   }
 }

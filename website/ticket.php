@@ -23,6 +23,9 @@ $page_title = 'تذكرة الحجز #' . $b['booking_id'];
 require_once 'includes/header.php';
 ?>
 <div class="kz-wrap">
+    <?php if ($is_renter && in_array($st, ['pending_pickup', 'active', 'overdue'], true)): ?>
+    <div class="stepper"><div class="step done"><b><i class="fa-solid fa-check"></i></b>اختيار المنطقة</div><div class="step done"><b><i class="fa-solid fa-check"></i></b>تأكيد الحجز</div><div class="step on"><b>3</b>التذكرة</div></div>
+    <?php endif; ?>
     <div class="ticket">
         <div class="ticket-head">
             <div><small>تذكرة حجز #<?php echo (int)$b['booking_id']; ?></small><h2>العربة رقم <?php echo (int)$b['cart_id']; ?></h2></div>

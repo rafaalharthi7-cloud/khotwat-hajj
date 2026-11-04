@@ -24,7 +24,7 @@ class KhotwatHajApp extends StatelessWidget {
       title: 'خطوة حاج',
       navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
+      theme: AppTheme.theme,
       locale: const Locale('ar'),
       builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
       home: const SplashScreen(),
@@ -58,7 +58,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: AppTheme.primaryColor,
+        backgroundColor: AppTheme.backgroundColor,
         body: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Image.asset('assets/logo.png', width: 220, height: 220),

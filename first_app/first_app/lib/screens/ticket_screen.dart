@@ -78,7 +78,10 @@ class _TicketScreenState extends State<TicketScreen> {
             EmptyState(icon: Icons.confirmation_number_outlined, text: isDriver ? 'ما عندك مهمة حالية.' : 'ما عندك حجز مفتوح حاليًا.\nاحجز عربة من تبويب «احجز».'),
           ]);
         }
-        return ListView(padding: const EdgeInsets.all(16), children: [_ticket(b, rated)]);
+        return ListView(padding: const EdgeInsets.all(16), children: [
+          if (!isDriver && b.status == 'pending_pickup') const BookingSteps(2),
+          _ticket(b, rated),
+        ]);
       },
     );
     if (widget.embedded) return body;
@@ -88,16 +91,16 @@ class _TicketScreenState extends State<TicketScreen> {
   Widget _ticket(Booking b, bool rated) {
     final isRenter = !isDriver;
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0x120C5143), blurRadius: 14)]),
+      decoration: BoxDecoration(color: AppTheme.card, borderRadius: BorderRadius.circular(22), border: Border.all(color: AppTheme.line)),
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
-          color: AppTheme.primaryColor,
+          decoration: const BoxDecoration(color: AppTheme.soft, border: Border(bottom: BorderSide(color: AppTheme.primaryColor, width: 2))),
           padding: const EdgeInsets.all(18),
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('تذكرة حجز #${b.id}', style: const TextStyle(color: Color(0xFFB9CFC6))),
+                Text('تذكرة حجز #${b.id}', style: const TextStyle(color: AppTheme.muted)),
                 Text('العربة رقم ${b.cartId}', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
               ]),
             ),
@@ -195,7 +198,7 @@ class _TicketScreenState extends State<TicketScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [Icon(icon, color: AppTheme.primaryColor), const SizedBox(width: 8), Text(title, style: const TextStyle(fontWeight: FontWeight.bold))]),
           const SizedBox(height: 6),
-          for (var i = 0; i < steps.length; i++) Padding(padding: const EdgeInsets.only(bottom: 3), child: Text('${i + 1}. ${steps[i]}', style: const TextStyle(color: Color(0xFF4A5650)))),
+          for (var i = 0; i < steps.length; i++) Padding(padding: const EdgeInsets.only(bottom: 3), child: Text('${i + 1}. ${steps[i]}', style: const TextStyle(color: Color(0xFFCDD2DA)))),
         ]),
       );
 
@@ -246,7 +249,7 @@ class _TicketScreenState extends State<TicketScreen> {
         for (var i = 1; i <= 5; i++)
           IconButton(
             onPressed: () => onChanged(i),
-            icon: Icon(Icons.star_rounded, size: 34, color: i <= value ? AppTheme.secondaryColor : const Color(0xFFDDD8C6)),
+            icon: Icon(Icons.star_rounded, size: 34, color: i <= value ? AppTheme.secondaryColor : const Color(0xFF4A5262)),
           ),
       ]);
 }

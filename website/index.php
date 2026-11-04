@@ -12,7 +12,7 @@ require_once 'includes/header.php';
         <span class="badge"><?php echo t('hero_badge'); ?></span>
         <h1><?php echo t('hero_title'); ?></h1>
         <p><?php echo t('hero_desc'); ?></p>
-        <a href="carts.php" class="btn btn-primary btn-lg"><i class="fa-solid fa-magnifying-glass"></i> <?php echo t('hero_cta'); ?></a>
+        <div class="hero-actions"><a href="carts.php" class="btn btn-light btn-lg">ابدأ الحجز</a><a href="about.php" class="btn btn-line btn-lg">تفاصيل الخدمة</a></div>
     </div>
     <div class="hero-visual">
         <div class="hero-diamond">

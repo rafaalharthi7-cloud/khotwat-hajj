@@ -48,6 +48,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('تأكيد الحجز')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        const BookingSteps(1),
         if (error != null) Notice(error!, error: true),
         AppCard(
           child: Column(children: [
@@ -58,10 +59,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ),
         AppCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('تحتاج متطوع يدفع لك العربة (دفّاع)؟', style: TextStyle(fontWeight: FontWeight.bold)),
+            const Text('اختر الخدمة المناسبة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 8),
-            _choice(false, 'لا، بدفعها بنفسي', null),
-            _choice(true, 'نعم، أبي متطوع يساعدني', 'النظام يرسل طلبك لأقرب متطوع متاح — مجانًا'),
+            _choice(false, 'عربة بدون دفّاع', 'تدفع العربة بنفسك أو مع مرافقك', Icons.accessible),
+            _choice(true, 'عربة مع متطوع دفّاع', 'نرسل طلبك لأقرب متطوع متاح', Icons.volunteer_activism),
           ]),
         ),
         Container(
@@ -79,7 +80,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  Widget _choice(bool v, String title, String? sub) {
+  Widget _choice(bool v, String title, String sub, IconData icon) {
     final sel = wantDriver == v;
     return InkWell(
       onTap: () => setState(() => wantDriver = v),
@@ -88,19 +89,31 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: sel ? AppTheme.primaryLight : Colors.white,
+          color: sel ? AppTheme.primaryLight : AppTheme.soft,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: sel ? AppTheme.primaryColor : AppTheme.line, width: 1.5),
         ),
         child: Row(children: [
-          Icon(sel ? Icons.radio_button_checked : Icons.radio_button_off, color: AppTheme.primaryColor),
-          const SizedBox(width: 10),
+          Container(
+            width: 52,
+            height: 52,
+            margin: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: const Color(0xFFF4EFE4),
+              boxShadow: [BoxShadow(color: AppTheme.secondaryColor.withValues(alpha: .45), spreadRadius: 6, blurRadius: 0)],
+            ),
+            child: Icon(icon, color: const Color(0xFF9C7A3C)),
+          ),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-              if (sub != null) Text(sub, style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+              Text(sub, style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+              const Text('خدمة مجانية', style: TextStyle(color: AppTheme.secondaryColor, fontSize: 12, fontWeight: FontWeight.w600)),
             ]),
           ),
+          Icon(sel ? Icons.radio_button_checked : Icons.radio_button_off, color: AppTheme.secondaryColor),
         ]),
       ),
     );

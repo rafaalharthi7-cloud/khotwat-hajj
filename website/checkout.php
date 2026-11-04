@@ -22,7 +22,8 @@ $page_title = 'تأكيد الحجز';
 require_once 'includes/header.php';
 ?>
 <div class="kz-wrap">
-    <h2 class="section-title"><i class="fa-solid fa-circle-check"></i> تأكيد الحجز</h2>
+    <div class="stepper"><div class="step done"><b><i class="fa-solid fa-check"></i></b>اختيار المنطقة</div><div class="step on"><b>2</b>تأكيد الحجز</div><div class="step"><b>3</b>التذكرة</div></div>
+    <h2 class="section-title">اختر الخدمة المناسبة</h2>
     <?php if ($error) echo show_alert(e($error), 'error'); ?>
     <div class="form-card">
         <div class="summary-row"><span>المنطقة</span><strong><?php echo e($zone['zone_name']); ?></strong></div>
@@ -32,12 +33,13 @@ require_once 'includes/header.php';
         <form method="POST" style="margin-top:18px;">
             <?php echo csrf_field(); ?>
             <div class="form-group">
-                <label>تحتاج متطوع يدفع لك العربة (دفّاع)؟</label>
-                <label class="choice"><input type="radio" name="want_driver" value="no" checked>
-                    <span><strong>لا، بدفعها بنفسي</strong></span></label>
-                <label class="choice"><input type="radio" name="want_driver" value="yes">
-                    <span><strong>نعم، أبي متطوع يساعدني</strong>
-                    <small>النظام يرسل طلبك لأقرب متطوع متاح (<?php echo $online; ?> متاح الآن) — مجانًا</small></span></label>
+                <label>نوع الخدمة</label>
+                <label class="choice"><span class="choice-icon"><i class="fa-solid fa-wheelchair"></i></span>
+                    <span><strong>عربة بدون دفّاع</strong><small>تدفع العربة بنفسك أو مع مرافقك</small><small class="gold">خدمة مجانية</small></span>
+                    <input type="radio" name="want_driver" value="no" checked></label>
+                <label class="choice"><span class="choice-icon"><i class="fa-solid fa-person-walking-luggage"></i></span>
+                    <span><strong>عربة مع متطوع دفّاع</strong><small>نرسل طلبك لأقرب متطوع متاح (<?php echo $online; ?> متاح الآن)</small><small class="gold">خدمة مجانية</small></span>
+                    <input type="radio" name="want_driver" value="yes"></label>
             </div>
 
             <div class="rules-box">

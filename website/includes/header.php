@@ -13,21 +13,21 @@ function nav_link($href, $icon, $label, $page) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0C5143">
+<meta name="theme-color" content="#1F2733">
 <title><?php echo isset($page_title) ? e($page_title) . ' | ' : ''; ?>خطوة حاج</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="icon" href="assets/images/favicon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=4">
+<link rel="stylesheet" href="assets/css/style.css?v=6">
 </head>
 <body class="role-<?php echo e($__role ?: 'guest'); ?>">
 
 <header class="site-header">
     <div class="header-inner">
         <a href="<?php echo e($__role ? home_for_role($__role) : 'index.php'); ?>" class="logo">
-            <img src="assets/images/logo.png" alt="" class="logo-img"> خطوة حاج
+            <img src="assets/images/logo.png" alt="" class="logo-img"><span class="logo-text">خطوة حاج<small>نيسّر خطوتك لضيوف الرحمن</small></span>
             <?php if (is_staff_role($__role)): ?><span class="logo-tag">مركز العمليات</span><?php endif; ?>
         </a>
         <button class="nav-toggle" type="button" aria-label="القائمة" onclick="document.body.classList.toggle('nav-open')"><i class="fa-solid fa-bars"></i></button>

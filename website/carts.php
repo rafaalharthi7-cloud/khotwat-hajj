@@ -24,32 +24,32 @@ require_once 'includes/header.php';
 ?>
 <style>
 .kz-wrap{max-width:560px;margin:0 auto 24px;}
-.kz-card{background:#fff;border-radius:22px;padding:18px;box-shadow:0 2px 14px rgba(0,0,0,.06);margin-bottom:16px;}
-.kz-title{display:flex;align-items:center;gap:10px;font-size:1.25rem;font-weight:700;margin-bottom:16px;color:#1c2b24;}
+.kz-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:16px;}
+.kz-title{display:flex;align-items:center;gap:10px;font-size:1.25rem;font-weight:700;margin-bottom:16px;color:var(--text);}
 .kz-title i{color:var(--primary);}
 .kz-locate{display:flex;align-items:center;gap:14px;width:100%;background:var(--soft);border:0;border-radius:18px;padding:16px;cursor:pointer;font-family:inherit;text-align:start;margin-bottom:18px;}
 .kz-locate i.main{font-size:1.4rem;color:var(--primary);}
-.kz-locate small{display:block;color:#7b857f;font-size:.85rem;}
-.kz-locate strong{display:block;font-size:1.1rem;color:#1c2b24;}
+.kz-locate small{display:block;color:var(--muted);font-size:.85rem;}
+.kz-locate strong{display:block;font-size:1.1rem;color:var(--text);}
 .kz-locate .arrow{margin-inline-start:auto;color:var(--primary);}
-.kz-sub{color:#4a5650;margin-bottom:10px;font-size:1.05rem;}
-.kz-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1.5px solid #e3e6e1;background:#fafaf8;border-radius:18px;padding:18px;margin-bottom:10px;cursor:pointer;font-size:1.15rem;font-weight:600;color:#1c2b24;}
+.kz-sub{color:var(--muted);margin-bottom:10px;font-size:1.05rem;}
+.kz-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1.5px solid var(--line);background:var(--soft);border-radius:18px;padding:18px;margin-bottom:10px;cursor:pointer;font-size:1.15rem;font-weight:600;color:var(--text);}
 .kz-opt input{display:none;}
-.kz-dot{width:26px;height:26px;border-radius:50%;background:#a9b3ad;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.9rem;}
+.kz-dot{width:26px;height:26px;border-radius:50%;background:#4A5262;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.9rem;}
 .kz-opt.sel{border-color:var(--primary);background:var(--primary-light);}
-.kz-opt.sel .kz-dot{background:#fff;border:2px solid var(--primary);color:var(--primary);}
+.kz-opt.sel .kz-dot{background:var(--bg);border:2px solid var(--primary);color:var(--primary);}
 .kz-opt.off{opacity:.55;cursor:not-allowed;}
-.kz-opt small{display:block;font-weight:400;font-size:.8rem;color:#b03a3a;}
+.kz-opt small{display:block;font-weight:400;font-size:.8rem;color:#F2A79F;}
 .kz-how{background:var(--soft);border-radius:18px;padding:16px;margin:18px 0;}
-.kz-how h4{display:flex;align-items:center;gap:8px;margin-bottom:6px;color:#1c2b24;}
+.kz-how h4{display:flex;align-items:center;gap:8px;margin-bottom:6px;color:var(--text);}
 .kz-how h4 i{color:var(--primary);}
-.kz-how p{color:#6a756f;line-height:1.8;}
+.kz-how p{color:var(--muted);line-height:1.8;}
 .kz-go{display:block;width:100%;background:var(--primary);color:#fff;border:0;border-radius:18px;padding:18px;font-size:1.2rem;font-weight:700;font-family:inherit;cursor:pointer;}
 .kz-go:disabled{opacity:.5;cursor:not-allowed;}
-.kz-feat{display:flex;align-items:center;gap:12px;color:#4a5650;padding:8px 0;font-size:1.02rem;}
+.kz-feat{display:flex;align-items:center;gap:12px;color:var(--muted);padding:8px 0;font-size:1.02rem;}
 .kz-feat i{color:var(--primary);font-size:1.2rem;width:26px;text-align:center;}
-.kz-foot{text-align:center;color:#8a948e;margin-top:6px;}
-#geo_msg{color:#6a756f;font-size:.88rem;margin:-8px 0 14px;min-height:1.2em;}
+.kz-foot{text-align:center;color:var(--muted);margin-top:6px;}
+#geo_msg{color:var(--muted);font-size:.88rem;margin:-8px 0 14px;min-height:1.2em;}
 </style>
 
 <div class="kz-wrap">
@@ -62,6 +62,7 @@ require_once 'includes/header.php';
         <i class="fa-solid fa-chevron-left"></i>
     </a>
 <?php endif; ?>
+<div class="stepper"><div class="step on"><b>1</b>اختيار المنطقة</div><div class="step"><b>2</b>تأكيد الحجز</div><div class="step"><b>3</b>التذكرة</div></div>
 <form method="GET" action="cart.php" id="zoneForm">
     <div class="kz-card">
         <div class="kz-title"><i class="fa-solid fa-location-dot"></i> حدد المنطقة القريبة منك</div>
@@ -95,7 +96,7 @@ require_once 'includes/header.php';
                 <span>
                     <?php echo e($z['zone_name']); ?>
                     <?php if (!$z['bookable']): ?><small><?php echo e($z['block_reason']); ?></small>
-                    <?php else: ?><small style="color:var(--primary);"><?php echo (int)$z['carts_available']; ?> عربات متاحة<?php echo (int)$z['carts_maintenance'] > 0 ? ' · ' . (int)$z['carts_maintenance'] . ' تحت الصيانة' : ''; ?></small><?php endif; ?>
+                    <?php else: ?><small style="color:var(--gold);"><?php echo (int)$z['carts_available']; ?> عربات متاحة<?php echo (int)$z['carts_maintenance'] > 0 ? ' · ' . (int)$z['carts_maintenance'] . ' تحت الصيانة' : ''; ?></small><?php endif; ?>
                 </span>
                 <span class="kz-dot"><?php echo $zid === $default_zone ? '<i class="fa-solid fa-check"></i>' : ''; ?></span>
                 <input type="radio" name="zone" value="<?php echo $zid; ?>"

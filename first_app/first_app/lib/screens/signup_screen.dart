@@ -167,7 +167,7 @@ class _SignupScreenState extends State<SignupScreen> {
             .map((i) => DropdownMenuItem<T>(value: i, child: Text(labels?[i] ?? i.toString(), textDirection: textDir, overflow: TextOverflow.ellipsis)))
             .toList(),
         onChanged: onChanged,
-        dropdownColor: Colors.white,
+        dropdownColor: AppTheme.card,
         iconEnabledColor: AppTheme.primaryColor,
       ),
     );
