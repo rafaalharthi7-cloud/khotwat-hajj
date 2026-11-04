@@ -96,6 +96,12 @@ function flash($msg = null, $type = 'success') {
 }
 function redirect($url) { header('Location: ' . $url); exit; }
 
+// رابط ملف ثابت مع رقم نسخة (تاريخ تعديل الملف) عشان المتصفح يجيب الجديد بعد أي تحديث
+function asset($path) {
+    $f = __DIR__ . '/../' . $path;
+    return $path . (file_exists($f) ? '?v=' . filemtime($f) : '');
+}
+
 // ---------- أدوات العرض ----------
 function render_avatar($photo_url, $size = 44) {
     if (!empty($photo_url) && file_exists(__DIR__ . '/../' . $photo_url)) {

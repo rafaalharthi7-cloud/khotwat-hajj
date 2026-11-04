@@ -19,15 +19,15 @@ function nav_link($href, $icon, $label, $page) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<link rel="icon" href="assets/images/favicon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=14">
+<link rel="icon" href="<?php echo asset('assets/images/favicon.png'); ?>">
+<link rel="stylesheet" href="<?php echo asset('assets/css/style.css'); ?>">
 </head>
 <body class="role-<?php echo e($__role ?: 'guest'); ?>">
 
 <header class="site-header">
     <div class="header-inner">
         <a href="<?php echo e($__role ? home_for_role($__role) : 'index.php'); ?>" class="logo">
-            <img src="assets/images/logo.png" alt="" class="logo-img"><span class="logo-text">خطوة حاج</span>
+            <img src="<?php echo asset('assets/images/logo.png'); ?>" alt="" class="logo-img"><span class="logo-text">خطوة حاج</span>
             <?php if (is_staff_role($__role)): ?><span class="logo-tag">مركز العمليات</span><?php endif; ?>
         </a>
         <button class="nav-toggle" type="button" aria-label="القائمة" onclick="document.body.classList.toggle('nav-open')"><i class="fa-solid fa-bars"></i></button>

@@ -3,7 +3,7 @@
 <footer class="site-footer">
     <div class="footer-inner">
         <div>
-            <div class="footer-logo"><img src="assets/images/logo.png" alt="" class="logo-img"> خطوة حاج</div>
+            <div class="footer-logo"><img src="<?php echo asset('assets/images/logo.png'); ?>" alt="" class="logo-img"> خطوة حاج</div>
             <p>هدفنا نساعد الحجاج والمعتمرين يحصلون على تجربة أفضل وأسهل خلال رحلتهم، بأقل وقت انتظار وأكثر راحة. الخدمة مجانية بالكامل.</p>
         </div>
         <div>
