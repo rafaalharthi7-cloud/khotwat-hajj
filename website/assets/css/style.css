@@ -3,11 +3,11 @@
    أخضر #0C5143 · ذهبي #F4B823 · بيج #FBF8EE
    ===================================================================== */
 :root {
-    /* هوية خطوة حاج: #202522 فحمي · #B69A63 ذهبي · #F2EBDD كريمي · #8B806B رملي (نفس التطبيق lib/theme.dart) */
-    --primary: #202522;          /* الأزرار والشريط العلوي */
-    --primary-dark: #121513;
+    /* هوية خطوة حاج: #202522 فحمي · #3F4935 زيتي · #B69A63 ذهبي · #F2EBDD كريمي · #8B806B رملي (نفس التطبيق lib/theme.dart) */
+    --primary: #3F4935;          /* الزيتي: الأزرار والعناصر المختارة */
+    --primary-dark: #2F3728;
     --primary-darkest: #202522;
-    --primary-light: #E8DFCC;    /* خلفية ذهبية فاتحة */
+    --primary-light: #E1E3D5;    /* خلفية زيتية فاتحة */
     --gold: #B69A63;             /* اللمسات الذهبية */
     --gold-light: #EFE4CC;
     --bg: #F2EBDD;               /* الخلفية الكريمية */
@@ -16,7 +16,7 @@
     --text: #202522;
     --muted: #8B806B;            /* النصوص الثانوية */
     --line: #DDD2BC;
-    --green: #3D8B5E;
+    --green: #3F4935;
     --red: #B5483D;
     --orange: #A8742A;
     --radius: 20px;
@@ -103,7 +103,7 @@ textarea.form-control { resize: vertical; }
 .alert { display: flex; gap: 10px; align-items: flex-start; padding: 13px 16px; border-radius: 14px; margin-bottom: 16px; font-size: .95rem; border: 1px solid; }
 .alert i { margin-top: 4px; }
 .alert-info { background: #E6E9E4; color: #3E4A44; border-color: #CFD5CC; }
-.alert-success { background: #E3EDE2; color: #2F6B47; border-color: #C5DBC6; }
+.alert-success { background: #E1E3D5; color: #3F4935; border-color: #C9CDB8; }
 .alert-error { background: #F5E3DE; color: #9A3A30; border-color: #E8C6BE; }
 .alert-warning { background: #F3E7CD; color: #7D5A1E; border-color: #E5D3A8; }
 
@@ -112,8 +112,8 @@ textarea.form-control { resize: vertical; }
 
 .badge-status { display: inline-block; padding: 3px 11px; border-radius: 20px; font-size: .8rem; font-weight: 600; white-space: nowrap; background: var(--soft); color: var(--muted); }
 .st-pending_pickup, .st-pending { background: #F3E7CD; color: #7D5A1E; }
-.st-active, .st-approved, .st-available { background: #E8DFCC; color: #202522; }
-.st-completed { background: #E3EDE2; color: #2F6B47; }
+.st-active, .st-approved, .st-available { background: #E1E3D5; color: #3F4935; }
+.st-completed { background: #E1E3D5; color: #3F4935; }
 .st-overdue, .st-lost, .st-rejected, .st-suspended { background: #F5E3DE; color: #9A3A30; }
 .st-expired, .st-cancelled { background: rgba(164,172,185,.14); color: var(--muted); }
 
@@ -132,7 +132,7 @@ textarea.form-control { resize: vertical; }
 .empty-state.slim p { margin: 0; }
 
 /* ---------- الرئيسية ---------- */
-.hero { position: relative; display: grid; grid-template-columns: 1.3fr 1fr; gap: 30px; align-items: center; color: #fff; border-radius: 26px; padding: 54px 44px; margin-bottom: 22px; overflow: hidden; border: 1px solid var(--line); background: linear-gradient(100deg, rgba(32,37,34,.97) 30%, rgba(32,37,34,.82)), var(--pattern) , #202522; }
+.hero { position: relative; display: grid; grid-template-columns: 1.3fr 1fr; gap: 30px; align-items: center; color: #fff; border-radius: 26px; padding: 54px 44px; margin-bottom: 22px; overflow: hidden; border: 1px solid var(--line); background: linear-gradient(100deg, rgba(32,37,34,.97) 30%, rgba(63,73,53,.9)), var(--pattern) , #202522; }
 .hero .badge { display: inline-block; background: rgba(201,168,106,.16); color: var(--gold); border: 1px solid rgba(201,168,106,.4); padding: 4px 14px; border-radius: 20px; font-size: .85rem; font-weight: 700; margin-bottom: 14px; }
 .hero h1 { font-size: 2.1rem; line-height: 1.4; margin-bottom: 14px; }
 .hero p { color: #DDD4C3; margin-bottom: 26px; font-size: 1.05rem; }
@@ -197,7 +197,7 @@ textarea.form-control { resize: vertical; }
 .rules-box i { color: var(--orange); width: 20px; }
 .ticket { background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); overflow: hidden; margin-bottom: 14px; padding-bottom: 18px; }
 .ticket > *:not(.ticket-head) { margin-left: 20px; margin-right: 20px; }
-.ticket-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #202522; color: #fff; border-bottom: 3px solid var(--gold); padding: 18px 20px; margin-bottom: 8px; }
+.ticket-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #3F4935; color: #fff; border-bottom: 3px solid var(--gold); padding: 18px 20px; margin-bottom: 8px; }
 .ticket-head small { color: #CFC5B2; }
 .ticket-head h2 { color: #F2EBDD !important; }
 .ticket-head h2 { font-size: 1.4rem; }

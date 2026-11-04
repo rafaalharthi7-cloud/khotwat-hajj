@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-/// هوية خطوة حاج — #202522 فحمي · #B69A63 ذهبي · #F2EBDD كريمي · #8B806B رملي (نفس الموقع website/assets/css/style.css)
+/// هوية خطوة حاج — #202522 فحمي · #3F4935 زيتي · #B69A63 ذهبي · #F2EBDD كريمي · #8B806B رملي (نفس الموقع website/assets/css/style.css)
 class AppTheme {
-  static const Color primaryColor = Color(0xFF202522); // فحمي: الأزرار والعناوين
+  static const Color primaryColor = Color(0xFF3F4935); // زيتي: الأزرار والعناصر المختارة
   static const Color primaryDark = Color(0xFF202522); // الشريط العلوي والواجهة
-  static const Color primaryLight = Color(0xFFE8DFCC); // خلفية ذهبية فاتحة
+  static const Color primaryLight = Color(0xFFE1E3D5); // خلفية زيتية فاتحة
   static const Color secondaryColor = Color(0xFFB69A63); // ذهبي
   static const Color goldLight = Color(0xFFEFE4CC);
   static const Color backgroundColor = Color(0xFFF2EBDD); // كريمي
@@ -13,11 +13,11 @@ class AppTheme {
   static const Color text = Color(0xFF202522);
   static const Color muted = Color(0xFF8B806B); // رملي
   static const Color line = Color(0xFFDDD2BC);
-  static const Color green = Color(0xFF3D8B5E);
+  static const Color green = Color(0xFF3F4935);
   static const Color red = Color(0xFFB5483D);
   static const Color orange = Color(0xFFA8742A);
   static const Color redBg = Color(0xFFF5E3DE);
-  static const Color greenBg = Color(0xFFE3EDE2);
+  static const Color greenBg = Color(0xFFE1E3D5);
   static const Color infoBg = Color(0xFFE6E9E4);
   static const Color greyBg = Color(0xFFE9E3D6);
 

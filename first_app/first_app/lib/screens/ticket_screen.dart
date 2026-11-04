@@ -95,7 +95,7 @@ class _TicketScreenState extends State<TicketScreen> {
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
-          decoration: const BoxDecoration(color: AppTheme.primaryDark, border: Border(bottom: BorderSide(color: AppTheme.secondaryColor, width: 3))),
+          decoration: const BoxDecoration(color: AppTheme.primaryColor, border: Border(bottom: BorderSide(color: AppTheme.secondaryColor, width: 3))),
           padding: const EdgeInsets.all(18),
           child: Row(children: [
             Expanded(

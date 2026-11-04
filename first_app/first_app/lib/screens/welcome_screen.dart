@@ -39,7 +39,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             width: double.infinity,
             padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 14, bottom: 46, left: 18, right: 18),
             decoration: const BoxDecoration(
-              gradient: LinearGradient(colors: [Color(0xFF2E3530), AppTheme.primaryDark], begin: Alignment.topRight, end: Alignment.bottomLeft),
+              gradient: LinearGradient(colors: [AppTheme.primaryColor, AppTheme.primaryDark], begin: Alignment.topRight, end: Alignment.bottomLeft),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
