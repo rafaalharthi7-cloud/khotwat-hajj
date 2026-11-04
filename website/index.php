@@ -1,21 +1,10 @@
 <?php
 require_once 'config/db.php';
 require_once 'includes/functions.php';
+$stats = public_stats();
+$me = current_user();
+if ($me && $me['role'] !== 'pilgrim') redirect(home_for_role($me['role']));
 require_once 'includes/header.php';
-
-// أول 4 مناطق متاحة للحجز لعرضها بالصفحة الرئيسية
-ensure_zones($conn);
-$home_zones = array_slice(zone_overview($conn, true), 0, 4);
-
-// إحصائيات سريعة لعرضها بالصفحة الرئيسية (زي قسم "منجزات" بالمواقع الرسمية)
-function count_rows($conn, $sql) {
-    $r = $conn->query($sql);
-    return $r ? (int)$r->fetch_row()[0] : 0;
-}
-$stat_total_carts     = count_rows($conn, "SELECT COUNT(*) FROM CART");
-$stat_available_carts = count_rows($conn, "SELECT COUNT(*) FROM CART WHERE status='available'");
-$stat_collection_pts  = count_rows($conn, "SELECT COUNT(*) FROM COLLECTIONPOINT");
-$stat_users           = count_rows($conn, "SELECT COUNT(*) FROM USER");
 ?>
 
 <section class="hero">
@@ -37,19 +26,19 @@ $stat_users           = count_rows($conn, "SELECT COUNT(*) FROM USER");
 <!-- شريط إحصائيات سريعة -->
 <section class="stats-strip">
     <div class="stat-item">
-        <div class="stat-num"><?php echo $stat_available_carts; ?></div>
+        <div class="stat-num"><?php echo $stats['carts_available']; ?></div>
         <div class="stat-label"><?php echo t('stat_available'); ?></div>
     </div>
     <div class="stat-item">
-        <div class="stat-num"><?php echo $stat_total_carts; ?></div>
+        <div class="stat-num"><?php echo $stats['carts_total']; ?></div>
         <div class="stat-label"><?php echo t('stat_total'); ?></div>
     </div>
     <div class="stat-item">
-        <div class="stat-num"><?php echo $stat_collection_pts; ?></div>
+        <div class="stat-num"><?php echo $stats['zones']; ?></div>
         <div class="stat-label"><?php echo t('stat_points'); ?></div>
     </div>
     <div class="stat-item">
-        <div class="stat-num"><?php echo $stat_users; ?></div>
+        <div class="stat-num"><?php echo $stats['volunteers']; ?></div>
         <div class="stat-label"><?php echo t('stat_users'); ?></div>
     </div>
 </section>
@@ -69,8 +58,13 @@ $stat_users           = count_rows($conn, "SELECT COUNT(*) FROM USER");
     </div>
     <div class="step-card">
         <div class="step-num">٣</div>
-        <h3>استلمها من نقطة التجميع</h3>
-        <p>وصل لأقرب نقطة تجميع واستلم عربتك، ومع خيار "دفّاع" لو تحتاجين مساعدة.</p>
+        <h3>امسح QR واستلمها</h3>
+        <p>خلال 30 دقيقة امسح QR المنطقة واستلم عربتك، ومع خيار متطوع «دفّاع» لو تحتاج مساعدة.</p>
+    </div>
+    <div class="step-card">
+        <div class="step-num">٤</div>
+        <h3>رجّعها لأي منطقة</h3>
+        <p>خلال 6 ساعات رجّع العربة لأي منطقة وامسح الكود، وحدد إذا فيها عطل.</p>
     </div>
 </div>
 
@@ -85,7 +79,7 @@ $stat_users           = count_rows($conn, "SELECT COUNT(*) FROM USER");
     <div class="service-card">
         <i class="fa-solid fa-person-walking-luggage"></i>
         <h3>دفّاع اختياري</h3>
-        <p>ممكن تطلب من يدفع لك العربة إذا احتجتِ مساعدة إضافية.</p>
+        <p>متطوعين معتمدين من خطوة حاج يدفعون لك العربة مجانًا. النظام يرسل طلبك لأقرب متطوع متاح.</p>
     </div>
     <div class="service-card">
         <i class="fa-solid fa-location-dot"></i>
@@ -94,8 +88,8 @@ $stat_users           = count_rows($conn, "SELECT COUNT(*) FROM USER");
     </div>
     <div class="service-card">
         <i class="fa-solid fa-hand-holding-heart"></i>
-        <h3>تبرّع بعربة</h3>
-        <p>تقدر تتبرع بعربة تنقل، وخطوة حاج تفحصها وتديرها بدل عنك بالكامل.</p>
+        <h3>تطوّع معنا</h3>
+        <p>انضم كمتطوع دفّاع، وبعد اعتماد حسابك تستقبل طلبات المساعدة في منطقتك. <a href="register.php?type=driver">سجّل الآن</a></p>
     </div>
 </div>
 

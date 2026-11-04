@@ -8,9 +8,7 @@
 // ===========================================================
 require_once 'config/db.php';
 require_once 'includes/functions.php';
-ensure_zones($conn);
-
-if (!is_logged_in() || !is_admin()) { header("Location: login.php"); exit; }
+$me = require_role('admin');
 
 $msg = ''; $msg_type = 'success';
 function num_or_null($v) { return ($v !== '' && is_numeric($v)) ? (float)$v : null; }
@@ -60,8 +58,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $cap = max(1, (int)($_POST['capacity'] ?? 20));
         if ($name === '') { $msg = 'اكتبي اسم المنطقة.'; $msg_type = 'error'; }
         else {
-            $st = $conn->prepare("INSERT INTO `ZONE` (zone_name, capacity) VALUES (?, ?)");
-            $st->bind_param('si', $name, $cap); $st->execute();
+            $st = $conn->prepare("INSERT INTO `ZONE` (zone_name, capacity, qr_code) VALUES (?, ?, ?)");
+            $qr = 'KZ' . strtoupper(bin2hex(random_bytes(4)));
+            $st->bind_param('sis', $name, $cap, $qr); $st->execute();
             $msg = 'تمت إضافة المنطقة.';
         }
     } elseif ($action === 'cart_zone') {
@@ -81,6 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $zones = zone_overview($conn, false);
 $carts = rows("SELECT cart_id, status, zone_id, maintenance_note FROM CART ORDER BY zone_id IS NULL DESC, zone_id, cart_id");
+$page_title = 'المناطق والعربات';
 $zone_names = [];
 foreach ($zones as $z) $zone_names[(int)$z['zone_id']] = $z['zone_name'];
 
@@ -182,7 +182,7 @@ require_once 'includes/header.php';
 <div class="form-card" style="max-width:760px;margin:0 auto 10px;">
     <div style="font-weight:bold;margin-bottom:6px;">
         عربة رقم <?php echo (int)$c['cart_id']; ?>
-        — <?php echo ['available' => 'متاحة', 'booked' => 'محجوزة', 'maintenance' => 'تحت الصيانة'][$c['status']] ?? e($c['status']); ?>
+        — <?php echo e(translate_status($c['status'])); ?>
         — <?php echo $c['zone_id'] ? e($zone_names[(int)$c['zone_id']] ?? '—') : 'بدون منطقة'; ?>
     </div>
     <?php if ($c['status'] === 'maintenance' && $c['maintenance_note']): ?>

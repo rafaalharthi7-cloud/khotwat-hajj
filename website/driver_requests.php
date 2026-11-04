@@ -1,0 +1,79 @@
+<?php
+require_once 'config/db.php';
+require_once 'includes/functions.php';
+$me = require_role('driver');
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    $a = $_POST['action'] ?? '';
+    if ($a === 'online')       [$ok, $msg] = driver_set_online($me['user_id'], true, (int)($_POST['zone_id'] ?? 0));
+    elseif ($a === 'offline')  [$ok, $msg] = driver_set_online($me['user_id'], false);
+    elseif ($a === 'accept')   [$ok, $msg] = driver_respond($me['user_id'], (int)$_POST['request_id'], true);
+    elseif ($a === 'reject')   [$ok, $msg] = driver_respond($me['user_id'], (int)$_POST['request_id'], false);
+    else { $ok = false; $msg = 'إجراء غير صحيح.'; }
+    flash($msg, $ok ? 'success' : 'error');
+    redirect('driver_requests.php');
+}
+$d = driver_dashboard($me['user_id']);
+$zones = array_filter(zone_overview(), function ($z) { return $z['status'] !== 'closed'; });
+$task = $d['current_task'];
+$page_title = 'لوحة المتطوع';
+require_once 'includes/header.php';
+?>
+<div class="kz-wrap">
+    <div class="profile-head">
+        <?php echo render_avatar($me['photo_url'], 64); ?>
+        <div><h2><?php echo e($me['full_name']); ?></h2>
+            <span class="muted">متطوع دفّاع · <?php echo (int)$d['completed_count']; ?> مهمة منجزة<?php echo $d['rating'] ? ' · ' . render_stars($d['rating']) . ' ' . $d['rating'] : ''; ?></span></div>
+    </div>
+
+    <form method="POST" class="form-card availability <?php echo $d['is_online'] ? 'on' : ''; ?>">
+        <?php echo csrf_field(); ?>
+        <?php if ($d['is_online']): ?>
+            <div class="avail-row"><span class="dot-live"></span><div><strong>أنت متاح لاستقبال الطلبات</strong>
+                <small>في منطقة <?php echo e(row("SELECT zone_name FROM `ZONE` WHERE zone_id = ?", 'i', [(int)$d['current_zone_id']])['zone_name'] ?? ''); ?></small></div></div>
+            <input type="hidden" name="action" value="offline">
+            <button class="btn btn-outline btn-block">إيقاف استقبال الطلبات</button>
+        <?php else: ?>
+            <div class="avail-row"><span class="dot-off"></span><div><strong>أنت غير متاح حاليًا</strong><small>حدد منطقتك وابدأ استقبال الطلبات</small></div></div>
+            <input type="hidden" name="action" value="online">
+            <select name="zone_id" class="form-control" required>
+                <option value="">أنا الآن في منطقة…</option>
+                <?php foreach ($zones as $z): ?><option value="<?php echo (int)$z['zone_id']; ?>" <?php echo (int)$d['current_zone_id'] === (int)$z['zone_id'] ? 'selected' : ''; ?>><?php echo e($z['zone_name']); ?></option><?php endforeach; ?>
+            </select>
+            <button class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-power-off"></i> متاح للتطوع</button>
+        <?php endif; ?>
+    </form>
+
+    <?php if ($task): ?>
+        <h3 class="section-title small">مهمتك الحالية</h3>
+        <div class="ticket">
+            <div class="ticket-head"><div><small>حجز #<?php echo $task['booking_id']; ?> · العربة <?php echo $task['cart_id']; ?></small><h2><?php echo e($task['renter']['full_name']); ?></h2></div><?php echo status_badge($task['status']); ?></div>
+            <div class="ticket-body">
+                <div class="summary-row"><span>المنطقة</span><strong><?php echo e($task['zone_name']); ?></strong></div>
+                <div class="summary-row"><span>جوال الحاج</span><strong dir="ltr"><a href="tel:<?php echo e(str_replace(' ', '', $task['renter']['phone'])); ?>"><?php echo e($task['renter']['phone']); ?></a></strong></div>
+                <?php if ($task['renter']['has_condition']): ?><div class="summary-row"><span>حالة صحية</span><strong class="text-red"><?php echo e($task['renter']['condition_type'] ?: 'نعم'); ?></strong></div><?php endif; ?>
+                <?php if ($task['renter']['blood_type']): ?><div class="summary-row"><span>فصيلة الدم</span><strong><?php echo e($task['renter']['blood_type']); ?></strong></div><?php endif; ?>
+            </div>
+            <a href="ticket.php?id=<?php echo $task['booking_id']; ?>" class="btn btn-primary btn-block"><i class="fa-solid fa-qrcode"></i> <?php echo $task['status'] === 'pending_pickup' ? 'استلام العربة (مسح QR)' : 'إرجاع العربة (مسح QR)'; ?></a>
+        </div>
+    <?php endif; ?>
+
+    <h3 class="section-title small">طلبات المساعدة <?php if ($d['offers']): ?><span class="count-pill"><?php echo count($d['offers']); ?></span><?php endif; ?></h3>
+    <?php if (!$d['offers']): ?>
+        <div class="form-card empty-state"><i class="fa-regular fa-hourglass"></i><p><?php echo $d['is_online'] ? 'ما فيه طلبات حاليًا. الصفحة تتحدث تلقائيًا.' : 'فعّل «متاح للتطوع» عشان تستقبل الطلبات.'; ?></p></div>
+    <?php endif; ?>
+    <?php foreach ($d['offers'] as $o): ?>
+        <div class="form-card offer">
+            <div class="offer-top"><strong><i class="fa-solid fa-location-dot"></i> <?php echo e($o['zone_name']); ?></strong>
+                <span class="muted">ينتهي خلال <b data-countdown="<?php echo $o['seconds_left']; ?>" data-reload="1"></b></span></div>
+            <p>الحاج: <?php echo e($o['renter_name']); ?><?php echo $o['has_condition'] ? ' · <span class="text-red">' . e($o['condition_type'] ?: 'حالة صحية') . '</span>' : ''; ?></p>
+            <div class="btn-row">
+                <form method="POST"><?php echo csrf_field(); ?><input type="hidden" name="action" value="accept"><input type="hidden" name="request_id" value="<?php echo $o['request_id']; ?>"><button class="btn btn-primary" <?php echo $task ? 'disabled title="أنهِ مهمتك الحالية أول"' : ''; ?>><i class="fa-solid fa-check"></i> قبول</button></form>
+                <form method="POST"><?php echo csrf_field(); ?><input type="hidden" name="action" value="reject"><input type="hidden" name="request_id" value="<?php echo $o['request_id']; ?>"><button class="btn btn-outline">اعتذار</button></form>
+            </div>
+        </div>
+    <?php endforeach; ?>
+</div>
+<?php if ($d['is_online']): ?><script>setTimeout(function () { location.reload(); }, 20000);</script><?php endif; ?>
+<?php require_once 'includes/footer.php'; ?>

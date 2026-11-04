@@ -13,7 +13,7 @@ if (isset($_GET['zone'])) {
         $_SESSION['booking_zone'] = $zid;
         unset($_SESSION['booking_qty']);
         // مباشرة لإتمام الحجز (النظام يختار العربة)، أو لتسجيل الدخول أول
-        header("Location: " . (is_logged_in() ? "checkout.php" : "login.php"));
+        header("Location: " . (is_logged_in() ? "checkout.php" : "login.php?portal=users"));
         exit;
     }
     $_SESSION['booking_error'] = 'هذه المنطقة غير متاحة للحجز حاليًا.';
@@ -55,7 +55,7 @@ require_once 'includes/header.php';
         <?php if (is_logged_in()): ?>
             <a href="checkout.php" class="btn btn-primary btn-lg"><i class="fa-solid fa-check"></i> متابعة الحجز</a>
         <?php else: ?>
-            <a href="login.php" class="btn btn-primary btn-lg">تسجيل الدخول للمتابعة</a>
+            <a href="login.php?portal=users" class="btn btn-primary btn-lg">تسجيل الدخول للمتابعة</a>
         <?php endif; ?>
     </div>
 </div>

@@ -1,0 +1,151 @@
+<?php
+// =====================================================================
+// schema.php — يجهّز/يرقّي قاعدة البيانات تلقائيًا (آمن يتكرر، ما يحذف بيانات)
+// المصدر الوحيد للجداول: database/schema.sql
+// الرقم SCHEMA_VERSION محفوظ في جدول APP_META، فالترقية تنفّذ مرة وحدة لكل قاعدة.
+// =====================================================================
+const SCHEMA_VERSION = '2026.11.2';
+
+function ensure_schema($conn) {
+    static $done = false;
+    if ($done) return; $done = true;
+    $conn->query("CREATE TABLE IF NOT EXISTS APP_META (k VARCHAR(40) PRIMARY KEY, v VARCHAR(100) NOT NULL) CHARACTER SET utf8mb4");
+    $r = $conn->query("SELECT v FROM APP_META WHERE k = 'schema_version'");
+    $cur = $r ? ($r->fetch_row()[0] ?? null) : null;
+    if ($cur === SCHEMA_VERSION) return;
+
+    fix_table_case($conn);
+    run_schema_file($conn, __DIR__ . '/../../database/schema.sql');
+    add_missing_columns($conn);
+    migrate_data($conn);
+    ensure_default_zones($conn);
+
+    $v = SCHEMA_VERSION;
+    $st = $conn->prepare("REPLACE INTO APP_META (k, v) VALUES ('schema_version', ?)");
+    $st->bind_param('s', $v);
+    $st->execute();
+}
+
+// على لينكس أسماء الجداول حساسة للحروف: user → USER
+function fix_table_case($conn) {
+    $lc = (int)($conn->query("SELECT @@lower_case_table_names")->fetch_row()[0] ?? 1);
+    if ($lc !== 0) return;
+    $existing = [];
+    $res = $conn->query("SHOW TABLES");
+    while ($res && ($r = $res->fetch_row())) $existing[] = $r[0];
+    foreach (['USER', 'DRIVER', 'COLLECTIONPOINT', 'CART', 'BOOKING', 'ZONE', 'RATING', 'SUPPORT_MESSAGE', 'PASSWORD_RESETS'] as $want) {
+        if (in_array($want, $existing, true)) continue;
+        foreach ($existing as $have) {
+            if (strcasecmp($have, $want) === 0) { $conn->query("RENAME TABLE `$have` TO `$want`"); break; }
+        }
+    }
+}
+
+// ينفّذ CREATE TABLE IF NOT EXISTS من schema.sql. لو المفاتيح الأجنبية رفضتها الاستضافة نعيد بدونها.
+function run_schema_file($conn, $path) {
+    $sql = preg_replace('/^\s*--.*$/m', '', file_get_contents($path));
+    foreach (array_filter(array_map('trim', explode(';', $sql))) as $stmt) {
+        try {
+            $conn->query($stmt);
+        } catch (Throwable $ex) {
+            $plain = preg_replace('/,\s*CONSTRAINT[^\n]*/', '', $stmt);
+            try { $conn->query($plain); } catch (Throwable $ex2) { error_log('khatwa schema: ' . $ex2->getMessage()); }
+        }
+    }
+}
+
+function has_column($conn, $t, $c) {
+    $r = $conn->query("SHOW COLUMNS FROM `$t` LIKE '$c'");
+    return $r && $r->num_rows > 0;
+}
+
+// قواعد قديمة: نضيف أي عمود ناقص (بدون حذف أو تغيير البيانات)
+function add_missing_columns($conn) {
+    $need = [
+        'USER' => ['phone' => "VARCHAR(20) NULL", 'country_code' => "VARCHAR(6) NULL DEFAULT '+966'",
+                   'nationality' => "VARCHAR(60) NULL", 'gender' => "VARCHAR(10) NULL",
+                   'has_condition' => "TINYINT(1) NOT NULL DEFAULT 0", 'condition_type' => "VARCHAR(100) NULL",
+                   'blood_type' => "VARCHAR(5) NULL", 'photo_url' => "VARCHAR(255) NULL",
+                   'created_at' => "TIMESTAMP DEFAULT CURRENT_TIMESTAMP"],
+        'COLLECTIONPOINT' => ['lat' => "DOUBLE NULL", 'lng' => "DOUBLE NULL"],
+        'ZONE' => ['zone_type' => "VARCHAR(12) NOT NULL DEFAULT 'district'", 'qr_code' => "VARCHAR(20) NULL"],
+        // المتطوعين القدامى يعتبرون معتمدين؛ الجدد pending (يتغير الافتراضي تحت)
+        'DRIVER' => ['organization_name' => "VARCHAR(150) NULL", 'national_id' => "VARCHAR(20) NULL",
+                     'status' => "VARCHAR(12) NOT NULL DEFAULT 'approved'", 'is_online' => "TINYINT(1) NOT NULL DEFAULT 0",
+                     'current_zone_id' => "INT NULL", 'approved_by' => "INT NULL", 'approved_at' => "DATETIME NULL"],
+        'CART' => ['zone_id' => "INT NULL", 'light_status' => "VARCHAR(10) NOT NULL DEFAULT 'green'", 'donated_by' => "INT NULL",
+                   'maintenance_note' => "VARCHAR(255) NULL", 'maintenance_since' => "DATETIME NULL",
+                   'created_at' => "TIMESTAMP DEFAULT CURRENT_TIMESTAMP"],
+        'BOOKING' => ['driver_id' => "INT NULL", 'zone_id' => "INT NULL",
+                      'driver_status' => "VARCHAR(16) NOT NULL DEFAULT 'not_requested'", 'qr_token' => "VARCHAR(40) NULL",
+                      'pickup_deadline' => "DATETIME NULL", 'picked_up_at' => "DATETIME NULL", 'due_at' => "DATETIME NULL",
+                      'overdue_at' => "DATETIME NULL", 'ended_at' => "DATETIME NULL", 'fault_flag' => "TINYINT(1) NOT NULL DEFAULT 0"],
+    ];
+    foreach ($need as $t => $cols) {
+        foreach ($cols as $c => $def) {
+            if (!has_column($conn, $t, $c)) $conn->query("ALTER TABLE `$t` ADD COLUMN `$c` $def");
+        }
+    }
+    $conn->query("ALTER TABLE DRIVER ALTER COLUMN status SET DEFAULT 'pending'");
+    $sc = $conn->query("SHOW COLUMNS FROM BOOKING LIKE 'status'")->fetch_assoc();
+    if ($sc && stripos($sc['Type'], 'varchar') === false) $conn->query("ALTER TABLE BOOKING MODIFY status VARCHAR(20) NOT NULL DEFAULT 'pending_pickup'");
+    $ut = $conn->query("SHOW COLUMNS FROM `USER` LIKE 'user_type'")->fetch_assoc();
+    if ($ut && stripos($ut['Type'], 'varchar') === false) $conn->query("ALTER TABLE `USER` MODIFY user_type VARCHAR(20) NOT NULL DEFAULT 'renter'");
+    try { $conn->query("ALTER TABLE `ZONE` ADD UNIQUE KEY uq_zone_qr (qr_code)"); } catch (Throwable $ex) { /* موجود */ }
+}
+
+function migrate_data($conn) {
+    // الأدمن القديم (user_type = admin) → موظف بدور مدير
+    $conn->query("INSERT IGNORE INTO STAFF (staff_id, staff_role, job_title)
+                  SELECT user_id, 'admin', 'مدير النظام' FROM `USER` WHERE user_type = 'admin'");
+    $conn->query("UPDATE `USER` SET user_type = 'staff' WHERE user_type = 'admin'");
+    // أي حساب driver بدون صف في DRIVER
+    $conn->query("INSERT IGNORE INTO DRIVER (driver_id, status) SELECT user_id, 'approved' FROM `USER` WHERE user_type = 'driver'");
+    // حجوزات قديمة: منطقة الاستلام والمواعيد
+    $conn->query("UPDATE BOOKING b JOIN CART c ON c.cart_id = b.cart_id SET b.zone_id = c.zone_id WHERE b.zone_id IS NULL");
+    $conn->query("UPDATE BOOKING SET pickup_deadline = created_at + INTERVAL 30 MINUTE WHERE status = 'pending_pickup' AND pickup_deadline IS NULL");
+    $pc = has_column($conn, 'BOOKING', 'pilgrim_confirmed_at') ? 'COALESCE(pilgrim_confirmed_at, created_at)' : 'created_at';
+    $conn->query("UPDATE BOOKING SET picked_up_at = $pc WHERE status = 'active' AND picked_up_at IS NULL");
+    $conn->query("UPDATE BOOKING SET due_at = picked_up_at + INTERVAL 6 HOUR WHERE status = 'active' AND due_at IS NULL");
+}
+
+// المناطق الافتراضية + QR ثابت لكل منطقة + ربط العربات
+function ensure_default_zones($conn) {
+    $defaults = [
+        ['باب الملك عبدالعزيز', 'gate', 'available', 21.4219, 39.8221],
+        ['باب الملك فهد',       'gate', 'available', 21.4252, 39.8222],
+        ['باب الملك عبدالله',   'gate', 'available', 21.4280, 39.8268],
+        ['باب العمرة',          'gate', 'available', 21.4262, 39.8270],
+        ['باب الفتح',           'gate', 'available', 21.4268, 39.8295],
+        ['منى',                 'mashair', 'closed', 21.4133, 39.8933],
+        ['عرفات',               'mashair', 'closed', 21.3549, 39.9842],
+        ['مزدلفة',              'mashair', 'closed', 21.3860, 39.9360],
+    ];
+    $chk = $conn->prepare("SELECT 1 FROM `ZONE` WHERE zone_name = ? LIMIT 1");
+    $ins = $conn->prepare("INSERT INTO `ZONE` (zone_name, zone_type, status, lat, lng, capacity) VALUES (?, ?, ?, ?, ?, 20)");
+    foreach ($defaults as $d) {
+        $chk->bind_param('s', $d[0]); $chk->execute();
+        if ($chk->get_result()->num_rows === 0) {
+            $ins->bind_param('sssdd', $d[0], $d[1], $d[2], $d[3], $d[4]); $ins->execute();
+        }
+    }
+    $res = $conn->query("SELECT zone_id FROM `ZONE` WHERE qr_code IS NULL OR qr_code = ''");
+    $up = $conn->prepare("UPDATE `ZONE` SET qr_code = ? WHERE zone_id = ?");
+    while ($res && ($z = $res->fetch_assoc())) {
+        $code = 'KZ' . $z['zone_id'] . strtoupper(bin2hex(random_bytes(3)));
+        $id = (int)$z['zone_id'];
+        $up->bind_param('si', $code, $id); $up->execute();
+    }
+    // نقطة تجميع اسمها يحتوي اسم منطقة (مثل «موقف باب الفتح») → تنربط بنفس المنطقة
+    $conn->query("UPDATE `ZONE` z JOIN COLLECTIONPOINT cp ON cp.name LIKE CONCAT('%', z.zone_name, '%')
+                  SET z.collection_point_id = cp.collection_point_id
+                  WHERE z.collection_point_id IS NULL
+                    AND NOT EXISTS (SELECT 1 FROM (SELECT collection_point_id FROM `ZONE` WHERE collection_point_id IS NOT NULL) t WHERE t.collection_point_id = cp.collection_point_id)");
+    // عربات بدون منطقة → منطقة نقطة تجميعها
+    $conn->query("UPDATE CART c JOIN `ZONE` z ON z.collection_point_id = c.collection_point_id SET c.zone_id = z.zone_id WHERE c.zone_id IS NULL");
+    // حجوزات قديمة بدون منطقة استلام → منطقة عربتها
+    $conn->query("UPDATE BOOKING b JOIN CART c ON c.cart_id = b.cart_id SET b.zone_id = c.zone_id WHERE b.zone_id IS NULL AND c.zone_id IS NOT NULL");
+    // الطاقة لازم تكفي العربات الموجودة فعلًا
+    $conn->query("UPDATE `ZONE` z JOIN (SELECT zone_id, COUNT(*) n FROM CART WHERE zone_id IS NOT NULL GROUP BY zone_id) t
+                  ON t.zone_id = z.zone_id SET z.capacity = t.n WHERE z.capacity < t.n");
+}

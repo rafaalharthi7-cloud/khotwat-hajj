@@ -4,6 +4,9 @@ require_once 'includes/functions.php';
 ensure_zones($conn);
 
 $zones = zone_overview($conn, false);
+$me = current_user();
+if ($me && $me['role'] !== 'pilgrim') redirect(home_for_role($me['role']));
+$open = $me ? open_booking_for_renter($me['user_id']) : null;
 $err = $_SESSION['booking_error'] ?? '';
 unset($_SESSION['booking_error']);
 
@@ -23,34 +26,42 @@ require_once 'includes/header.php';
 .kz-wrap{max-width:560px;margin:0 auto 24px;}
 .kz-card{background:#fff;border-radius:22px;padding:18px;box-shadow:0 2px 14px rgba(0,0,0,.06);margin-bottom:16px;}
 .kz-title{display:flex;align-items:center;gap:10px;font-size:1.25rem;font-weight:700;margin-bottom:16px;color:#1c2b24;}
-.kz-title i{color:#236247;}
-.kz-locate{display:flex;align-items:center;gap:14px;width:100%;background:#eff4ee;border:0;border-radius:18px;padding:16px;cursor:pointer;font-family:inherit;text-align:start;margin-bottom:18px;}
-.kz-locate i.main{font-size:1.4rem;color:#236247;}
+.kz-title i{color:var(--primary);}
+.kz-locate{display:flex;align-items:center;gap:14px;width:100%;background:var(--soft);border:0;border-radius:18px;padding:16px;cursor:pointer;font-family:inherit;text-align:start;margin-bottom:18px;}
+.kz-locate i.main{font-size:1.4rem;color:var(--primary);}
 .kz-locate small{display:block;color:#7b857f;font-size:.85rem;}
 .kz-locate strong{display:block;font-size:1.1rem;color:#1c2b24;}
-.kz-locate .arrow{margin-inline-start:auto;color:#236247;}
+.kz-locate .arrow{margin-inline-start:auto;color:var(--primary);}
 .kz-sub{color:#4a5650;margin-bottom:10px;font-size:1.05rem;}
 .kz-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1.5px solid #e3e6e1;background:#fafaf8;border-radius:18px;padding:18px;margin-bottom:10px;cursor:pointer;font-size:1.15rem;font-weight:600;color:#1c2b24;}
 .kz-opt input{display:none;}
 .kz-dot{width:26px;height:26px;border-radius:50%;background:#a9b3ad;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.9rem;}
-.kz-opt.sel{border-color:#236247;background:#e7f0e9;}
-.kz-opt.sel .kz-dot{background:#fff;border:2px solid #236247;color:#236247;}
+.kz-opt.sel{border-color:var(--primary);background:var(--primary-light);}
+.kz-opt.sel .kz-dot{background:#fff;border:2px solid var(--primary);color:var(--primary);}
 .kz-opt.off{opacity:.55;cursor:not-allowed;}
 .kz-opt small{display:block;font-weight:400;font-size:.8rem;color:#b03a3a;}
-.kz-how{background:#eff4ee;border-radius:18px;padding:16px;margin:18px 0;}
+.kz-how{background:var(--soft);border-radius:18px;padding:16px;margin:18px 0;}
 .kz-how h4{display:flex;align-items:center;gap:8px;margin-bottom:6px;color:#1c2b24;}
-.kz-how h4 i{color:#236247;}
+.kz-how h4 i{color:var(--primary);}
 .kz-how p{color:#6a756f;line-height:1.8;}
-.kz-go{display:block;width:100%;background:#236247;color:#fff;border:0;border-radius:18px;padding:18px;font-size:1.2rem;font-weight:700;font-family:inherit;cursor:pointer;}
+.kz-go{display:block;width:100%;background:var(--primary);color:#fff;border:0;border-radius:18px;padding:18px;font-size:1.2rem;font-weight:700;font-family:inherit;cursor:pointer;}
 .kz-go:disabled{opacity:.5;cursor:not-allowed;}
 .kz-feat{display:flex;align-items:center;gap:12px;color:#4a5650;padding:8px 0;font-size:1.02rem;}
-.kz-feat i{color:#236247;font-size:1.2rem;width:26px;text-align:center;}
+.kz-feat i{color:var(--primary);font-size:1.2rem;width:26px;text-align:center;}
 .kz-foot{text-align:center;color:#8a948e;margin-top:6px;}
 #geo_msg{color:#6a756f;font-size:.88rem;margin:-8px 0 14px;min-height:1.2em;}
 </style>
 
 <div class="kz-wrap">
 <?php if ($err) echo show_alert(e($err), 'error'); ?>
+<?php if ($open): ?>
+    <a class="open-booking-banner" href="ticket.php?id=<?php echo (int)$open['booking_id']; ?>">
+        <i class="fa-solid fa-ticket"></i>
+        <span><strong>عندك حجز مفتوح — العربة #<?php echo (int)$open['cart_id']; ?></strong>
+        <small><?php echo e(translate_status($open['status'])); ?> · اضغط لعرض التذكرة</small></span>
+        <i class="fa-solid fa-chevron-left"></i>
+    </a>
+<?php endif; ?>
 <form method="GET" action="cart.php" id="zoneForm">
     <div class="kz-card">
         <div class="kz-title"><i class="fa-solid fa-location-dot"></i> حدد المنطقة القريبة منك</div>
@@ -84,7 +95,7 @@ require_once 'includes/header.php';
                 <span>
                     <?php echo e($z['zone_name']); ?>
                     <?php if (!$z['bookable']): ?><small><?php echo e($z['block_reason']); ?></small>
-                    <?php else: ?><small style="color:#236247;"><?php echo (int)$z['carts_available']; ?> عربات متاحة<?php echo (int)$z['carts_maintenance'] > 0 ? ' · ' . (int)$z['carts_maintenance'] . ' تحت الصيانة' : ''; ?></small><?php endif; ?>
+                    <?php else: ?><small style="color:var(--primary);"><?php echo (int)$z['carts_available']; ?> عربات متاحة<?php echo (int)$z['carts_maintenance'] > 0 ? ' · ' . (int)$z['carts_maintenance'] . ' تحت الصيانة' : ''; ?></small><?php endif; ?>
                 </span>
                 <span class="kz-dot"><?php echo $zid === $default_zone ? '<i class="fa-solid fa-check"></i>' : ''; ?></span>
                 <input type="radio" name="zone" value="<?php echo $zid; ?>"
@@ -105,7 +116,8 @@ require_once 'includes/header.php';
     <div class="kz-title" style="margin-bottom:8px;">مميزات الخدمة</div>
     <div class="kz-feat"><i class="fa-solid fa-circle-check"></i> حجز تلقائي دون اختيار العربة</div>
     <div class="kz-feat"><i class="fa-solid fa-map-pin"></i> اختيار أقرب منطقة لك</div>
-    <div class="kz-feat"><i class="fa-solid fa-qrcode"></i> تأكيد الاستلام عن طريق QR</div>
+    <div class="kz-feat"><i class="fa-solid fa-qrcode"></i> استلام وإرجاع بمسح QR المنطقة</div>
+    <div class="kz-feat"><i class="fa-solid fa-hand-holding-heart"></i> متطوع دفّاع مجاني عند الحاجة</div>
 </div>
 <div class="kz-foot">خطوة حاج | راحتك تبدأ من هنا</div>
 </div>

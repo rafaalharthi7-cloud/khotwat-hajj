@@ -1,0 +1,84 @@
+<?php
+// =====================================================================
+// scan.php — صفحة QR المنطقة. كل منطقة لها QR ثابت يفتح هذي الصفحة:
+//   - لو الحجز بانتظار الاستلام → تأكيد الاستلام
+//   - لو العربة مستلمة (أو متأخرة) → إرجاع العربة + حالتها
+// =====================================================================
+require_once 'config/db.php';
+require_once 'includes/functions.php';
+
+$code = trim($_GET['code'] ?? $_POST['code'] ?? '');
+$zone = zone_by_code($code);
+$me = current_user();
+if (!$me) {
+    $_SESSION['after_login'] = 'scan.php?code=' . urlencode($code);
+    flash('سجّل دخولك عشان نكمل الاستلام أو الإرجاع.', 'info');
+    redirect('login.php?portal=users');
+}
+if (is_staff_role($me['role'])) redirect('ops_qr.php');
+
+// الحجز المفتوح: للحاج حجزه، وللمتطوع مهمته الحالية
+$bid = $me['role'] === 'driver'
+    ? scalar("SELECT booking_id FROM BOOKING WHERE driver_id = ? AND status IN (" . OPEN_STATUSES . ") ORDER BY booking_id DESC LIMIT 1", 'i', [(int)$me['user_id']])
+    : (open_booking_for_renter($me['user_id'])['booking_id'] ?? null);
+$b = $bid ? booking_detail($bid) : null;
+
+$error = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $b) {
+    csrf_check();
+    if (($_POST['action'] ?? '') === 'pickup') {
+        [$ok, $msg] = confirm_pickup($me['user_id'], $b['booking_id'], $code);
+    } else {
+        [$ok, $msg] = return_cart($me['user_id'], $b['booking_id'], $code, $_POST['condition'] ?? 'good', $_POST['note'] ?? null);
+    }
+    if ($ok) { flash($msg); redirect('ticket.php?id=' . $b['booking_id']); }
+    $error = $msg;
+}
+$page_title = 'مسح QR المنطقة';
+require_once 'includes/header.php';
+?>
+<div class="kz-wrap">
+    <h2 class="section-title"><i class="fa-solid fa-qrcode"></i> <?php echo $zone ? e($zone['zone_name']) : 'كود غير صحيح'; ?></h2>
+    <?php if ($error) echo show_alert(e($error), 'error'); ?>
+
+    <?php if (!$zone): ?>
+        <div class="form-card empty-state"><i class="fa-solid fa-circle-xmark"></i>
+            <p>ما تعرّفنا على هذا الكود. امسح QR المنطقة الموجود في نقطة الاستلام/الإرجاع، أو اكتب الكود المطبوع تحته.</p>
+            <form method="GET" class="manual-code"><input name="code" class="form-control" placeholder="كود المنطقة" required><button class="btn btn-primary">متابعة</button></form>
+        </div>
+
+    <?php elseif (!$b): ?>
+        <div class="form-card empty-state"><i class="fa-solid fa-ticket"></i>
+            <p>ما عندك حجز مفتوح حاليًا.</p>
+            <?php if ($me['role'] === 'pilgrim'): ?><a href="carts.php" class="btn btn-primary">احجز عربة</a><?php endif; ?>
+        </div>
+
+    <?php elseif ($b['status'] === 'pending_pickup'): ?>
+        <form method="POST" class="form-card">
+            <?php echo csrf_field(); ?>
+            <input type="hidden" name="code" value="<?php echo e($code); ?>">
+            <input type="hidden" name="action" value="pickup">
+            <div class="big-icon"><i class="fa-solid fa-wheelchair"></i></div>
+            <h3 class="center">تأكيد استلام العربة رقم <?php echo (int)$b['cart_id']; ?></h3>
+            <p class="center muted">من منطقة <?php echo e($b['zone_name']); ?>. بعد التأكيد عندك <?php echo RETURN_DUE_HOURS; ?> ساعات لإرجاعها.</p>
+            <button class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-check"></i> استلمت العربة</button>
+        </form>
+
+    <?php else: ?>
+        <form method="POST" class="form-card">
+            <?php echo csrf_field(); ?>
+            <input type="hidden" name="code" value="<?php echo e($code); ?>">
+            <input type="hidden" name="action" value="return">
+            <div class="big-icon"><i class="fa-solid fa-rotate-left"></i></div>
+            <h3 class="center">إرجاع العربة رقم <?php echo (int)$b['cart_id']; ?> إلى <?php echo e($zone['zone_name']); ?></h3>
+            <div class="form-group">
+                <label>وش حالة العربة؟</label>
+                <label class="choice"><input type="radio" name="condition" value="good" checked onchange="noteBox.hidden=true"><span><strong><i class="fa-solid fa-circle-check text-green"></i> سليمة</strong></span></label>
+                <label class="choice"><input type="radio" name="condition" value="damaged" onchange="noteBox.hidden=false"><span><strong><i class="fa-solid fa-screwdriver-wrench text-red"></i> فيها عطل</strong><small>بتتحول للصيانة وما تنحجز لين تنصلح</small></span></label>
+            </div>
+            <div class="form-group" id="noteBox" hidden><label>وش العطل؟</label><input name="note" class="form-control" maxlength="255" placeholder="مثال: عجلة مكسورة"></div>
+            <button class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-flag-checkered"></i> تأكيد الإرجاع</button>
+        </form>
+    <?php endif; ?>
+</div>
+<?php require_once 'includes/footer.php'; ?>

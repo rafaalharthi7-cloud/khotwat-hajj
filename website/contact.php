@@ -1,33 +1,15 @@
 <?php
 require_once 'config/db.php';
 require_once 'includes/functions.php';
-ensure_phase3($conn);
 
 $sent = false; $error = '';
+$page_title = 'الدعم';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    $name = mb_substr(trim(strip_tags($_POST['name'] ?? '')), 0, 100);
-    $email = mb_substr(trim($_POST['email'] ?? ''), 0, 150);
-    $subject = mb_substr(trim(strip_tags($_POST['subject'] ?? '')), 0, 150);
-    $message = mb_substr(trim(strip_tags($_POST['message'] ?? '')), 0, 2000);
-    if ($name === '' || $message === '') {
-        $error = 'الاسم والرسالة مطلوبين.';
-    } elseif ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $error = 'البريد الإلكتروني غير صحيح.';
-    } else {
-        $uid = is_logged_in() ? (int)$_SESSION['user_id'] : null;
-        q("INSERT INTO SUPPORT_MESSAGE (user_id, name, email, subject, message) VALUES (?,?,?,?,?)", 'issss', [$uid, $name, $email ?: null, $subject ?: null, $message]);
-        $sent = true;
-    }
+    [$sent, $msg] = send_support(is_logged_in() ? (int)$_SESSION['user_id'] : null, $_POST['name'] ?? '', $_POST['email'] ?? '', $_POST['subject'] ?? '', $_POST['message'] ?? '');
+    if (!$sent) $error = $msg;
 }
-$faqs = [
-  ['كيف أحجز عربة؟', 'ادخل على المناطق، اختر المنطقة (أو اضغط «احجز لي أقرب عربة»)، ثم أكّد الحجز. النظام يختار لك عربة جاهزة وبتحصل على تذكرة فيها QR.'],
-  ['كيف أستلم العربة؟', 'روح لنقطة التجميع وامسح الـ QR اللي في تذكرتك وأكّد الاستلام. لو معك دفّاع، هو كذلك يمسح الكود.'],
-  ['هل الخدمة مجانية؟', 'نعم، الخدمة مجانية بالكامل ولا يوجد أي دفع.'],
-  ['كم مدة الحجز؟', 'ما فيه مدة ثابتة، الحجز يبقى مفتوح لين تضغط «إنهاء الرحلة».'],
-  ['وش هو الدفّاع؟', 'متطوع يدفع لك العربة لو احتجت مساعدة، وتقدر تختاره وقت الحجز وتقيّمه بعد الرحلة.'],
-  ['نسيت كلمة المرور؟', 'من صفحة الدخول اضغط «نسيت كلمة المرور؟» وبيظهر لك رابط لتعيين كلمة جديدة.'],
-];
+$faqs = faq_list();
 require_once 'includes/header.php';
 ?>
 <h2 class="section-title"><i class="fa-solid fa-headset"></i> الدعم وخدمة العملاء</h2>
@@ -49,11 +31,11 @@ require_once 'includes/header.php';
             <?php if ($error) echo show_alert($error, 'error'); ?>
             <form method="POST">
                 <?php echo csrf_field(); ?>
-                <div class="form-group"><label>الاسم *</label><input type="text" name="name" class="form-control" value="<?php echo is_logged_in() ? e($_SESSION['username']) : ''; ?>" required></div>
+                <div class="form-group"><label>الاسم *</label><input type="text" name="name" class="form-control" value="<?php echo is_logged_in() ? e(current_user()['full_name']) : ''; ?>" required></div>
                 <div class="form-group"><label>البريد الإلكتروني</label><input type="email" name="email" class="form-control"></div>
                 <div class="form-group"><label>الموضوع</label>
                     <select name="subject" class="form-control">
-                        <option>استفسار</option><option>مشكلة في الحجز</option><option>مشكلة في عربة</option><option>شكوى عن دفّاع</option><option>اقتراح</option>
+                        <option>استفسار</option><option>مشكلة في الحجز</option><option>مشكلة في عربة</option><option>شكوى أو شكر لمتطوع</option><option>اقتراح</option>
                     </select></div>
                 <div class="form-group"><label>رسالتك *</label><textarea name="message" class="form-control" rows="4" maxlength="2000" required></textarea></div>
                 <button class="btn btn-primary" style="width:100%;padding:12px;"><i class="fa-solid fa-paper-plane"></i> إرسال</button>
