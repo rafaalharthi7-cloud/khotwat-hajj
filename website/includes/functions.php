@@ -10,6 +10,8 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/core.php';
 
 if (isset($conn) && $conn instanceof mysqli) {
+    // لو ملف الاتصال قديم (config/db.php من النسخة السابقة): نضبط الترميز وتوقيت مكة هنا
+    try { $conn->set_charset('utf8mb4'); $conn->query("SET time_zone = '+03:00'"); } catch (Throwable $ex) {}
     try { ensure_schema($conn); } catch (Throwable $ex) { error_log('khatwa schema: ' . $ex->getMessage()); }
     try { run_housekeeping(); } catch (Throwable $ex) { error_log('khatwa housekeeping: ' . $ex->getMessage()); }
 }
