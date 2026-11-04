@@ -25,12 +25,12 @@ require_once 'includes/header.php';
 var Z = <?php echo json_encode($zones, JSON_UNESCAPED_UNICODE); ?>;
 if (window.L) {
     var map = L.map('map').setView([21.4225, 39.8262], 14);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '© OpenStreetMap © CARTO' }).addTo(map);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '© OpenStreetMap © CARTO' }).addTo(map);
     var pts = [];
     Z.forEach(function (z) {
         if (z.lat === null) return;
         pts.push([z.lat, z.lng]);
-        L.circleMarker([z.lat, z.lng], { radius: 11, weight: 2, color: '#1F2733', fillOpacity: .95, fillColor: z.bookable ? '#C9A86A' : '#6B7384' })
+        L.circleMarker([z.lat, z.lng], { radius: 11, weight: 2, color: '#202522', fillOpacity: .95, fillColor: z.bookable ? '#B69A63' : '#B9AF9C' })
             .addTo(map).bindPopup('<b>' + z.zone_name + '</b><br>' + (z.bookable ? z.carts_available + ' عربة متاحة<br><a href="cart.php?zone=' + z.zone_id + '">احجز من هنا</a>' : z.block_reason));
     });
     if (pts.length) map.fitBounds(pts, { padding: [30, 30], maxZoom: 15 });

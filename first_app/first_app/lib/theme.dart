@@ -1,32 +1,32 @@
 import 'package:flutter/material.dart';
 
-/// هوية خطوة حاج — كحلي داكن + ذهبي (نفس الموقع website/assets/css/style.css)
+/// هوية خطوة حاج — #202522 فحمي · #B69A63 ذهبي · #F2EBDD كريمي · #8B806B رملي (نفس الموقع website/assets/css/style.css)
 class AppTheme {
-  static const Color primaryColor = Color(0xFFB8975F); // الذهبي: الأزرار والعناصر الأساسية
-  static const Color primaryDark = Color(0xFF161D27); // أغمق كحلي
-  static const Color primaryLight = Color(0xFF332F2A); // خلفية ذهبية خفيفة
-  static const Color secondaryColor = Color(0xFFC9A86A);
-  static const Color goldLight = Color(0xFF3A3426);
-  static const Color backgroundColor = Color(0xFF1F2733);
-  static const Color soft = Color(0xFF283141);
-  static const Color card = Color(0xFF262F3D);
-  static const Color text = Color(0xFFF1EEE6);
-  static const Color muted = Color(0xFFA4ACB9);
-  static const Color line = Color(0xFF3A4558);
-  static const Color green = Color(0xFF5CC08A);
-  static const Color red = Color(0xFFE57368);
-  static const Color orange = Color(0xFFE0A24A);
-  static const Color redBg = Color(0x26E57368);
-  static const Color greenBg = Color(0x265CC08A);
-  static const Color infoBg = Color(0x1F6EA8D6);
-  static const Color greyBg = Color(0x24A4ACB9);
+  static const Color primaryColor = Color(0xFF202522); // فحمي: الأزرار والعناوين
+  static const Color primaryDark = Color(0xFF202522); // الشريط العلوي والواجهة
+  static const Color primaryLight = Color(0xFFE8DFCC); // خلفية ذهبية فاتحة
+  static const Color secondaryColor = Color(0xFFB69A63); // ذهبي
+  static const Color goldLight = Color(0xFFEFE4CC);
+  static const Color backgroundColor = Color(0xFFF2EBDD); // كريمي
+  static const Color soft = Color(0xFFEAE1CF);
+  static const Color card = Color(0xFFFBF8F1);
+  static const Color text = Color(0xFF202522);
+  static const Color muted = Color(0xFF8B806B); // رملي
+  static const Color line = Color(0xFFDDD2BC);
+  static const Color green = Color(0xFF3D8B5E);
+  static const Color red = Color(0xFFB5483D);
+  static const Color orange = Color(0xFFA8742A);
+  static const Color redBg = Color(0xFFF5E3DE);
+  static const Color greenBg = Color(0xFFE3EDE2);
+  static const Color infoBg = Color(0xFFE6E9E4);
+  static const Color greyBg = Color(0xFFE9E3D6);
 
   static ThemeData get lightTheme => theme;
 
   static ThemeData get theme {
     final scheme = ColorScheme.fromSeed(
       seedColor: primaryColor,
-      brightness: Brightness.dark,
+      brightness: Brightness.light,
       primary: primaryColor,
       onPrimary: Colors.white,
       secondary: secondaryColor,
@@ -36,19 +36,19 @@ class AppTheme {
     final radius = BorderRadius.circular(14);
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: Brightness.light,
       colorScheme: scheme,
       primaryColor: primaryColor,
       scaffoldBackgroundColor: backgroundColor,
       dividerColor: line,
       appBarTheme: const AppBarTheme(
-        backgroundColor: backgroundColor,
-        foregroundColor: text,
+        backgroundColor: primaryDark,
+        foregroundColor: backgroundColor,
         centerTitle: true,
         elevation: 0,
         scrolledUnderElevation: 0,
-        shape: Border(bottom: BorderSide(color: line)),
-        titleTextStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: text),
+        shape: Border(bottom: BorderSide(color: secondaryColor, width: 2)),
+        titleTextStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: backgroundColor),
       ),
       cardTheme: CardThemeData(color: card, elevation: 0, margin: const EdgeInsets.only(bottom: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
       dialogTheme: const DialogThemeData(backgroundColor: card),
@@ -67,7 +67,7 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryColor,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: const Color(0xFF4A4436),
+          disabledBackgroundColor: const Color(0xFFCFC6B4),
           minimumSize: const Size.fromHeight(52),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -75,20 +75,20 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: secondaryColor,
+          foregroundColor: primaryColor,
           minimumSize: const Size.fromHeight(48),
           side: const BorderSide(color: primaryColor, width: 1.5),
           textStyle: const TextStyle(fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
       ),
-      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: secondaryColor)),
+      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: const Color(0xFF8A6F3A))),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: primaryDark,
+        backgroundColor: card,
         indicatorColor: primaryLight,
-        iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(color: s.contains(WidgetState.selected) ? secondaryColor : muted)),
+        iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(color: s.contains(WidgetState.selected) ? primaryColor : muted)),
         labelTextStyle: WidgetStateProperty.resolveWith(
-            (s) => TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: s.contains(WidgetState.selected) ? secondaryColor : muted)),
+            (s) => TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: s.contains(WidgetState.selected) ? primaryColor : muted)),
       ),
     );
   }

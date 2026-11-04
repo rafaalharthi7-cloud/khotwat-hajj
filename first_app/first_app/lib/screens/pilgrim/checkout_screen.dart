@@ -4,6 +4,7 @@ import '../../api.dart';
 import '../../models.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../terms_screen.dart';
 
 /// تأكيد الحجز — نفس checkout.php
 class CheckoutScreen extends StatefulWidget {
@@ -14,7 +15,7 @@ class CheckoutScreen extends StatefulWidget {
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
-  bool wantDriver = false, loading = false;
+  bool wantDriver = false, loading = false, acceptTerms = false;
   String? error;
   AppInfo? info;
 
@@ -27,6 +28,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Future<void> _confirm() async {
+    if (!acceptTerms) {
+      await showAlertDialog(context, 'الرجاء الموافقة على الشروط والأحكام');
+      return;
+    }
     setState(() {
       loading = true;
       error = null;
@@ -38,7 +43,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       showMsg(context, r.message);
       Navigator.pop(context, true);
     } else {
-      setState(() => error = r.message);
+      await showAlertDialog(context, r.message);
     }
   }
 
@@ -52,7 +57,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         if (error != null) Notice(error!, error: true),
         AppCard(
           child: Column(children: [
-            InfoRow('المنطقة', widget.zone.name),
+            InfoRow('نقطة الاستلام', widget.zone.name),
             const InfoRow('العربة', 'النظام يختارها لك تلقائيًا'),
             const InfoRow('التكلفة', 'مجانًا', valueColor: AppTheme.green),
           ]),
@@ -75,7 +80,33 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             _rule(Icons.warning_amber_rounded, 'لو ما رجعت العربة، تُسجَّل «لم تُسلَّم» ويتواصل معك فريق خطوة حاج.'),
           ]),
         ),
-        CustomButton(text: 'تأكيد الحجز', icon: Icons.check, loading: loading, onPressed: _confirm),
+        InkWell(
+          onTap: () => setState(() => acceptTerms = !acceptTerms),
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            margin: const EdgeInsets.only(bottom: 14),
+            decoration: BoxDecoration(color: AppTheme.soft, borderRadius: BorderRadius.circular(16)),
+            child: Row(children: [
+              Checkbox(value: acceptTerms, onChanged: (v) => setState(() => acceptTerms = v ?? false)),
+              Expanded(
+                child: Wrap(children: [
+                  const Text('قرأت وأوافق على '),
+                  GestureDetector(
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsScreen())),
+                    child: const Text('الشروط والأحكام', style: TextStyle(color: Color(0xFF8A6F3A), decoration: TextDecoration.underline)),
+                  ),
+                  const Text(' وسياسة خصوصية البيانات'),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+        Row(children: [
+          TextButton.icon(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back), label: const Text('السابق')),
+          const Spacer(),
+          SizedBox(width: 190, child: CustomButton(text: 'تأكيد الحجز', icon: Icons.arrow_forward, loading: loading, onPressed: _confirm)),
+        ]),
       ]),
     );
   }

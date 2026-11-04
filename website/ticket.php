@@ -24,7 +24,7 @@ require_once 'includes/header.php';
 ?>
 <div class="kz-wrap">
     <?php if ($is_renter && in_array($st, ['pending_pickup', 'active', 'overdue'], true)): ?>
-    <div class="stepper"><div class="step done"><b><i class="fa-solid fa-check"></i></b>اختيار المنطقة</div><div class="step done"><b><i class="fa-solid fa-check"></i></b>تأكيد الحجز</div><div class="step on"><b>3</b>التذكرة</div></div>
+    <div class="stepper"><div class="step done"><b><i class="fa-solid fa-check"></i></b>بيانات الحجز</div><div class="step done"><b><i class="fa-solid fa-check"></i></b>تأكيد الحجز</div><div class="step on"><b>3</b>التذكرة</div></div>
     <?php endif; ?>
     <div class="ticket">
         <div class="ticket-head">

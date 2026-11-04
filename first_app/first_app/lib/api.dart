@@ -168,7 +168,7 @@ class Api {
 
   // ---------------- الحاج ----------------
   Future<ApiResult> createBooking(int zoneId, bool wantDriver) =>
-      send('create_booking.php', {'zone_id': zoneId, 'want_driver': wantDriver});
+      send('create_booking.php', {'zone_id': zoneId, 'want_driver': wantDriver, 'accept_terms': true});
 
   /// الحجز المفتوح (أو حجز معيّن)
   Future<(Booking?, bool)> booking([int? id]) async {

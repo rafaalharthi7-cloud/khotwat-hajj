@@ -22,6 +22,7 @@
         <div>
             <h4>تواصل معنا</h4>
             <a href="contact.php">الدعم والأسئلة الشائعة</a>
+            <a href="terms.php">الشروط والأحكام</a>
             <span>support@khatwa-hajj.sa</span>
             <span>الطوارئ: 911</span>
         </div>

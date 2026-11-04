@@ -96,7 +96,7 @@ class _ZonesScreenState extends State<ZonesScreen> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('عندك حجز مفتوح — العربة #${open.cartId}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                      Text('${open.statusLabel} · اضغط لعرض التذكرة', style: const TextStyle(color: Color(0xFFFFF4DF), fontSize: 13)),
+                      Text('${open.statusLabel} · اضغط لعرض التذكرة', style: const TextStyle(color: Color(0xFFDDD4C3), fontSize: 13)),
                     ]),
                   ),
                   const Icon(Icons.chevron_left, color: Colors.white),
@@ -108,7 +108,7 @@ class _ZonesScreenState extends State<ZonesScreen> {
               const Row(children: [
                 Icon(Icons.location_on, color: AppTheme.primaryColor),
                 SizedBox(width: 8),
-                Text('حدد المنطقة القريبة منك', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                Text('حدد نقطة استلام العربة', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               ]),
               const SizedBox(height: 14),
               Material(
@@ -125,7 +125,7 @@ class _ZonesScreenState extends State<ZonesScreen> {
               ),
               if (geoMsg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(geoMsg, style: const TextStyle(color: AppTheme.muted, fontSize: 13))),
               const SizedBox(height: 10),
-              const Text('أو اختر المنطقة', style: TextStyle(color: AppTheme.muted)),
+              const Text('أو اختر نقطة الاستلام', style: TextStyle(color: AppTheme.muted)),
               for (var i = 0; i < sorted.length; i++) ...[
                 if (i == 0 || sorted[i].type != sorted[i - 1].type)
                   Padding(
@@ -142,7 +142,8 @@ class _ZonesScreenState extends State<ZonesScreen> {
               ),
               const SizedBox(height: 12),
               CustomButton(
-                text: 'ابحث واحجز عربة',
+                text: 'التالي',
+                icon: Icons.arrow_forward,
                 onPressed: selected == null || open != null
                     ? null
                     : () async {
@@ -182,11 +183,11 @@ class _ZonesScreenState extends State<ZonesScreen> {
                 Text(z.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                 Text(
                   z.bookable ? '${z.cartsAvailable} عربات متاحة${z.cartsMaintenance > 0 ? ' · ${z.cartsMaintenance} تحت الصيانة' : ''}' : z.blockReason,
-                  style: TextStyle(fontSize: 12, color: z.bookable ? AppTheme.primaryColor : const Color(0xFFF2A79F)),
+                  style: TextStyle(fontSize: 12, color: z.bookable ? const Color(0xFF6B5A36) : AppTheme.red),
                 ),
               ]),
             ),
-            Icon(sel ? Icons.check_circle : Icons.circle_outlined, color: sel ? AppTheme.primaryColor : const Color(0xFF4A5262)),
+            Icon(sel ? Icons.check_circle : Icons.circle_outlined, color: sel ? AppTheme.primaryColor : const Color(0xFFD8CFBD)),
           ]),
         ),
       ),

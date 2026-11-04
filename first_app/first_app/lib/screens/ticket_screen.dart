@@ -95,13 +95,13 @@ class _TicketScreenState extends State<TicketScreen> {
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
-          decoration: const BoxDecoration(color: AppTheme.soft, border: Border(bottom: BorderSide(color: AppTheme.primaryColor, width: 2))),
+          decoration: const BoxDecoration(color: AppTheme.primaryDark, border: Border(bottom: BorderSide(color: AppTheme.secondaryColor, width: 3))),
           padding: const EdgeInsets.all(18),
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('تذكرة حجز #${b.id}', style: const TextStyle(color: AppTheme.muted)),
-                Text('العربة رقم ${b.cartId}', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+                Text('تذكرة حجز #${b.id}', style: const TextStyle(color: Color(0xFFCFC5B2))),
+                Text('العربة رقم ${b.cartId}', style: const TextStyle(color: AppTheme.backgroundColor, fontSize: 22, fontWeight: FontWeight.bold)),
               ]),
             ),
             StatusBadge(b.status, b.statusLabel),
@@ -198,7 +198,7 @@ class _TicketScreenState extends State<TicketScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [Icon(icon, color: AppTheme.primaryColor), const SizedBox(width: 8), Text(title, style: const TextStyle(fontWeight: FontWeight.bold))]),
           const SizedBox(height: 6),
-          for (var i = 0; i < steps.length; i++) Padding(padding: const EdgeInsets.only(bottom: 3), child: Text('${i + 1}. ${steps[i]}', style: const TextStyle(color: Color(0xFFCDD2DA)))),
+          for (var i = 0; i < steps.length; i++) Padding(padding: const EdgeInsets.only(bottom: 3), child: Text('${i + 1}. ${steps[i]}', style: const TextStyle(color: Color(0xFF4A4A42)))),
         ]),
       );
 
@@ -249,7 +249,7 @@ class _TicketScreenState extends State<TicketScreen> {
         for (var i = 1; i <= 5; i++)
           IconButton(
             onPressed: () => onChanged(i),
-            icon: Icon(Icons.star_rounded, size: 34, color: i <= value ? AppTheme.secondaryColor : const Color(0xFF4A5262)),
+            icon: Icon(Icons.star_rounded, size: 34, color: i <= value ? AppTheme.secondaryColor : const Color(0xFFD8CFBD)),
           ),
       ]);
 }

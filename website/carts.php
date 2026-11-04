@@ -35,11 +35,11 @@ require_once 'includes/header.php';
 .kz-sub{color:var(--muted);margin-bottom:10px;font-size:1.05rem;}
 .kz-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1.5px solid var(--line);background:var(--soft);border-radius:18px;padding:18px;margin-bottom:10px;cursor:pointer;font-size:1.15rem;font-weight:600;color:var(--text);}
 .kz-opt input{display:none;}
-.kz-dot{width:26px;height:26px;border-radius:50%;background:#4A5262;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.9rem;}
+.kz-dot{width:26px;height:26px;border-radius:50%;background:#D8CFBD;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.9rem;}
 .kz-opt.sel{border-color:var(--primary);background:var(--primary-light);}
 .kz-opt.sel .kz-dot{background:var(--bg);border:2px solid var(--primary);color:var(--primary);}
 .kz-opt.off{opacity:.55;cursor:not-allowed;}
-.kz-opt small{display:block;font-weight:400;font-size:.8rem;color:#F2A79F;}
+.kz-opt small{display:block;font-weight:400;font-size:.8rem;color:#B5483D;}
 .kz-how{background:var(--soft);border-radius:18px;padding:16px;margin:18px 0;}
 .kz-how h4{display:flex;align-items:center;gap:8px;margin-bottom:6px;color:var(--text);}
 .kz-how h4 i{color:var(--primary);}
@@ -53,7 +53,7 @@ require_once 'includes/header.php';
 </style>
 
 <div class="kz-wrap">
-<?php if ($err) echo show_alert(e($err), 'error'); ?>
+<?php if ($err) echo modal_alert([$err]); ?>
 <?php if ($open): ?>
     <a class="open-booking-banner" href="ticket.php?id=<?php echo (int)$open['booking_id']; ?>">
         <i class="fa-solid fa-ticket"></i>
@@ -62,10 +62,10 @@ require_once 'includes/header.php';
         <i class="fa-solid fa-chevron-left"></i>
     </a>
 <?php endif; ?>
-<div class="stepper"><div class="step on"><b>1</b>اختيار المنطقة</div><div class="step"><b>2</b>تأكيد الحجز</div><div class="step"><b>3</b>التذكرة</div></div>
+<div class="stepper"><div class="step on"><b>1</b>بيانات الحجز</div><div class="step"><b>2</b>تأكيد الحجز</div><div class="step"><b>3</b>التذكرة</div></div>
 <form method="GET" action="cart.php" id="zoneForm">
     <div class="kz-card">
-        <div class="kz-title"><i class="fa-solid fa-location-dot"></i> حدد المنطقة القريبة منك</div>
+        <div class="kz-title"><i class="fa-solid fa-location-dot"></i> حدد نقطة استلام العربة</div>
 
         <button type="button" class="kz-locate" onclick="locateMe()">
             <i class="fa-solid fa-location-crosshairs main"></i>
@@ -78,7 +78,7 @@ require_once 'includes/header.php';
         </button>
         <div id="geo_msg" role="status"></div>
 
-        <div class="kz-sub">أو اختر المنطقة</div>
+        <div class="kz-sub">أو اختر نقطة الاستلام</div>
         <?php if (empty($zones)): ?>
             <?php echo show_alert('لا توجد مناطق حاليًا.', 'info'); ?>
         <?php endif; ?>
@@ -96,7 +96,7 @@ require_once 'includes/header.php';
                 <span>
                     <?php echo e($z['zone_name']); ?>
                     <?php if (!$z['bookable']): ?><small><?php echo e($z['block_reason']); ?></small>
-                    <?php else: ?><small style="color:var(--gold);"><?php echo (int)$z['carts_available']; ?> عربات متاحة<?php echo (int)$z['carts_maintenance'] > 0 ? ' · ' . (int)$z['carts_maintenance'] . ' تحت الصيانة' : ''; ?></small><?php endif; ?>
+                    <?php else: ?><small style="color:#6B5A36;"><?php echo (int)$z['carts_available']; ?> عربات متاحة<?php echo (int)$z['carts_maintenance'] > 0 ? ' · ' . (int)$z['carts_maintenance'] . ' تحت الصيانة' : ''; ?></small><?php endif; ?>
                 </span>
                 <span class="kz-dot"><?php echo $zid === $default_zone ? '<i class="fa-solid fa-check"></i>' : ''; ?></span>
                 <input type="radio" name="zone" value="<?php echo $zid; ?>"
@@ -109,7 +109,7 @@ require_once 'includes/header.php';
             <p>سيبحث النظام عن أقرب عربة متاحة في المنطقة المحددة ويحجزها لك تلقائيًا.</p>
         </div>
 
-        <button type="submit" class="kz-go" id="goBtn" <?php echo $default_zone ? '' : 'disabled'; ?>>ابحث واحجز عربة</button>
+        <button type="submit" class="kz-go" id="goBtn" <?php echo $default_zone ? '' : 'disabled'; ?>>التالي <i class="fa-solid fa-arrow-left"></i></button>
     </div>
 </form>
 

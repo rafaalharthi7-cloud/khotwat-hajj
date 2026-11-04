@@ -58,7 +58,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: AppTheme.backgroundColor,
+        backgroundColor: AppTheme.primaryDark,
         body: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Image.asset('assets/logo.png', width: 220, height: 220),

@@ -8,6 +8,27 @@ import '../config.dart';
 import '../theme.dart';
 
 /// رسالة سريعة أسفل الشاشة (نجاح أو خطأ)
+/// نافذة تنبيه في نص الشاشة (نفس modal_alert في الموقع)
+Future<void> showAlertDialog(BuildContext context, String msg) => showDialog(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: AppTheme.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+        title: Align(alignment: AlignmentDirectional.centerEnd, child: IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(c))),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: const BoxDecoration(color: AppTheme.redBg, shape: BoxShape.circle),
+            child: const Icon(Icons.warning_amber_rounded, color: AppTheme.red, size: 34),
+          ),
+          const SizedBox(height: 16),
+          Text(msg, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, height: 1.7)),
+        ]),
+      ),
+    );
+
 void showMsg(BuildContext context, String msg, {bool error = false}) {
   if (msg.isEmpty) return;
   ScaffoldMessenger.of(context)
@@ -171,10 +192,10 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (status) {
-      'pending_pickup' || 'pending' => (const Color(0x29E0A24A), const Color(0xFFEBC488)),
-      'active' || 'approved' || 'available' => (const Color(0x29B8975F), AppTheme.secondaryColor),
-      'completed' => (AppTheme.greenBg, const Color(0xFF8FD8AE)),
-      'overdue' || 'lost' || 'rejected' || 'suspended' => (AppTheme.redBg, const Color(0xFFF2A79F)),
+      'pending_pickup' || 'pending' => (const Color(0xFFF3E7CD), const Color(0xFF7D5A1E)),
+      'active' || 'approved' || 'available' => (AppTheme.primaryLight, AppTheme.primaryColor),
+      'completed' => (AppTheme.greenBg, const Color(0xFF2F6B47)),
+      'overdue' || 'lost' || 'rejected' || 'suspended' => (AppTheme.redBg, const Color(0xFF9A3A30)),
       _ => (AppTheme.greyBg, AppTheme.muted),
     };
     return Container(
@@ -210,10 +231,10 @@ class Notice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, ic) = error
-        ? (AppTheme.redBg, const Color(0xFFF2A79F), Icons.error_outline)
+        ? (AppTheme.redBg, const Color(0xFF9A3A30), Icons.error_outline)
         : warning
-            ? (const Color(0x29E0A24A), const Color(0xFFEBC488), Icons.warning_amber_rounded)
-            : (AppTheme.infoBg, const Color(0xFFA9CDEA), Icons.info_outline);
+            ? (const Color(0xFFF3E7CD), const Color(0xFF7D5A1E), Icons.warning_amber_rounded)
+            : (AppTheme.infoBg, const Color(0xFF3E4A44), Icons.info_outline);
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 12),
@@ -327,13 +348,13 @@ class Avatar extends StatelessWidget {
   }
 }
 
-/// مراحل الحجز (نفس .stepper في الموقع): 1 اختيار المنطقة · 2 تأكيد الحجز · 3 التذكرة
+/// مراحل الحجز (نفس .stepper في الموقع): 1 بيانات الحجز · 2 تأكيد الحجز · 3 التذكرة
 class BookingSteps extends StatelessWidget {
   final int current;
   const BookingSteps(this.current, {super.key});
   @override
   Widget build(BuildContext context) {
-    const labels = ['اختيار المنطقة', 'تأكيد الحجز', 'التذكرة'];
+    const labels = ['بيانات الحجز', 'تأكيد الحجز', 'التذكرة'];
     Widget dot(int i) {
       final done = i < current, on = i == current;
       return Expanded(
@@ -348,7 +369,7 @@ class BookingSteps extends StatelessWidget {
               border: Border.all(color: done || on ? AppTheme.secondaryColor : AppTheme.line, width: 2),
             ),
             child: done
-                ? const Icon(Icons.check, color: AppTheme.primaryDark, size: 20)
+                ? const Icon(Icons.check, color: Colors.white, size: 20)
                 : Text('${i + 1}', style: TextStyle(fontWeight: FontWeight.bold, color: on ? AppTheme.secondaryColor : AppTheme.muted)),
           ),
           const SizedBox(height: 6),

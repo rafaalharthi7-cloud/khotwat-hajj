@@ -39,7 +39,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             width: double.infinity,
             padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 14, bottom: 46, left: 18, right: 18),
             decoration: const BoxDecoration(
-              gradient: LinearGradient(colors: [Color(0xFF2A3446), AppTheme.primaryDark], begin: Alignment.topRight, end: Alignment.bottomLeft),
+              gradient: LinearGradient(colors: [Color(0xFF2E3530), AppTheme.primaryDark], begin: Alignment.topRight, end: Alignment.bottomLeft),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
@@ -63,7 +63,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               const Text('احجز أقرب عربة نقل متاحة في مكة', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold, height: 1.4)),
               const SizedBox(height: 8),
               const Text('اختر المنطقة، والنظام يخصص لك عربة جاهزة — ومع متطوع «دفّاع» لو تحتاج مساعدة.',
-                  style: TextStyle(color: Color(0xFFCDD2DA), height: 1.6)),
+                  style: TextStyle(color: Color(0xFFDDD4C3), height: 1.6)),
               const SizedBox(height: 18),
               Row(children: [
                 Expanded(

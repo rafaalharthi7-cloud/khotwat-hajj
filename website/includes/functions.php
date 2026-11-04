@@ -106,6 +106,14 @@ function show_alert($message, $type = 'info') {
     $icon = ['info' => 'circle-info', 'error' => 'circle-exclamation', 'success' => 'circle-check', 'warning' => 'triangle-exclamation'][$type] ?? 'circle-info';
     return '<div class="alert alert-' . e($type) . '" role="status"><i class="fa-solid fa-' . $icon . '"></i><span>' . $message . '</span></div>';
 }
+// نافذة تنبيه في نص الشاشة (مثل: «الرجاء الموافقة على الشروط والأحكام»)
+function modal_alert(array $messages) {
+    $p = '';
+    foreach ($messages as $m) $p .= '<p>' . e($m) . '</p>';
+    return '<div class="modal-back" onclick="if(event.target===this)this.remove()"><div class="modal-box" role="alertdialog">'
+         . '<button type="button" class="modal-close" aria-label="إغلاق" onclick="this.closest(\'.modal-back\').remove()">&times;</button>'
+         . '<div class="modal-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>' . $p . '</div></div>';
+}
 function status_badge($status) {
     return '<span class="badge-status st-' . e($status) . '">' . e(translate_status($status)) . '</span>';
 }
