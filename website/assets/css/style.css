@@ -387,3 +387,5 @@ textarea.form-control { resize: vertical; }
 .terms-check input, .choice input { accent-color: var(--olive); }
 .availability.on { border-color: var(--olive); }
 .dot-live { background: var(--olive); box-shadow: 0 0 0 5px rgba(63,73,53,.2); }
+.hero.hero-solo { grid-template-columns: 1fr; }
+.hero.hero-solo .hero-content { max-width: 720px; }

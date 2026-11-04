@@ -7,19 +7,12 @@ if ($me && $me['role'] !== 'pilgrim') redirect(home_for_role($me['role']));
 require_once 'includes/header.php';
 ?>
 
-<section class="hero">
+<section class="hero hero-solo">
     <div class="hero-content">
         <span class="badge"><?php echo t('hero_badge'); ?></span>
         <h1><?php echo t('hero_title'); ?></h1>
         <p><?php echo t('hero_desc'); ?></p>
         <div class="hero-actions"><a href="carts.php" class="btn btn-light btn-lg">ابدأ الحجز</a><a href="about.php" class="btn btn-line btn-lg">تفاصيل الخدمة</a></div>
-    </div>
-    <div class="hero-visual">
-        <div class="hero-diamond">
-            <div class="hero-diamond-inner">
-                <img src="assets/images/logo-full.png" alt="خطوة حاج" class="hero-logo">
-            </div>
-        </div>
     </div>
 </section>
 
