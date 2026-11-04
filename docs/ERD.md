@@ -19,12 +19,14 @@ erDiagram
     USER ||--o{ CART : "يتبرع (donated_by)"
     BOOKING ||--o| CART_RETURN : "تنتهي بإرجاع (مقترح)"
     ZONE ||--o{ CART_RETURN : "أُرجعت إلى"
-    USER ||--o{ CART_RETURN : "استلمها (موظف/دفّاع)"
+    USER ||--o{ CART_RETURN : "أرجعها (مسح QR المنطقة)"
     USER ||--o{ RATING : "يقيّم"
     BOOKING ||--o{ RATING : "تقييم الحجز"
     USER ||--o{ SUPPORT_MESSAGE : "يرسل"
     USER ||--o{ PASSWORD_RESETS : "يطلب"
     USER ||--o{ NOTIFICATION : "يستقبل (مقترح)"
+    BOOKING ||--o{ DRIVER_REQUEST : "طلب دفّاع (مقترح)"
+    DRIVER ||--o{ DRIVER_REQUEST : "يقبل / يرفض"
 
     USER {
         int user_id PK
@@ -51,7 +53,7 @@ erDiagram
     }
     STAFF {
         int staff_id PK "FK -> USER.user_id (مقترح)"
-        varchar staff_role "admin | supervisor | maintenance"
+        varchar staff_role "admin | supervisor"
         int zone_id FK "منطقة المشرف"
     }
     COLLECTIONPOINT {
@@ -103,8 +105,8 @@ erDiagram
         int return_id PK "(مقترح)"
         int booking_id FK
         int zone_id FK "مكان الإرجاع الفعلي"
-        int received_by FK "الموظف أو الدفّاع"
-        varchar method "zone_qr | staff_scan | driver"
+        int returned_by FK "الحاج أو الدفّاع اللي مسح QR"
+        varchar method "zone_qr"
         varchar cart_condition "good | damaged"
         varchar issue_note
         varchar photo_url
@@ -137,6 +139,14 @@ erDiagram
         datetime expires_at
         tinyint used
     }
+    DRIVER_REQUEST {
+        int request_id PK "(مقترح)"
+        int booking_id FK
+        int driver_id FK "الدفّاع اللي وصله الطلب"
+        varchar status "offered | accepted | rejected | expired"
+        datetime offered_at
+        datetime responded_at
+    }
     NOTIFICATION {
         int notification_id PK "(مقترح)"
         int user_id FK
@@ -155,11 +165,17 @@ stateDiagram-v2
     pending_pickup --> active: مسح QR عند الاستلام
     pending_pickup --> cancelled: إلغاء / انتهاء مهلة الاستلام
     active --> returning: الحاج يضغط "إنهاء الاستخدام"
-    returning --> completed: تأكيد الإرجاع (QR المنطقة أو الموظف)
+    returning --> completed: مسح QR الثابت في نقطة الإرجاع
     active --> overdue: تجاوز الوقت المتوقع
-    overdue --> completed: الفريق يستلم العربة
+    overdue --> completed: مشرف المنطقة يستلم العربة
     completed --> [*]
 ```
 
 عند `completed`: العربة ترجع `available` لو سليمة، أو `maintenance` لو الحاج/الموظف أبلغ عن عطل،
 وتُسجَّل في المنطقة اللي أُرجعت لها فعليًا (مع فحص الطاقة القصوى عبر `move_cart_to_zone`).
+
+## قرارات معتمدة
+- **الإرجاع:** مسح QR الثابت في نقطة المنطقة فقط (`ZONE.return_qr`).
+- **الموظفين:** دورين — `admin` (كل النظام) و `supervisor` (منطقته فقط: العربات المتأخرة والصيانة).
+- **الدفّاع:** النظام يرسل الطلب لأقرب دفّاعين متاحين في المنطقة (`DRIVER_REQUEST`)، وأول واحد يقبل يتعيّن في `BOOKING.driver_id`.
+- **التطبيق:** شاشات Flutter أصلية تتصل بـ `api/` على نفس قاعدة البيانات.
