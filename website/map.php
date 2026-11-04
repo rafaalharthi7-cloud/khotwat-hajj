@@ -30,7 +30,7 @@ if (window.L) {
     Z.forEach(function (z) {
         if (z.lat === null) return;
         pts.push([z.lat, z.lng]);
-        L.circleMarker([z.lat, z.lng], { radius: 11, weight: 2, color: '#202522', fillOpacity: .95, fillColor: z.bookable ? '#B69A63' : '#B9AF9C' })
+        L.circleMarker([z.lat, z.lng], { radius: 11, weight: 2, color: '#F3EDE3', fillOpacity: .95, fillColor: z.bookable ? '#3F4935' : '#B9AC9A' })
             .addTo(map).bindPopup('<b>' + z.zone_name + '</b><br>' + (z.bookable ? z.carts_available + ' عربة متاحة<br><a href="cart.php?zone=' + z.zone_id + '">احجز من هنا</a>' : z.block_reason));
     });
     if (pts.length) map.fitBounds(pts, { padding: [30, 30], maxZoom: 15 });

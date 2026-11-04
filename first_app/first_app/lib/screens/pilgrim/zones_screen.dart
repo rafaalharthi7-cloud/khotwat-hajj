@@ -175,7 +175,7 @@ class _ZonesScreenState extends State<ZonesScreen> {
           decoration: BoxDecoration(
             color: sel ? AppTheme.primaryLight : AppTheme.soft,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: sel ? AppTheme.primaryColor : AppTheme.line, width: 1.5),
+            border: Border.all(color: sel ? AppTheme.olive : AppTheme.line, width: 1.5),
           ),
           child: Row(children: [
             Expanded(
@@ -183,11 +183,11 @@ class _ZonesScreenState extends State<ZonesScreen> {
                 Text(z.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                 Text(
                   z.bookable ? '${z.cartsAvailable} عربات متاحة${z.cartsMaintenance > 0 ? ' · ${z.cartsMaintenance} تحت الصيانة' : ''}' : z.blockReason,
-                  style: TextStyle(fontSize: 12, color: z.bookable ? const Color(0xFF6B5A36) : AppTheme.red),
+                  style: TextStyle(fontSize: 12, color: z.bookable ? const Color(0xFF3F4935) : AppTheme.red),
                 ),
               ]),
             ),
-            Icon(sel ? Icons.check_circle : Icons.circle_outlined, color: sel ? AppTheme.primaryColor : const Color(0xFFD8CFBD)),
+            Icon(sel ? Icons.check_circle : Icons.circle_outlined, color: sel ? AppTheme.olive : const Color(0xFFD8CFBD)),
           ]),
         ),
       ),

@@ -94,7 +94,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   const Text('قرأت وأوافق على '),
                   GestureDetector(
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsScreen())),
-                    child: const Text('الشروط والأحكام', style: TextStyle(color: Color(0xFF8A6F3A), decoration: TextDecoration.underline)),
+                    child: const Text('الشروط والأحكام', style: TextStyle(color: Color(0xFF8C5E3F), decoration: TextDecoration.underline)),
                   ),
                   const Text(' وسياسة خصوصية البيانات'),
                 ]),
@@ -122,7 +122,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         decoration: BoxDecoration(
           color: sel ? AppTheme.primaryLight : AppTheme.soft,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: sel ? AppTheme.primaryColor : AppTheme.line, width: 1.5),
+          border: Border.all(color: sel ? AppTheme.olive : AppTheme.line, width: 1.5),
         ),
         child: Row(children: [
           Container(
@@ -144,7 +144,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               const Text('خدمة مجانية', style: TextStyle(color: AppTheme.secondaryColor, fontSize: 12, fontWeight: FontWeight.w600)),
             ]),
           ),
-          Icon(sel ? Icons.radio_button_checked : Icons.radio_button_off, color: AppTheme.secondaryColor),
+          Icon(sel ? Icons.radio_button_checked : Icons.radio_button_off, color: sel ? AppTheme.olive : AppTheme.muted),
         ]),
       ),
     );

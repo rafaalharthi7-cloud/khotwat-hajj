@@ -193,8 +193,8 @@ class StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final (bg, fg) = switch (status) {
       'pending_pickup' || 'pending' => (const Color(0xFFF3E7CD), const Color(0xFF7D5A1E)),
-      'active' || 'approved' || 'available' => (AppTheme.primaryLight, AppTheme.primaryColor),
-      'completed' => (AppTheme.greenBg, AppTheme.primaryColor),
+      'active' || 'approved' || 'available' => (AppTheme.primaryLight, AppTheme.olive),
+      'completed' => (AppTheme.greenBg, AppTheme.olive),
       'overdue' || 'lost' || 'rejected' || 'suspended' => (AppTheme.redBg, const Color(0xFF9A3A30)),
       _ => (AppTheme.greyBg, AppTheme.muted),
     };

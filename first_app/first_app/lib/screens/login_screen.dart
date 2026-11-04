@@ -100,7 +100,7 @@ class _LoginScreenState extends State<LoginScreen> {
           Container(
             width: 54,
             height: 54,
-            decoration: BoxDecoration(color: dark ? const Color(0x2EB69A63) : AppTheme.primaryLight, borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: dark ? const Color(0x2EA87552) : AppTheme.primaryLight, borderRadius: BorderRadius.circular(16)),
             child: Icon(icon, color: dark ? AppTheme.secondaryColor : AppTheme.primaryColor, size: 28),
           ),
           const SizedBox(height: 12),
@@ -108,7 +108,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 4),
           Text(desc, style: TextStyle(color: dark ? const Color(0xFFCFC5B2) : AppTheme.muted)),
           const SizedBox(height: 10),
-          Text('$action ←', style: TextStyle(fontWeight: FontWeight.bold, color: dark ? AppTheme.secondaryColor : const Color(0xFF8A6F3A))),
+          Text('$action ←', style: TextStyle(fontWeight: FontWeight.bold, color: dark ? AppTheme.secondaryColor : const Color(0xFF8C5E3F))),
         ]),
       ),
     );

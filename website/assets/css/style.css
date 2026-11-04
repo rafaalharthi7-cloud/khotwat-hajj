@@ -3,19 +3,20 @@
    أخضر #0C5143 · ذهبي #F4B823 · بيج #FBF8EE
    ===================================================================== */
 :root {
-    /* هوية خطوة حاج: #202522 فحمي · #3F4935 زيتي · #B69A63 ذهبي · #F2EBDD كريمي · #8B806B رملي (نفس التطبيق lib/theme.dart) */
-    --primary: #3F4935;          /* الزيتي: الأزرار والعناصر المختارة */
-    --primary-dark: #2F3728;
-    --primary-darkest: #202522;
-    --primary-light: #E1E3D5;    /* خلفية زيتية فاتحة */
-    --gold: #B69A63;             /* اللمسات الذهبية */
-    --gold-light: #EFE4CC;
-    --bg: #F2EBDD;               /* الخلفية الكريمية */
-    --soft: #EAE1CF;
-    --card: #FBF8F1;
-    --text: #202522;
-    --muted: #8B806B;            /* النصوص الثانوية */
-    --line: #DDD2BC;
+    /* هوية خطوة حاج: فحمي #292A27 · بني رمادي #655D54 · زيتي #3F4935 · نحاسي #A87552 · عاجي #F3EDE3 · حجري #B9AC9A (نفس التطبيق lib/theme.dart) */
+    --primary: #655D54;          /* بني رمادي: الأزرار */
+    --primary-dark: #4E4740;
+    --primary-darkest: #292A27;  /* فحمي: الشريط العلوي والفوتر */
+    --primary-light: #E6E0D6;    /* خلفية العناصر المختارة */
+    --olive: #3F4935;            /* زيتي: لمسة بسيطة (إطار المختار، حالة «متاحة/مكتمل») */
+    --gold: #A87552;             /* نحاسي: اللمسات والأرقام */
+    --gold-light: #EEDFD2;
+    --bg: #F3EDE3;               /* عاجي */
+    --soft: #EAE2D5;
+    --card: #FAF7F1;
+    --text: #292A27;
+    --muted: #655D54;
+    --line: #D9CFC1;             /* حجري */
     --green: #3F4935;
     --red: #B5483D;
     --orange: #A8742A;
@@ -35,7 +36,7 @@ img { max-width: 100%; }
 h1, h2, h3, .logo, .section-title, .form-title { font-family: 'Reem Kufi', 'IBM Plex Sans Arabic', sans-serif; }
 
 /* ---------- الهيدر ---------- */
-.site-header { background: #202522; color: #fff; border-bottom: 2px solid var(--gold); position: sticky; top: 0; z-index: 50; }
+.site-header { background: #292A27; color: #fff; border-bottom: 2px solid var(--gold); position: sticky; top: 0; z-index: 50; }
 .header-inner { max-width: 1200px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 18px; }
 .logo { display: flex; align-items: center; gap: 10px; color: #fff; font-size: 1.35rem; font-weight: 700; white-space: nowrap; }
 .logo-img { width: 44px; height: 44px; object-fit: contain; }
@@ -112,7 +113,7 @@ textarea.form-control { resize: vertical; }
 
 .badge-status { display: inline-block; padding: 3px 11px; border-radius: 20px; font-size: .8rem; font-weight: 600; white-space: nowrap; background: var(--soft); color: var(--muted); }
 .st-pending_pickup, .st-pending { background: #F3E7CD; color: #7D5A1E; }
-.st-active, .st-approved, .st-available { background: #E1E3D5; color: #3F4935; }
+.st-active, .st-approved, .st-available { background: #E4E6DA; color: #3F4935; }
 .st-completed { background: #E1E3D5; color: #3F4935; }
 .st-overdue, .st-lost, .st-rejected, .st-suspended { background: #F5E3DE; color: #9A3A30; }
 .st-expired, .st-cancelled { background: rgba(164,172,185,.14); color: var(--muted); }
@@ -132,7 +133,7 @@ textarea.form-control { resize: vertical; }
 .empty-state.slim p { margin: 0; }
 
 /* ---------- الرئيسية ---------- */
-.hero { position: relative; display: grid; grid-template-columns: 1.3fr 1fr; gap: 30px; align-items: center; color: #fff; border-radius: 26px; padding: 54px 44px; margin-bottom: 22px; overflow: hidden; border: 1px solid var(--line); background: linear-gradient(100deg, rgba(32,37,34,.97) 30%, rgba(63,73,53,.9)), var(--pattern) , #202522; }
+.hero { position: relative; display: grid; grid-template-columns: 1.3fr 1fr; gap: 30px; align-items: center; color: #fff; border-radius: 26px; padding: 54px 44px; margin-bottom: 22px; overflow: hidden; border: 1px solid var(--line); background: linear-gradient(100deg, rgba(41,42,39,.97) 30%, rgba(101,93,84,.9)), var(--pattern) , #292A27; }
 .hero .badge { display: inline-block; background: rgba(201,168,106,.16); color: var(--gold); border: 1px solid rgba(201,168,106,.4); padding: 4px 14px; border-radius: 20px; font-size: .85rem; font-weight: 700; margin-bottom: 14px; }
 .hero h1 { font-size: 2.1rem; line-height: 1.4; margin-bottom: 14px; }
 .hero p { color: #DDD4C3; margin-bottom: 26px; font-size: 1.05rem; }
@@ -154,7 +155,7 @@ textarea.form-control { resize: vertical; }
 .step-num { width: 42px; height: 42px; border-radius: 50%; background: transparent; border: 2px solid var(--gold); color: var(--gold); font-weight: 700; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; font-size: 1.2rem; }
 .step-card h3, .service-card h3 { font-size: 1.1rem; margin-bottom: 6px; color: var(--text); }
 .step-card p, .service-card p { color: var(--muted); font-size: .93rem; }
-.service-card > i { font-size: 1.5rem; color: #8A6F3A; margin-bottom: 12px; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--bg); box-shadow: 0 0 0 6px rgba(201,168,106,.12), 0 0 0 7px rgba(201,168,106,.35); }
+.service-card > i { font-size: 1.5rem; color: #8C5E3F; margin-bottom: 12px; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--bg); box-shadow: 0 0 0 6px rgba(201,168,106,.12), 0 0 0 7px rgba(201,168,106,.35); }
 
 /* ---------- الدخول والتسجيل ---------- */
 .auth-wrap { max-width: 860px; margin: 10px auto; }
@@ -197,9 +198,9 @@ textarea.form-control { resize: vertical; }
 .rules-box i { color: var(--orange); width: 20px; }
 .ticket { background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); overflow: hidden; margin-bottom: 14px; padding-bottom: 18px; }
 .ticket > *:not(.ticket-head) { margin-left: 20px; margin-right: 20px; }
-.ticket-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #3F4935; color: #fff; border-bottom: 3px solid var(--gold); padding: 18px 20px; margin-bottom: 8px; }
+.ticket-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #655D54; color: #fff; border-bottom: 3px solid var(--gold); padding: 18px 20px; margin-bottom: 8px; }
 .ticket-head small { color: #CFC5B2; }
-.ticket-head h2 { color: #F2EBDD !important; }
+.ticket-head h2 { color: #F3EDE3 !important; }
 .ticket-head h2 { font-size: 1.4rem; }
 
 .countdown-box { background: var(--primary-light); border-radius: 16px; padding: 16px; text-align: center; margin-top: 14px; }
@@ -344,7 +345,7 @@ textarea.form-control { resize: vertical; }
 .step.on { color: var(--text); font-weight: 600; }
 .step.on b { border-color: var(--gold); color: var(--gold); }
 .step.done b { border-color: var(--gold); background: var(--gold); color: #fff; }
-.choice-icon { width: 54px; height: 54px; border-radius: 50%; background: var(--bg); color: #8A6F3A; display: flex; align-items: center; justify-content: center; flex: none; font-size: 1.3rem;
+.choice-icon { width: 54px; height: 54px; border-radius: 50%; background: var(--bg); color: #8C5E3F; display: flex; align-items: center; justify-content: center; flex: none; font-size: 1.3rem;
     box-shadow: 0 0 0 6px rgba(201,168,106,.10), 0 0 0 7px rgba(201,168,106,.4); margin: 8px; }
 .choice { align-items: center !important; padding: 14px 16px !important; border-radius: 18px !important; }
 .choice input { margin: 0 !important; }
@@ -373,7 +374,16 @@ textarea.form-control { resize: vertical; }
 .modal-close { position: absolute; top: 14px; inset-inline-end: 16px; background: none; border: 0; font-size: 1.5rem; color: var(--muted); cursor: pointer; }
 .terms-check { display: flex; gap: 12px; align-items: flex-start; background: var(--soft); border-radius: 16px; padding: 14px 16px; margin: 12px 0; cursor: pointer; font-weight: 400 !important; }
 .terms-check input { width: 22px; height: 22px; accent-color: var(--primary); margin-top: 3px; flex: none; }
-.terms-check a { color: #8A6F3A; text-decoration: underline; }
+.terms-check a { color: #8C5E3F; text-decoration: underline; }
 .nav-buttons { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; }
 .nav-buttons .btn-primary { min-width: 150px; }
 .terms-text h3 { margin: 6px 0 8px; } .terms-text ol { padding-inline-start: 22px; margin-bottom: 14px; line-height: 2; }
+
+/* الزيتي للعناصر المختارة */
+.choice:has(input:checked) { border-color: var(--olive) !important; background: var(--primary-light) !important; }
+.kz-opt.sel { border-color: var(--olive) !important; }
+.kz-opt.sel .kz-dot { border-color: var(--olive) !important; color: var(--olive) !important; }
+.main-nav a.active { box-shadow: inset 0 -2px 0 var(--gold); }
+.terms-check input, .choice input { accent-color: var(--olive); }
+.availability.on { border-color: var(--olive); }
+.dot-live { background: var(--olive); box-shadow: 0 0 0 5px rgba(63,73,53,.2); }

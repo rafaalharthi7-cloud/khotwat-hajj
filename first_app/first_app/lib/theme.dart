@@ -1,24 +1,25 @@
 import 'package:flutter/material.dart';
 
-/// هوية خطوة حاج — #202522 فحمي · #3F4935 زيتي · #B69A63 ذهبي · #F2EBDD كريمي · #8B806B رملي (نفس الموقع website/assets/css/style.css)
+/// هوية خطوة حاج — فحمي #292A27 · بني رمادي #655D54 · زيتي #3F4935 · نحاسي #A87552 · عاجي #F3EDE3 · حجري #B9AC9A
 class AppTheme {
-  static const Color primaryColor = Color(0xFF3F4935); // زيتي: الأزرار والعناصر المختارة
-  static const Color primaryDark = Color(0xFF202522); // الشريط العلوي والواجهة
-  static const Color primaryLight = Color(0xFFE1E3D5); // خلفية زيتية فاتحة
-  static const Color secondaryColor = Color(0xFFB69A63); // ذهبي
-  static const Color goldLight = Color(0xFFEFE4CC);
-  static const Color backgroundColor = Color(0xFFF2EBDD); // كريمي
-  static const Color soft = Color(0xFFEAE1CF);
-  static const Color card = Color(0xFFFBF8F1);
-  static const Color text = Color(0xFF202522);
-  static const Color muted = Color(0xFF8B806B); // رملي
-  static const Color line = Color(0xFFDDD2BC);
+  static const Color primaryColor = Color(0xFF655D54); // بني رمادي: الأزرار
+  static const Color olive = Color(0xFF3F4935); // زيتي: لمسة بسيطة (إطار المختار، حالة «متاحة/مكتمل»)
+  static const Color primaryDark = Color(0xFF292A27); // فحمي: الشريط العلوي والواجهة
+  static const Color primaryLight = Color(0xFFE6E0D6); // خلفية العناصر المختارة
+  static const Color secondaryColor = Color(0xFFA87552); // نحاسي: اللمسات والأرقام
+  static const Color goldLight = Color(0xFFEEDFD2);
+  static const Color backgroundColor = Color(0xFFF3EDE3); // عاجي
+  static const Color soft = Color(0xFFEAE2D5);
+  static const Color card = Color(0xFFFAF7F1);
+  static const Color text = Color(0xFF292A27);
+  static const Color muted = Color(0xFF655D54);
+  static const Color line = Color(0xFFD9CFC1); // حجري
   static const Color green = Color(0xFF3F4935);
   static const Color red = Color(0xFFB5483D);
   static const Color orange = Color(0xFFA8742A);
   static const Color redBg = Color(0xFFF5E3DE);
-  static const Color greenBg = Color(0xFFE1E3D5);
-  static const Color infoBg = Color(0xFFE6E9E4);
+  static const Color greenBg = Color(0xFFE4E6DA);
+  static const Color infoBg = Color(0xFFE8E4DC);
   static const Color greyBg = Color(0xFFE9E3D6);
 
   static ThemeData get lightTheme => theme;
@@ -67,7 +68,7 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryColor,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: const Color(0xFFCFC6B4),
+          disabledBackgroundColor: const Color(0xFFCFC5B6),
           minimumSize: const Size.fromHeight(52),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -82,7 +83,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
       ),
-      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: const Color(0xFF8A6F3A))),
+      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: const Color(0xFF8C5E3F))),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: card,
         indicatorColor: primaryLight,
