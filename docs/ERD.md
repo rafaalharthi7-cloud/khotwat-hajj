@@ -1,41 +1,39 @@
 # مخطط قاعدة البيانات (ERD) — خطوة حاج
 
-المخطط مبني على الجداول الموجودة فعليًا في كود الموقع (`website/includes/functions.php`)،
-ومعه الإضافات المقترحة لدعم **ثلاث أنواع دخول** (الحاج، الدفّاع، فريق خطوة حاج) و**إرجاع العربة**.
-
-- الجداول/الأعمدة المعلّمة بـ `(مقترح)` غير موجودة حاليًا وتحتاج موافقة قبل التنفيذ.
-- الموقع (PHP) والتطبيق (Flutter عن طريق `api/`) يستخدمون **نفس قاعدة البيانات**.
+قاعدة بيانات **واحدة** يستخدمها الموقع (`website/`) والتطبيق (`first_app/` عن طريق `api/`).
+المصدر: [`database/schema.sql`](../database/schema.sql) — والقواعد كلها في `website/includes/core.php`.
 
 ```mermaid
 erDiagram
-    USER ||--o| DRIVER : "يكون دفّاع"
-    USER ||--o| STAFF : "يكون موظف (مقترح)"
+    USER ||--o| DRIVER : "متطوع دفّاع"
+    USER ||--o| STAFF : "موظف خطوة حاج"
     USER ||--o{ BOOKING : "يحجز (الحاج)"
-    DRIVER ||--o{ BOOKING : "يدفع العربة"
+    USER ||--o{ BOOKING : "يدفع العربة (المتطوع)"
     CART ||--o{ BOOKING : "تُحجز في"
     ZONE ||--o{ CART : "تحتوي"
-    COLLECTIONPOINT ||--o| ZONE : "مرتبطة بـ"
-    COLLECTIONPOINT ||--o{ CART : "نقطة العربة"
-    USER ||--o{ CART : "يتبرع (donated_by)"
-    BOOKING ||--o| CART_RETURN : "تنتهي بإرجاع (مقترح)"
+    ZONE ||--o{ BOOKING : "منطقة الاستلام"
+    ZONE ||--o{ STAFF : "منطقة المشرف"
+    ZONE ||--o{ DRIVER : "منطقة المتطوع الحالية"
+    COLLECTIONPOINT ||--o| ZONE : "نقطة التجميع"
+    BOOKING ||--o| CART_RETURN : "ينتهي بإرجاع"
     ZONE ||--o{ CART_RETURN : "أُرجعت إلى"
-    USER ||--o{ CART_RETURN : "أرجعها (مسح QR المنطقة)"
+    BOOKING ||--o{ DRIVER_REQUEST : "طلب دفّاع"
+    USER ||--o{ DRIVER_REQUEST : "يستقبل الطلب"
+    USER ||--o{ NOTIFICATION : "يستقبل"
+    USER ||--o{ API_TOKEN : "جلسات التطبيق"
     USER ||--o{ RATING : "يقيّم"
     BOOKING ||--o{ RATING : "تقييم الحجز"
-    USER ||--o{ SUPPORT_MESSAGE : "يرسل"
+    USER ||--o{ SUPPORT_MESSAGE : "يراسل"
     USER ||--o{ PASSWORD_RESETS : "يطلب"
-    USER ||--o{ NOTIFICATION : "يستقبل (مقترح)"
-    BOOKING ||--o{ DRIVER_REQUEST : "طلب دفّاع (مقترح)"
-    DRIVER ||--o{ DRIVER_REQUEST : "يقبل / يرفض"
 
     USER {
         int user_id PK
         varchar full_name
         varchar email UK
-        varchar password "مشفّرة"
+        varchar password "password_hash"
         varchar phone
         varchar country_code
-        varchar user_type "pilgrim | driver | staff"
+        varchar user_type "renter | driver | staff"
         varchar nationality
         varchar gender
         tinyint has_condition
@@ -45,16 +43,22 @@ erDiagram
         timestamp created_at
     }
     DRIVER {
-        int driver_id PK "FK -> USER.user_id"
+        int driver_id PK,FK "USER.user_id"
+        varchar national_id
         varchar organization_name
-        varchar national_id "(مقترح)"
-        tinyint is_online "(مقترح) متاح الآن"
-        int current_zone_id FK "(مقترح)"
+        varchar status "pending | approved | rejected | suspended"
+        tinyint is_online
+        int current_zone_id FK
+        int approved_by FK
+        datetime approved_at
     }
     STAFF {
-        int staff_id PK "FK -> USER.user_id (مقترح)"
+        int staff_id PK,FK "USER.user_id"
         varchar staff_role "admin | supervisor"
-        int zone_id FK "منطقة المشرف"
+        int zone_id FK "للمشرف فقط"
+        varchar job_title
+        int created_by FK
+        timestamp created_at
     }
     COLLECTIONPOINT {
         int collection_point_id PK
@@ -73,14 +77,14 @@ erDiagram
         int capacity "الطاقة القصوى"
         varchar status "available | maintenance | closed"
         varchar condition_status "good | bad"
-        varchar return_qr "(مقترح) QR ثابت في نقطة الإرجاع"
+        varchar qr_code UK "QR ثابت للاستلام والإرجاع"
         varchar notes
     }
     CART {
         int cart_id PK
         int zone_id FK
         int collection_point_id FK
-        varchar status "available | booked | maintenance"
+        varchar status "available | booked | maintenance | lost"
         varchar light_status "green | red | yellow"
         int donated_by FK
         varchar maintenance_note
@@ -91,31 +95,59 @@ erDiagram
         int booking_id PK
         int cart_id FK
         int renter_id FK "الحاج"
-        int driver_id FK "اختياري"
-        varchar status "pending_pickup | active | returning | completed | cancelled | overdue"
-        varchar qr_token
-        datetime pilgrim_confirmed_at
-        datetime driver_confirmed_at
-        datetime ended_at
-        datetime expected_end_at "(مقترح) للتنبيه بالتأخير"
-        tinyint fault_flag
+        int driver_id FK "المتطوع (اختياري)"
+        int zone_id FK "منطقة الاستلام"
+        varchar status "pending_pickup | active | overdue | completed | cancelled | expired | lost"
+        varchar driver_status "not_requested | searching | assigned | none_available"
         timestamp created_at
+        datetime pickup_deadline "الحجز + 30 دقيقة"
+        datetime picked_up_at
+        datetime due_at "الاستلام + 6 ساعات"
+        datetime overdue_at
+        datetime ended_at
+        tinyint fault_flag
     }
     CART_RETURN {
-        int return_id PK "(مقترح)"
-        int booking_id FK
+        int return_id PK
+        int booking_id FK,UK
+        int cart_id FK
         int zone_id FK "مكان الإرجاع الفعلي"
-        int returned_by FK "الحاج أو الدفّاع اللي مسح QR"
-        varchar method "zone_qr"
+        int returned_by FK "الحاج / المتطوع / الموظف"
+        varchar method "zone_qr | staff"
         varchar cart_condition "good | damaged"
         varchar issue_note
-        varchar photo_url
-        datetime returned_at
+        timestamp returned_at
+    }
+    DRIVER_REQUEST {
+        int request_id PK
+        int booking_id FK
+        int driver_id FK
+        varchar status "offered | accepted | rejected | expired | taken"
+        timestamp offered_at
+        datetime responded_at
+    }
+    NOTIFICATION {
+        int notification_id PK
+        int user_id FK
+        varchar type "overdue | expired | driver | driver_request | volunteer | maintenance | returned | booking"
+        varchar title
+        varchar body
+        int booking_id FK
+        tinyint is_read
+        timestamp created_at
+    }
+    API_TOKEN {
+        int token_id PK
+        int user_id FK
+        char token_hash UK "sha256"
+        timestamp created_at
+        datetime last_used_at
+        datetime expires_at "30 يوم"
     }
     RATING {
         int rating_id PK
         int user_id FK
-        varchar target_type "cart | driver | service"
+        varchar target_type "service | driver"
         int target_id
         int booking_id FK
         tinyint stars
@@ -139,43 +171,34 @@ erDiagram
         datetime expires_at
         tinyint used
     }
-    DRIVER_REQUEST {
-        int request_id PK "(مقترح)"
-        int booking_id FK
-        int driver_id FK "الدفّاع اللي وصله الطلب"
-        varchar status "offered | accepted | rejected | expired"
-        datetime offered_at
-        datetime responded_at
-    }
-    NOTIFICATION {
-        int notification_id PK "(مقترح)"
-        int user_id FK
-        varchar type "booking | driver_request | return_reminder"
-        varchar body
-        tinyint is_read
-        timestamp created_at
-    }
 ```
 
-## دورة حياة الحجز المقترحة
+## دورة حياة الحجز
 
 ```mermaid
 stateDiagram-v2
     [*] --> pending_pickup: الحاج يحجز (النظام يختار العربة)
-    pending_pickup --> active: مسح QR عند الاستلام
-    pending_pickup --> cancelled: إلغاء / انتهاء مهلة الاستلام
-    active --> returning: الحاج يضغط "إنهاء الاستخدام"
-    returning --> completed: مسح QR الثابت في نقطة الإرجاع
-    active --> overdue: تجاوز الوقت المتوقع
-    overdue --> completed: مشرف المنطقة يستلم العربة
+    pending_pickup --> active: مسح QR منطقة الاستلام
+    pending_pickup --> cancelled: الحاج ألغى
+    pending_pickup --> expired: مرّت 30 دقيقة بدون استلام (تلقائي)
+    active --> completed: مسح QR أي منطقة فيها مكان + حالة العربة
+    active --> overdue: مرّت 6 ساعات بدون إرجاع (تلقائي)
+    overdue --> completed: الحاج رجّعها / الفريق استلمها
+    overdue --> lost: الفريق سجّلها مفقودة
     completed --> [*]
+    expired --> [*]
 ```
 
-عند `completed`: العربة ترجع `available` لو سليمة، أو `maintenance` لو الحاج/الموظف أبلغ عن عطل،
-وتُسجَّل في المنطقة اللي أُرجعت لها فعليًا (مع فحص الطاقة القصوى عبر `move_cart_to_zone`).
+- **expired**: العربة ترجع `available` تلقائيًا، ويوصل الحاج تنبيه.
+- **overdue («لم تُسلَّم»)**: يظهر في مركز العمليات مع **اسم وإيميل وجوال وجنسية وحالة** آخر حاج استلم العربة، ويوصل تنبيه للمدير ولمشرف المنطقة وللحاج. الحاج ما يقدر يحجز من جديد لين يرجّعها.
+- **completed**: العربة تنتقل لمنطقة الإرجاع، و`available` لو سليمة أو `maintenance` لو فيها عطل (مع تنبيه للفريق).
+- منطقة الإرجاع ممتلئة أو مغلقة → يرفض ويقترح أقرب منطقة فيها مكان.
 
-## قرارات معتمدة
-- **الإرجاع:** مسح QR الثابت في نقطة المنطقة فقط (`ZONE.return_qr`).
-- **الموظفين:** دورين — `admin` (كل النظام) و `supervisor` (منطقته فقط: العربات المتأخرة والصيانة).
-- **الدفّاع:** النظام يرسل الطلب لأقرب دفّاعين متاحين في المنطقة (`DRIVER_REQUEST`)، وأول واحد يقبل يتعيّن في `BOOKING.driver_id`.
-- **التطبيق:** شاشات Flutter أصلية تتصل بـ `api/` على نفس قاعدة البيانات.
+## الأدوار والصلاحيات
+
+| الدور | البوابة | الصلاحيات |
+|---|---|---|
+| حاج (`renter`) | مستخدمو خطوة حاج → حاج | يحجز، يستلم ويرجّع بالـ QR، يطلب دفّاع، يلغي قبل الاستلام، يقيّم |
+| متطوع (`driver`) | مستخدمو خطوة حاج → متطوع | بعد اعتماد المدير: متاح/غير متاح، يقبل/يعتذر عن الطلبات، يستلم ويرجّع العربة مع الحاج |
+| مدير النظام (`staff` + `admin`) | مركز العمليات | كل المناطق: «لم تُسلَّم»، الصيانة، اعتماد المتطوعين، إنشاء الموظفين، المناطق والعربات، رموز QR |
+| مشرف منطقة (`staff` + `supervisor`) | مركز العمليات | منطقته فقط: «لم تُسلَّم»، الصيانة، QR منطقته |

@@ -1,36 +1,30 @@
 import 'package:flutter/material.dart';
+
+import '../config.dart';
 import '../theme.dart';
+import '../widgets/common.dart';
 
 class EmergencyContactsScreen extends StatelessWidget {
-  const EmergencyContactsScreen({Key? key}) : super(key: key);
+  const EmergencyContactsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    Widget item(IconData icon, Color color, String title, String number) => AppCard(
+          padding: EdgeInsets.zero,
+          child: ListTile(
+            leading: Icon(icon, color: color, size: 32),
+            title: Text(title),
+            subtitle: Text(number, textDirection: TextDirection.ltr, textAlign: TextAlign.right),
+            trailing: IconButton.filledTonal(icon: const Icon(Icons.call), onPressed: () => callPhone(number)),
+          ),
+        );
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppTheme.primaryColor,
-        title: const Text('جهات اتصال الطوارئ', style: TextStyle(color: Colors.white)),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16.0),
-        children: const [
-          Card(
-            child: ListTile(
-              leading: Icon(Icons.phone_in_talk, color: Colors.red, size: 32),
-              title: Text('الطوارئ العامة (الامن العام)'),
-              subtitle: Text('911'),
-            ),
-          ),
-          SizedBox(height: 10),
-          Card(
-            child: ListTile(
-              leading: Icon(Icons.support_agent, color: AppTheme.primaryColor, size: 32),
-              title: Text('دعم تطبيق خطوة حاج'),
-              subtitle: Text('+966 500000000'),
-            ),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('أرقام الطوارئ')),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        item(Icons.local_police, AppTheme.red, 'الطوارئ الموحد', AppConfig.emergencyNumber),
+        item(Icons.local_hospital, AppTheme.red, 'الهلال الأحمر', '997'),
+        item(Icons.medical_services_outlined, AppTheme.primaryColor, 'استشارات وزارة الصحة', '937'),
+      ]),
     );
   }
 }

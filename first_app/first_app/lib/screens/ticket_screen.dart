@@ -1,0 +1,289 @@
+import 'package:flutter/material.dart';
+
+import '../api.dart';
+import '../models.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+import 'scan_screen.dart';
+
+/// تذكرة الحجز — نفس ticket.php + scan.php في الموقع (للحاج وللمتطوع المعيّن)
+class TicketScreen extends StatefulWidget {
+  final int? bookingId;
+  final bool embedded; // داخل تبويب «تذكرتي» بدون AppBar
+  const TicketScreen({super.key, this.bookingId, this.embedded = false});
+  @override
+  State<TicketScreen> createState() => _TicketScreenState();
+}
+
+class _TicketScreenState extends State<TicketScreen> {
+  Future<(Booking?, bool)>? future;
+  bool busy = false;
+  int stars = 5, driverStars = 5;
+  final comment = TextEditingController();
+
+  bool get isDriver => Api.I.user?.role == 'driver';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => future = Api.I.booking(widget.bookingId));
+    await future;
+  }
+
+  Future<void> _do(Booking b, String action, [Map<String, dynamic> extra = const {}]) async {
+    setState(() => busy = true);
+    final r = await Api.I.bookingAction(b.id, action, extra);
+    if (!mounted) return;
+    setState(() => busy = false);
+    showMsg(context, r.message, error: !r.ok);
+    _load();
+  }
+
+  Future<void> _scan(Booking b) async {
+    final pickup = b.status == 'pending_pickup';
+    final code = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => ScanScreen(title: pickup ? 'استلام العربة' : 'إرجاع العربة')));
+    if (code == null || !mounted) return;
+    if (pickup) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text('تأكيد استلام العربة رقم ${b.cartId}'),
+          content: Text('من منطقة ${b.zoneName}. بعد التأكيد عندك وقت محدد لإرجاعها.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('استلمت العربة')),
+          ],
+        ),
+      );
+      if (ok == true) _do(b, 'pickup', {'code': code});
+      return;
+    }
+    final res = await showModalBottomSheet<(String, String)>(context: context, isScrollControlled: true, builder: (_) => _ReturnSheet(cartId: b.cartId));
+    if (res != null) _do(b, 'return', {'code': code, 'condition': res.$1, 'note': res.$2});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final body = AsyncBody<(Booking?, bool)>(
+      future: future,
+      onRefresh: _load,
+      builder: (data) {
+        final (b, rated) = data;
+        if (b == null) {
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            EmptyState(icon: Icons.confirmation_number_outlined, text: isDriver ? 'ما عندك مهمة حالية.' : 'ما عندك حجز مفتوح حاليًا.\nاحجز عربة من تبويب «احجز».'),
+          ]);
+        }
+        return ListView(padding: const EdgeInsets.all(16), children: [_ticket(b, rated)]);
+      },
+    );
+    if (widget.embedded) return body;
+    return Scaffold(appBar: AppBar(title: const Text('تذكرة الحجز')), body: body);
+  }
+
+  Widget _ticket(Booking b, bool rated) {
+    final isRenter = !isDriver;
+    return Container(
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0x120C5143), blurRadius: 14)]),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          color: AppTheme.primaryColor,
+          padding: const EdgeInsets.all(18),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('تذكرة حجز #${b.id}', style: const TextStyle(color: Color(0xFFB9CFC6))),
+                Text('العربة رقم ${b.cartId}', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+              ]),
+            ),
+            StatusBadge(b.status, b.statusLabel),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            InfoRow('منطقة الاستلام', b.zoneName),
+            if (!isRenter && b.renter != null) ...[
+              InfoRow('الحاج', b.renter!.fullName),
+              InfoRow('جوال الحاج', b.renter!.phone, onTap: () => callPhone(b.renter!.phone)),
+              if (b.renter!.hasCondition) InfoRow('حالة صحية', b.renter!.conditionType ?? 'نعم', valueColor: AppTheme.red),
+              if (b.renter!.bloodType != null) InfoRow('فصيلة الدم', b.renter!.bloodType!),
+            ],
+            InfoRow('وقت الحجز', fmtTime(b.createdAt)),
+            if (b.pickedUpAt != null) InfoRow('وقت الاستلام', fmtTime(b.pickedUpAt)),
+            if (b.endedAt != null) InfoRow('وقت الانتهاء', fmtTime(b.endedAt)),
+            if (b.returnZoneName != null) InfoRow('أُرجعت إلى', b.returnZoneName!),
+            const SizedBox(height: 10),
+            ..._statusSection(b),
+            if (b.isOpen) ...[
+              const SizedBox(height: 12),
+              CustomButton(text: 'امسح QR المنطقة', icon: Icons.qr_code_scanner, loading: busy, onPressed: () => _scan(b)),
+            ],
+            if (isRenter) ..._driverSection(b),
+            if (isRenter && b.status == 'pending_pickup')
+              TextButton(
+                onPressed: busy
+                    ? null
+                    : () async {
+                        final ok = await showDialog<bool>(
+                          context: context,
+                          builder: (c) => AlertDialog(title: const Text('إلغاء الحجز؟'), actions: [
+                            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('لا')),
+                            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('نعم، إلغاء', style: TextStyle(color: AppTheme.red))),
+                          ]),
+                        );
+                        if (ok == true) _do(b, 'cancel');
+                      },
+                child: const Text('إلغاء الحجز', style: TextStyle(color: AppTheme.red)),
+              ),
+            if (isRenter && b.status == 'completed' && !rated) _rateBox(b),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  List<Widget> _statusSection(Booking b) {
+    switch (b.status) {
+      case 'pending_pickup':
+        return [
+          _countdown('باقي على انتهاء مهلة الاستلام', b.pickupSecondsLeft ?? 0, b, 'لو ما تأكد الاستلام خلال المهلة ينلغي الحجز تلقائيًا'),
+          _guide('كيف تستلم العربة؟', Icons.qr_code_2, ['توجّه لنقطة ${b.zoneName}.', 'خذ العربة رقم ${b.cartId}.', 'امسح QR المنطقة المعلّق في النقطة.']),
+        ];
+      case 'active':
+        return [
+          _countdown('الوقت المتبقي لإرجاع العربة', b.dueSecondsLeft ?? 0, b, 'رجّعها لأي منطقة خدمة خلال المهلة'),
+          _guide('خلصت من العربة؟', Icons.assignment_return_outlined,
+              ['رجّع العربة لأقرب منطقة خدمة.', 'امسح QR المنطقة وحدد حالة العربة (سليمة أو فيها عطل).', 'يقفل الحجز تلقائيًا وتقدر تقيّم الخدمة.']),
+        ];
+      case 'overdue':
+        return [const Notice('مرّت المهلة ولم تُسلَّم العربة. رجّعها لأقرب منطقة وامسح QR، وفريق خطوة حاج بيتواصل معك.', error: true)];
+      case 'expired':
+        return [const Notice('انتهت مهلة الاستلام وانلغى الحجز، والعربة رجعت متاحة.', warning: true)];
+      case 'completed':
+        return [Notice(b.returnCondition == 'damaged' ? 'تم الإرجاع مع بلاغ عطل — شكرًا لك، العربة تحولت للصيانة.' : 'تم إرجاع العربة. شكرًا لك!')];
+      default:
+        return [];
+    }
+  }
+
+  Widget _countdown(String title, int seconds, Booking b, String hint) => Container(
+        margin: const EdgeInsets.only(top: 6),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: AppTheme.primaryLight, borderRadius: BorderRadius.circular(16)),
+        child: Column(children: [
+          Text(title, style: const TextStyle(color: AppTheme.muted)),
+          Countdown(
+            seconds: seconds,
+            from: b.fetchedAt,
+            onDone: () => Future.delayed(const Duration(seconds: 2), () {
+              if (mounted) _load();
+            }),
+            style: const TextStyle(fontSize: 34, fontWeight: FontWeight.bold, color: AppTheme.primaryColor),
+          ),
+          Text(hint, textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+        ]),
+      );
+
+  Widget _guide(String title, IconData icon, List<String> steps) => Padding(
+        padding: const EdgeInsets.only(top: 14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [Icon(icon, color: AppTheme.primaryColor), const SizedBox(width: 8), Text(title, style: const TextStyle(fontWeight: FontWeight.bold))]),
+          const SizedBox(height: 6),
+          for (var i = 0; i < steps.length; i++) Padding(padding: const EdgeInsets.only(bottom: 3), child: Text('${i + 1}. ${steps[i]}', style: const TextStyle(color: Color(0xFF4A5650)))),
+        ]),
+      );
+
+  List<Widget> _driverSection(Booking b) => [
+        const Divider(height: 30),
+        const Text('المتطوع الدفّاع', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        const SizedBox(height: 8),
+        if (b.driver != null)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Avatar(size: 52, photoUrl: b.driver!.photoUrl),
+            title: Text(b.driver!.fullName, style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text(b.driver!.phone, textDirection: TextDirection.ltr, textAlign: TextAlign.right),
+            trailing: IconButton.filledTonal(icon: const Icon(Icons.call), onPressed: () => callPhone(b.driver!.phone)),
+          )
+        else if (b.driverStatus == 'searching')
+          const Row(children: [
+            SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+            SizedBox(width: 10),
+            Text('جاري البحث عن أقرب متطوع متاح…', style: TextStyle(color: AppTheme.muted)),
+          ])
+        else ...[
+          Text(b.driverStatusLabel, style: const TextStyle(color: AppTheme.muted)),
+          if (b.status == 'pending_pickup' || b.status == 'active') ...[
+            const SizedBox(height: 8),
+            CustomButton(text: 'اطلب متطوع دفّاع', icon: Icons.volunteer_activism, outlined: true, onPressed: busy ? null : () => _do(b, 'request_driver')),
+          ],
+        ],
+      ];
+
+  Widget _rateBox(Booking b) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Divider(height: 30),
+        const Text('قيّم تجربتك', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        _stars(stars, (v) => setState(() => stars = v)),
+        if (b.driver != null) ...[
+          Text('تقييم المتطوع ${b.driver!.fullName}', style: const TextStyle(color: AppTheme.muted)),
+          _stars(driverStars, (v) => setState(() => driverStars = v)),
+        ],
+        CustomTextField(label: 'ملاحظاتك (اختياري)', controller: comment, maxLines: 2),
+        CustomButton(
+          text: 'إرسال التقييم',
+          loading: busy,
+          onPressed: () => _do(b, 'rate', {'stars': stars, 'comment': comment.text, if (b.driver != null) 'driver_stars': driverStars}),
+        ),
+      ]);
+
+  Widget _stars(int value, ValueChanged<int> onChanged) => Row(children: [
+        for (var i = 1; i <= 5; i++)
+          IconButton(
+            onPressed: () => onChanged(i),
+            icon: Icon(Icons.star_rounded, size: 34, color: i <= value ? AppTheme.secondaryColor : const Color(0xFFDDD8C6)),
+          ),
+      ]);
+}
+
+/// اختيار حالة العربة عند الإرجاع
+class _ReturnSheet extends StatefulWidget {
+  final int cartId;
+  const _ReturnSheet({required this.cartId});
+  @override
+  State<_ReturnSheet> createState() => _ReturnSheetState();
+}
+
+class _ReturnSheetState extends State<_ReturnSheet> {
+  String condition = 'good';
+  final note = TextEditingController();
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.fromLTRB(18, 18, 18, MediaQuery.of(context).viewInsets.bottom + 18),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('إرجاع العربة رقم ${widget.cartId}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          const Text('وش حالة العربة؟', style: TextStyle(color: AppTheme.muted)),
+          RadioGroup<String>(
+            groupValue: condition,
+            onChanged: (v) => setState(() => condition = v!),
+            child: const Column(children: [
+              RadioListTile(value: 'good', title: Text('سليمة'), secondary: Icon(Icons.check_circle, color: AppTheme.green)),
+              RadioListTile(
+                value: 'damaged',
+                title: Text('فيها عطل'),
+                subtitle: Text('بتتحول للصيانة وما تنحجز لين تنصلح'),
+                secondary: Icon(Icons.build_circle, color: AppTheme.red),
+              ),
+            ]),
+          ),
+          if (condition == 'damaged') CustomTextField(label: 'وش العطل؟ (مثال: عجلة مكسورة)', controller: note),
+          CustomButton(text: 'تأكيد الإرجاع', icon: Icons.flag, onPressed: () => Navigator.pop(context, (condition, note.text))),
+        ]),
+      );
+}

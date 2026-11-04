@@ -500,7 +500,7 @@ function cancel_booking($user_id, $booking_id) {
     if (!$b || (int)$b['renter_id'] !== (int)$user_id) return [false, 'الحجز غير موجود.', null];
     if ($b['status'] !== 'pending_pickup') return [false, 'تقدر تلغي الحجز قبل الاستلام فقط.', null];
     in_tx(function () use ($b) {
-        q("UPDATE BOOKING SET status='cancelled', ended_at=NOW() WHERE booking_id=? AND status='pending_pickup'", 'i', [(int)$b['booking_id']]);
+        q("UPDATE BOOKING SET status='cancelled', ended_at=NOW(), driver_status=IF(driver_id IS NULL, 'not_requested', driver_status) WHERE booking_id=? AND status='pending_pickup'", 'i', [(int)$b['booking_id']]);
         q("UPDATE CART SET status='available', light_status='green' WHERE cart_id=? AND status='booked'", 'i', [(int)$b['cart_id']]);
         q("UPDATE DRIVER_REQUEST SET status='expired', responded_at=NOW() WHERE booking_id=? AND status='offered'", 'i', [(int)$b['booking_id']]);
     });
@@ -549,7 +549,7 @@ function finish_booking(array $b, array $z, $by_user, $method, $condition, $note
     $was_overdue = $b['status'] === 'overdue';
 
     $done = in_tx(function () use ($b, $z, $by_user, $method, $condition, $note) {
-        $u = q("UPDATE BOOKING SET status='completed', ended_at=NOW(), fault_flag=? WHERE booking_id=? AND status IN ('active','overdue')",
+        $u = q("UPDATE BOOKING SET status='completed', ended_at=NOW(), driver_status=IF(driver_id IS NULL, 'not_requested', driver_status), fault_flag=? WHERE booking_id=? AND status IN ('active','overdue')",
                'ii', [$condition === 'damaged' ? 1 : 0, (int)$b['booking_id']]);
         if ($u->affected_rows !== 1) return false;
         q("INSERT INTO CART_RETURN (booking_id, cart_id, zone_id, returned_by, method, cart_condition, issue_note) VALUES (?,?,?,?,?,?,?)",
@@ -697,7 +697,7 @@ function run_housekeeping() {
     // 1) حجز ما تأكد استلامه خلال 30 دقيقة → ينلغي والعربة ترجع متاحة
     foreach (rows("SELECT booking_id, cart_id, renter_id, driver_id FROM BOOKING WHERE status='pending_pickup' AND pickup_deadline < NOW()") as $b) {
         $ok = in_tx(function () use ($b) {
-            $u = q("UPDATE BOOKING SET status='expired', ended_at=NOW() WHERE booking_id=? AND status='pending_pickup'", 'i', [(int)$b['booking_id']]);
+            $u = q("UPDATE BOOKING SET status='expired', ended_at=NOW(), driver_status=IF(driver_id IS NULL, 'not_requested', driver_status) WHERE booking_id=? AND status='pending_pickup'", 'i', [(int)$b['booking_id']]);
             if ($u->affected_rows !== 1) return false;
             q("UPDATE CART SET status='available', light_status='green' WHERE cart_id=? AND status='booked'", 'i', [(int)$b['cart_id']]);
             q("UPDATE DRIVER_REQUEST SET status='expired', responded_at=NOW() WHERE booking_id=? AND status='offered'", 'i', [(int)$b['booking_id']]);
@@ -772,7 +772,7 @@ function staff_resolve_booking(array $staff, $booking_id, $action, $zone_id = 0,
     if (!in_array($b['status'], ['active', 'overdue'], true)) return [false, 'الحجز مو مفتوح.', null];
     if ($action === 'lost') {
         in_tx(function () use ($b) {
-            q("UPDATE BOOKING SET status='lost', ended_at=NOW() WHERE booking_id=?", 'i', [(int)$b['booking_id']]);
+            q("UPDATE BOOKING SET status='lost', ended_at=NOW(), driver_status=IF(driver_id IS NULL, 'not_requested', driver_status) WHERE booking_id=?", 'i', [(int)$b['booking_id']]);
             q("UPDATE CART SET status='lost', light_status='red' WHERE cart_id=?", 'i', [(int)$b['cart_id']]);
         });
         return [true, 'تم تسجيل العربة #' . $b['cart_id'] . ' كمفقودة.', null];
