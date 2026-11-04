@@ -15,7 +15,10 @@ function ensure_schema($conn) {
     if ($cur === SCHEMA_VERSION) return;
 
     fix_table_case($conn);
-    run_schema_file($conn, __DIR__ . '/../../database/schema.sql');
+    // schema.sql: بجانب الموقع (database/) أو داخل مجلد الموقع نفسه
+    foreach ([__DIR__ . '/../../database/schema.sql', __DIR__ . '/../database/schema.sql'] as $f) {
+        if (file_exists($f)) { run_schema_file($conn, $f); break; }
+    }
     add_missing_columns($conn);
     migrate_data($conn);
     ensure_default_zones($conn);
