@@ -2,7 +2,7 @@
 // ===========================================================
 // seed.php — بيانات تجريبية للتجربة المحلية فقط (localhost)
 //   عربات لكل منطقة مفتوحة + 5 متطوعين معتمدين + طلب تطوع جديد
-//   + مدير نظام + مشرف منطقة + حاج تجريبي. كلمة المرور لكل الحسابات: Khatwa@2026
+//   + مدير نظام + مشرف منطقة + موظف دعم + حاج تجريبي. كلمة المرور لكل الحسابات: Khatwa@2026
 // آمن يتكرر (ما يكرر الحسابات). احذفه قبل الرفع على الاستضافة.
 // ===========================================================
 require_once 'includes/db_connect.php';
@@ -36,6 +36,10 @@ $gate = row("SELECT zone_id, zone_name FROM `ZONE` WHERE zone_name = 'باب ا�
 [$sid, $new] = demo_user('supervisor@khatwa-hajj.sa', 'مشرف باب الملك عبدالعزيز', 'staff');
 if ($new) q("INSERT INTO STAFF (staff_id, staff_role, zone_id, job_title, created_by) VALUES (?, 'supervisor', ?, 'مشرف منطقة', ?)", 'iii', [$sid, (int)$gate['zone_id'], $aid]);
 $log[] = 'مشرف منطقة (' . $gate['zone_name'] . '): supervisor@khatwa-hajj.sa';
+
+[$spid, $new] = demo_user('support@khatwa-hajj.sa', 'موظفة الدعم', 'staff', ['gender' => 'female']);
+if ($new) q("INSERT INTO STAFF (staff_id, staff_role, job_title, created_by) VALUES (?, 'support', 'موظف دعم', ?)", 'ii', [$spid, $aid]);
+$log[] = 'موظف الدعم: support@khatwa-hajj.sa';
 
 $zones = rows("SELECT zone_id FROM `ZONE` WHERE status = 'available' ORDER BY zone_id");
 $vols = ['عبدالله الحربي', 'محمد القرشي', 'سارة الزهراني', 'خالد العتيبي', 'نورة الشهري'];

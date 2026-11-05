@@ -11,7 +11,8 @@ String? _sn(dynamic v) => v?.toString();
 class AppUser {
   final int id;
   final String fullName, email, fullPhone, role, roleLabel;
-  final String? nationality, conditionType, bloodType, photoUrl, staffZoneName, jobTitle, driverStatus;
+  final String? nationality, gender, countryCode, phone, conditionType, conditionNote, conditionText, bloodType, photoUrl, staffZoneName, jobTitle, driverStatus, nationalId, organization;
+  final List<String> permissions;
   final bool hasCondition, isOnline;
   final int? staffZoneId, currentZoneId;
 
@@ -23,7 +24,15 @@ class AppUser {
         role = _s(j['role']),
         roleLabel = _s(j['role_label']),
         nationality = _sn(j['nationality']),
+        gender = _sn(j['gender']),
+        countryCode = _sn(j['country_code']),
+        phone = _sn(j['phone']),
         conditionType = _sn(j['condition_type']),
+        conditionNote = _sn(j['condition_note']),
+        conditionText = _sn(j['condition_text']),
+        nationalId = _sn(j['national_id']),
+        organization = _sn(j['organization_name']),
+        permissions = ((j['permissions'] as List?) ?? const []).map((e) => e.toString()).toList(),
         bloodType = _sn(j['blood_type']),
         photoUrl = _sn(j['photo_url']),
         staffZoneName = _sn(j['staff_zone_name']),
@@ -34,7 +43,8 @@ class AppUser {
         staffZoneId = _in(j['staff_zone_id']),
         currentZoneId = _in(j['current_zone_id']);
 
-  bool get isStaff => role == 'admin' || role == 'supervisor';
+  bool get isStaff => role == 'admin' || role == 'supervisor' || role == 'support';
+  bool can(String perm) => permissions.contains(perm);
   String get firstName => fullName.split(' ').first;
 }
 
@@ -65,7 +75,7 @@ class Zone {
 class PersonInfo {
   final int id;
   final String fullName, phone;
-  final String? email, nationality, conditionType, bloodType, photoUrl;
+  final String? email, nationality, conditionType, conditionText, bloodType, photoUrl;
   final bool hasCondition;
   PersonInfo.fromJson(Map<String, dynamic> j)
       : id = _i(j['user_id']),
@@ -74,6 +84,7 @@ class PersonInfo {
         email = _sn(j['email']),
         nationality = _sn(j['nationality']),
         conditionType = _sn(j['condition_type']),
+        conditionText = _sn(j['condition_text']),
         bloodType = _sn(j['blood_type']),
         photoUrl = _sn(j['photo_url']),
         hasCondition = _b(j['has_condition']);
@@ -131,7 +142,7 @@ class AppNotification {
 class DriverOffer {
   final int requestId, bookingId, secondsLeft;
   final String zoneName, renterName;
-  final String? conditionType;
+  final String? conditionType, conditionText;
   final bool hasCondition;
   DriverOffer.fromJson(Map<String, dynamic> j)
       : requestId = _i(j['request_id']),
@@ -140,6 +151,7 @@ class DriverOffer {
         zoneName = _s(j['zone_name']),
         renterName = _s(j['renter_name']),
         conditionType = _sn(j['condition_type']),
+        conditionText = _sn(j['condition_text']),
         hasCondition = _b(j['has_condition']);
 }
 
@@ -164,7 +176,7 @@ class OpsDashboard {
   final Map<String, int> carts;
   final List<Booking> overdue, active, pending;
   final List<Map<String, dynamic>> maintenance;
-  final int onlineDrivers, pendingVolunteers;
+  final int onlineDrivers, pendingVolunteers, pendingStaff, newSupport;
   OpsDashboard.fromJson(Map<String, dynamic> j)
       : scope = _s(j['scope']),
         carts = (j['carts'] as Map).map((k, v) => MapEntry(k.toString(), _i(v))),
@@ -173,7 +185,9 @@ class OpsDashboard {
         pending = (j['pending'] as List).map((b) => Booking.fromJson(b)).toList(),
         maintenance = (j['maintenance'] as List).cast<Map<String, dynamic>>(),
         onlineDrivers = _i(j['online_drivers']),
-        pendingVolunteers = _i(j['pending_volunteers']);
+        pendingVolunteers = _i(j['pending_volunteers']),
+        pendingStaff = _i(j['pending_staff']),
+        newSupport = _i(j['new_support']);
 }
 
 class Volunteer {
@@ -200,13 +214,16 @@ class Volunteer {
 
 class StaffMember {
   final int id;
-  final String fullName, email, role;
+  final int? zoneId;
+  final String fullName, email, role, status;
   final String? jobTitle, zoneName;
   StaffMember.fromJson(Map<String, dynamic> j)
       : id = _i(j['user_id']),
         fullName = _s(j['full_name']),
         email = _s(j['email']),
         role = _s(j['staff_role']),
+        status = _s(j['status']).isEmpty ? 'approved' : _s(j['status']),
+        zoneId = _in(j['zone_id']),
         jobTitle = _sn(j['job_title']),
         zoneName = _sn(j['zone_name']);
 }
@@ -226,3 +243,23 @@ class AppInfo {
         bloodTypes = (j['blood_types'] as List).cast<String>(),
         countryCodes = (j['country_codes'] as List).cast<String>();
 }
+
+class SupportMessage {
+  final int id;
+  final int? userId;
+  final String name, message, status, createdAt;
+  final String? email, subject, reply, replier;
+  SupportMessage.fromJson(Map<String, dynamic> j)
+      : id = _i(j['support_id']),
+        userId = _in(j['user_id']),
+        name = _s(j['name']),
+        message = _s(j['message']),
+        status = _s(j['status']),
+        createdAt = _s(j['created_at']),
+        email = _sn(j['email']),
+        subject = _sn(j['subject']),
+        reply = _sn(j['reply']),
+        replier = _sn(j['replier']);
+}
+
+const roleLabels = {'admin': 'مدير النظام', 'supervisor': 'مشرف العربات', 'support': 'موظف الدعم'};

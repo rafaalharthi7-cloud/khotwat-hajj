@@ -119,14 +119,9 @@ class Api {
   }
 
   // ---------------- الحساب ----------------
-  /// portal: users | staff · accountType: pilgrim | driver
-  Future<AppUser> login(String email, String password, {required String portal, String accountType = 'pilgrim'}) async {
-    final r = await post('auth_login.php', {
-      'email': email.trim(),
-      'password': password,
-      'portal': portal,
-      'account_type': accountType,
-    });
+  /// type: pilgrim (حاج) | driver (متطوع دفّاع) | staff (فريق خطوة حاج)
+  Future<AppUser> login(String email, String password, {required String type}) async {
+    final r = await post('auth_login.php', {'email': email.trim(), 'password': password, 'type': type});
     await _saveSession(r['token'], r['user']);
     return user!;
   }
@@ -137,6 +132,17 @@ class Api {
     if (r['token'] != null) await _saveSession(r['token'], r['user']);
     return ApiResult(true, r['message'] ?? '', r);
   }
+
+  Future<ApiResult> updateProfile(Map<String, dynamic> data) async {
+    final r = await send('me.php', {'action': 'update', ...data});
+    if (r.ok && r.data['user'] != null) user = AppUser.fromJson(r.data['user']);
+    return r;
+  }
+
+  Future<ApiResult> changePassword(String current, String next) =>
+      send('me.php', {'action': 'password', 'current_password': current, 'new_password': next});
+
+  Future<ApiResult> forgotPassword(String email) => send('forgot.php', {'email': email.trim()});
 
   Future<void> logout() async {
     try {
@@ -202,6 +208,9 @@ class Api {
 
   Future<List<StaffMember>> staff() async =>
       ((await get('ops.php?view=staff'))['staff'] as List).map((v) => StaffMember.fromJson(v)).toList();
+
+  Future<List<SupportMessage>> supportMessages() async =>
+      ((await get('ops.php?view=support'))['messages'] as List).map((m) => SupportMessage.fromJson(m)).toList();
 
   Future<ApiResult> opsAction(String action, Map<String, dynamic> extra) => send('ops.php', {'action': action, ...extra});
 }

@@ -7,6 +7,7 @@ import '../../widgets/common.dart';
 import '../account_screen.dart';
 import '../notifications_screen.dart';
 import 'ops_staff.dart';
+import 'ops_support.dart';
 import 'ops_volunteers.dart';
 
 /// مركز العمليات — نفس ops.php. المدير يشوف كل المناطق، والمشرف منطقته فقط (من حسابه).
@@ -18,14 +19,15 @@ class OpsHome extends StatefulWidget {
 
 class _OpsHomeState extends State<OpsHome> {
   int tab = 0;
-  bool get isAdmin => Api.I.user?.role == 'admin';
+  bool can(String p) => Api.I.user?.can(p) ?? false;
 
   @override
   Widget build(BuildContext context) {
     final pages = <(String, NavigationDestination, Widget)>[
       ('لوحة العمليات', const NavigationDestination(icon: Icon(Icons.space_dashboard_outlined), selectedIcon: Icon(Icons.space_dashboard), label: 'العمليات'), const OpsDashboardView()),
-      if (isAdmin) ('المتطوعين', const NavigationDestination(icon: Icon(Icons.volunteer_activism_outlined), label: 'المتطوعين'), const OpsVolunteersView()),
-      if (isAdmin) ('فريق العمل', const NavigationDestination(icon: Icon(Icons.badge_outlined), label: 'الفريق'), const OpsStaffView()),
+      if (can('support')) ('رسائل الدعم', const NavigationDestination(icon: Icon(Icons.support_agent_outlined), label: 'الدعم'), const OpsSupportView()),
+      if (can('volunteers')) ('المتطوعين', const NavigationDestination(icon: Icon(Icons.volunteer_activism_outlined), label: 'المتطوعين'), const OpsVolunteersView()),
+      if (can('staff')) ('فريق العمل', const NavigationDestination(icon: Icon(Icons.badge_outlined), label: 'الفريق'), const OpsStaffView()),
       ('حسابي', const NavigationDestination(icon: Icon(Icons.person_outline), label: 'حسابي'), const AccountScreen()),
     ];
     return Scaffold(
@@ -97,7 +99,9 @@ class _OpsDashboardViewState extends State<OpsDashboardView> {
                 _kpi('صيانة', d.carts['maintenance'] ?? 0, AppTheme.secondaryColor),
                 _kpi('لم تُسلَّم', d.overdue.length, AppTheme.red),
                 _kpi('متطوعين متاحين', d.onlineDrivers, AppTheme.primaryColor),
-                if (Api.I.user?.role == 'admin') _kpi('طلبات تطوع', d.pendingVolunteers, AppTheme.secondaryColor),
+                if (Api.I.user?.can('volunteers') ?? false) _kpi('طلبات تطوع', d.pendingVolunteers, AppTheme.secondaryColor),
+                if (Api.I.user?.can('staff') ?? false) _kpi('طلبات انضمام', d.pendingStaff, AppTheme.secondaryColor),
+                if (Api.I.user?.can('support') ?? false) _kpi('رسائل دعم جديدة', d.newSupport, AppTheme.primaryColor),
               ],
             ),
             SectionTitle('عربات لم تُسلَّم (${d.overdue.length})', icon: Icons.warning_amber_rounded, color: AppTheme.red),
@@ -113,7 +117,7 @@ class _OpsDashboardViewState extends State<OpsDashboardView> {
             if (d.pending.isEmpty) const Text('لا يوجد', style: TextStyle(color: AppTheme.muted)),
             Row(children: [
               Expanded(child: SectionTitle('الصيانة (${d.maintenance.length})', icon: Icons.build_outlined)),
-              TextButton.icon(onPressed: _maintDialog, icon: const Icon(Icons.add), label: const Text('تحويل عربة')),
+              if (Api.I.user?.can('maintenance') ?? false) TextButton.icon(onPressed: _maintDialog, icon: const Icon(Icons.add), label: const Text('تحويل عربة')),
             ]),
             for (final c in d.maintenance)
               AppCard(
@@ -122,7 +126,7 @@ class _OpsDashboardViewState extends State<OpsDashboardView> {
                   leading: const CircleAvatar(backgroundColor: AppTheme.goldLight, child: Icon(Icons.build, color: AppTheme.orange)),
                   title: Text('العربة #${c['cart_id']} — ${c['zone_name'] ?? 'بدون منطقة'}'),
                   subtitle: Text('${c['maintenance_note'] ?? ''} · منذ ${fmtTime(c['maintenance_since']?.toString())}', style: const TextStyle(fontSize: 12)),
-                  trailing: TextButton(onPressed: () => _act('maint_off', {'cart_id': c['cart_id']}), child: const Text('رجعت للخدمة')),
+                  trailing: (Api.I.user?.can('maintenance') ?? false) ? TextButton(onPressed: () => _act('maint_off', {'cart_id': c['cart_id']}), child: const Text('رجعت للخدمة')) : null,
                 ),
               ),
           ]);
@@ -171,14 +175,14 @@ class _OpsDashboardViewState extends State<OpsDashboardView> {
             InfoRow('الجوال', r.phone, onTap: () => callPhone(r.phone)),
             if (r.email != null) InfoRow('البريد', r.email!, onTap: () => sendEmail(r.email!)),
             InfoRow('الجنسية', r.nationality ?? '—'),
-            if (r.hasCondition) InfoRow('حالة صحية', r.conditionType ?? 'نعم', valueColor: AppTheme.red),
+            if (r.hasCondition) InfoRow('حالة صحية', r.conditionText ?? r.conditionType ?? 'نعم', valueColor: AppTheme.red),
             if (b.driver != null) InfoRow('المتطوع', '${b.driver!.fullName} ${b.driver!.phone}'),
           ]),
         ),
         Row(children: [
           Expanded(child: CustomButton(text: 'اتصال', icon: Icons.call, outlined: true, onPressed: () => callPhone(r.phone))),
           const SizedBox(width: 8),
-          Expanded(child: CustomButton(text: 'إغلاق الحالة', icon: Icons.task_alt, onPressed: () => _resolveSheet(b, zones))),
+          if (Api.I.user?.can('resolve') ?? false) Expanded(child: CustomButton(text: 'إغلاق الحالة', icon: Icons.task_alt, onPressed: () => _resolveSheet(b, zones))),
         ]),
       ]),
     );
@@ -189,7 +193,7 @@ class _OpsDashboardViewState extends State<OpsDashboardView> {
     int? zone = b.zoneId;
     String condition = 'good';
     final note = TextEditingController();
-    final isAdmin = Api.I.user?.role == 'admin';
+    final isAdmin = Api.I.user?.role != 'supervisor' || Api.I.user?.staffZoneName == null;
     final res = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,

@@ -103,7 +103,7 @@ class _DriverHomeState extends State<DriverHome> {
                           InfoRow('المنطقة', task.zoneName),
                           if (task.renter != null) ...[
                             InfoRow('جوال الحاج', task.renter!.phone, onTap: () => callPhone(task.renter!.phone)),
-                            if (task.renter!.hasCondition) InfoRow('حالة صحية', task.renter!.conditionType ?? 'نعم', valueColor: AppTheme.red),
+                            if (task.renter!.hasCondition) InfoRow('حالة صحية', task.renter!.conditionText ?? task.renter!.conditionType ?? 'نعم', valueColor: AppTheme.red),
                             if (task.renter!.bloodType != null) InfoRow('فصيلة الدم', task.renter!.bloodType!),
                           ],
                           const SizedBox(height: 8),
@@ -133,7 +133,7 @@ class _DriverHomeState extends State<DriverHome> {
                             Countdown(seconds: o.secondsLeft, from: DateTime.now(), style: const TextStyle(fontWeight: FontWeight.bold)),
                           ]),
                           const SizedBox(height: 6),
-                          Text('الحاج: ${o.renterName}${o.hasCondition ? ' · ${o.conditionType ?? 'حالة صحية'}' : ''}', style: TextStyle(color: o.hasCondition ? AppTheme.red : null)),
+                          Text('الحاج: ${o.renterName}${o.hasCondition ? ' · ${o.conditionText ?? o.conditionType ?? 'حالة صحية'}' : ''}', style: TextStyle(color: o.hasCondition ? AppTheme.red : null)),
                           const SizedBox(height: 10),
                           Row(children: [
                             Expanded(child: CustomButton(text: 'قبول', icon: Icons.check, loading: busy, onPressed: task != null ? null : () => _act('accept', {'request_id': o.requestId}))),

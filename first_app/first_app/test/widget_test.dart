@@ -8,14 +8,15 @@ import 'package:flutter_test/flutter_test.dart';
 Widget wrap(Widget w) => MaterialApp(theme: AppTheme.lightTheme, home: Directionality(textDirection: TextDirection.rtl, child: w));
 
 void main() {
-  testWidgets('شاشة الدخول تعرض البوابتين', (tester) async {
+  testWidgets('شاشة الدخول تعرض أنواع الحسابات الثلاثة', (tester) async {
     await tester.pumpWidget(wrap(const LoginScreen()));
-    expect(find.text('مستخدمو خطوة حاج'), findsOneWidget);
-    expect(find.text('مركز العمليات'), findsOneWidget);
-    await tester.tap(find.text('مستخدمو خطوة حاج'));
-    await tester.pumpAndSettle();
     expect(find.text('حاج / معتمر'), findsOneWidget);
     expect(find.text('متطوع دفّاع'), findsOneWidget);
+    expect(find.text('فريق خطوة حاج'), findsOneWidget);
+    await tester.tap(find.text('فريق خطوة حاج'));
+    await tester.pumpAndSettle();
+    expect(find.text('البريد الوظيفي'), findsOneWidget);
+    expect(find.text('نسيت كلمة المرور؟'), findsOneWidget);
   });
 
   test('استخراج كود المنطقة من QR', () {

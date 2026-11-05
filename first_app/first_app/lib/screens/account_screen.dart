@@ -4,12 +4,22 @@ import '../api.dart';
 import '../router.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'edit_profile_screen.dart';
 import 'emergency_contacts_screen.dart';
 import 'support_screen.dart';
 
 /// حسابي (لكل الأدوار)
-class AccountScreen extends StatelessWidget {
+class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
+  @override
+  State<AccountScreen> createState() => _AccountScreenState();
+}
+
+class _AccountScreenState extends State<AccountScreen> {
+  Future<void> _open(Widget w) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => w));
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,12 +44,26 @@ class AccountScreen extends StatelessWidget {
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
             _info('الجنسية', u.nationality ?? '—'),
             _info('فصيلة الدم', u.bloodType ?? '—'),
-            _info('حالة صحية', u.hasCondition ? (u.conditionType ?? 'نعم') : 'لا'),
+            _info('حالة صحية', u.hasCondition ? (u.conditionText ?? u.conditionType ?? 'نعم') : 'لا'),
           ]),
         ),
       AppCard(
         padding: EdgeInsets.zero,
         child: Column(children: [
+          ListTile(
+            leading: const Icon(Icons.edit_outlined, color: AppTheme.primaryColor),
+            title: const Text('تعديل بياناتي'),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () => _open(const EditProfileScreen()),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.key_outlined, color: AppTheme.primaryColor),
+            title: const Text('تغيير كلمة المرور'),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () => _open(const ChangePasswordScreen()),
+          ),
+          const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.support_agent, color: AppTheme.primaryColor),
             title: const Text('الدعم والأسئلة الشائعة'),

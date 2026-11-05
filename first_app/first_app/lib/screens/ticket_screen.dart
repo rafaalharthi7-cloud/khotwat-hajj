@@ -45,7 +45,7 @@ class _TicketScreenState extends State<TicketScreen> {
 
   Future<void> _scan(Booking b) async {
     final pickup = b.status == 'pending_pickup';
-    final code = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => ScanScreen(title: pickup ? 'استلام العربة' : 'إرجاع العربة')));
+    final code = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => ScanScreen(title: pickup ? 'استلام العربة' : 'تسليم العربة')));
     if (code == null || !mounted) return;
     if (pickup) {
       final ok = await showDialog<bool>(
@@ -114,7 +114,7 @@ class _TicketScreenState extends State<TicketScreen> {
             if (!isRenter && b.renter != null) ...[
               InfoRow('الحاج', b.renter!.fullName),
               InfoRow('جوال الحاج', b.renter!.phone, onTap: () => callPhone(b.renter!.phone)),
-              if (b.renter!.hasCondition) InfoRow('حالة صحية', b.renter!.conditionType ?? 'نعم', valueColor: AppTheme.red),
+              if (b.renter!.hasCondition) InfoRow('حالة صحية', b.renter!.conditionText ?? b.renter!.conditionType ?? 'نعم', valueColor: AppTheme.red),
               if (b.renter!.bloodType != null) InfoRow('فصيلة الدم', b.renter!.bloodType!),
             ],
             InfoRow('وقت الحجز', fmtTime(b.createdAt)),
@@ -125,25 +125,49 @@ class _TicketScreenState extends State<TicketScreen> {
             ..._statusSection(b),
             if (b.isOpen) ...[
               const SizedBox(height: 12),
-              CustomButton(text: 'امسح QR المنطقة', icon: Icons.qr_code_scanner, loading: busy, onPressed: () => _scan(b)),
+              Row(children: [
+                Expanded(
+                  flex: 3,
+                  child: CustomButton(
+                    text: b.status == 'pending_pickup' ? 'استلام العربة' : 'تسليم العربة',
+                    icon: b.status == 'pending_pickup' ? Icons.qr_code_scanner : Icons.flag_outlined,
+                    loading: busy,
+                    onPressed: () => _scan(b),
+                  ),
+                ),
+                if (isRenter && b.status == 'pending_pickup') ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(foregroundColor: AppTheme.red, side: const BorderSide(color: AppTheme.red, width: 1.5), minimumSize: const Size.fromHeight(52)),
+                      icon: const Icon(Icons.close),
+                      label: const Text('إلغاء الحجز'),
+                      onPressed: busy
+                          ? null
+                          : () async {
+                              final ok = await showDialog<bool>(
+                                context: context,
+                                builder: (c) => AlertDialog(
+                                  title: const Text('متأكد تبي تلغي الحجز؟'),
+                                  content: const Text('العربة بترجع متاحة لغيرك.'),
+                                  actions: [
+                                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('لا')),
+                                    TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('نعم، إلغاء', style: TextStyle(color: AppTheme.red))),
+                                  ],
+                                ),
+                              );
+                              if (ok == true) _do(b, 'cancel');
+                            },
+                    ),
+                  ),
+                ],
+              ]),
+              const SizedBox(height: 6),
+              Text(b.status == 'pending_pickup' ? 'بعد ما تاخذ العربة: امسح QR نقطة الاستلام.' : 'لما توصل لأي نقطة تسليم: امسح QR النقطة وحدد حالة العربة.',
+                  textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
             ],
             if (isRenter) ..._driverSection(b),
-            if (isRenter && b.status == 'pending_pickup')
-              TextButton(
-                onPressed: busy
-                    ? null
-                    : () async {
-                        final ok = await showDialog<bool>(
-                          context: context,
-                          builder: (c) => AlertDialog(title: const Text('إلغاء الحجز؟'), actions: [
-                            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('لا')),
-                            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('نعم، إلغاء', style: TextStyle(color: AppTheme.red))),
-                          ]),
-                        );
-                        if (ok == true) _do(b, 'cancel');
-                      },
-                child: const Text('إلغاء الحجز', style: TextStyle(color: AppTheme.red)),
-              ),
             if (isRenter && b.status == 'completed' && !rated) _rateBox(b),
           ]),
         ),

@@ -68,7 +68,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               Row(children: [
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => _open(const LoginScreen(portal: 'users')),
+                    onPressed: () => _open(const LoginScreen(type: 'pilgrim')),
                     icon: const Icon(Icons.accessible),
                     label: const Text('ابدأ الحجز'),
                     style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppTheme.primaryDark),
@@ -120,7 +120,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   const SizedBox(height: 4),
                   const Text('سجّل كمتطوع دفّاع، وبعد اعتماد الإدارة تستقبل طلبات المساعدة في منطقتك.', style: TextStyle(color: AppTheme.muted)),
                   const SizedBox(height: 12),
-                  OutlinedButton(onPressed: () => _open(const SignupScreen(asDriver: true)), child: const Text('انضم كمتطوع')),
+                  OutlinedButton(onPressed: () => _open(const SignupScreen(type: 'driver')), child: const Text('انضم كمتطوع')),
                 ]),
               ),
               ListTile(
@@ -135,7 +135,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 leading: const Icon(Icons.badge_outlined, color: AppTheme.primaryColor),
                 title: const Text('مركز العمليات (فريق خطوة حاج)'),
                 trailing: const Icon(Icons.chevron_left),
-                onTap: () => _open(const LoginScreen(portal: 'staff')),
+                onTap: () => _open(const LoginScreen(type: 'staff')),
               ),
             ]),
           ),

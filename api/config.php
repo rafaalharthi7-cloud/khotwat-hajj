@@ -46,7 +46,8 @@ function api_bearer() {
 // يرجّع المستخدم أو يوقف الطلب بـ 401/403
 function api_auth(...$roles) {
     $u = api_user_from_token(api_bearer());
-    if (!$u || ($u['role'] === 'driver' && $u['driver_account_status'] !== 'approved')) api_out(false, 'انتهت الجلسة، سجّل دخولك من جديد.', [], 401);
+    if (!$u || ($u['role'] === 'driver' && $u['driver_account_status'] !== 'approved')
+        || (is_staff_role($u['role']) && ($u['staff_status'] ?? 'approved') !== 'approved')) api_out(false, 'انتهت الجلسة، سجّل دخولك من جديد.', [], 401);
     if ($roles && !in_array($u['role'], $roles, true)) api_out(false, 'هذي الخدمة غير متاحة لنوع حسابك.', [], 403);
     return $u;
 }
