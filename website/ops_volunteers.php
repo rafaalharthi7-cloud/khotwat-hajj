@@ -1,7 +1,7 @@
 <?php
-require_once 'config/db.php';
+require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
-$me = require_role('admin');
+$me = require_staff('volunteers');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();

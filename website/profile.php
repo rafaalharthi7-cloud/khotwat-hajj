@@ -1,5 +1,5 @@
 <?php
-require_once 'config/db.php';
+require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
 $me = require_role('pilgrim');
 $open = open_booking_for_renter($me['user_id']);
@@ -23,6 +23,10 @@ require_once 'includes/header.php';
             <small><?php echo e(translate_status($open['status'])); ?> · اضغط لعرض التذكرة</small></span>
             <i class="fa-solid fa-chevron-left"></i>
         </a>
+        <div class="action-row<?php echo $open['status'] === 'pending_pickup' ? ' two' : ''; ?>" style="margin:-6px 0 16px">
+            <a class="btn btn-primary" href="ticket.php?id=<?php echo (int)$open['booking_id']; ?>#scan"><i class="fa-solid fa-qrcode"></i> <?php echo $open['status'] === 'pending_pickup' ? 'استلام العربة' : 'تسليم العربة'; ?></a>
+            <?php if ($open['status'] === 'pending_pickup'): ?><a class="btn btn-outline text-red" href="ticket.php?id=<?php echo (int)$open['booking_id']; ?>#cancel"><i class="fa-solid fa-xmark"></i> إلغاء الحجز</a><?php endif; ?>
+        </div>
     <?php else: ?>
         <a href="carts.php" class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-wheelchair"></i> احجز عربة</a>
     <?php endif; ?>
@@ -43,7 +47,7 @@ require_once 'includes/header.php';
     <div class="form-card info-grid">
         <div><span>الجنسية</span><strong><?php echo e($me['nationality'] ?: '—'); ?></strong></div>
         <div><span>فصيلة الدم</span><strong><?php echo e($me['blood_type'] ?: '—'); ?></strong></div>
-        <div><span>حالة صحية</span><strong><?php echo $me['has_condition'] ? e($me['condition_type'] ?: 'نعم') : 'لا'; ?></strong></div>
+        <div><span>حالة صحية</span><strong><?php echo $me['has_condition'] ? e(condition_text($me) ?: 'نعم') : 'لا'; ?></strong></div>
     </div>
 </div>
 <?php require_once 'includes/footer.php'; ?>

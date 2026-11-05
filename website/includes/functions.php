@@ -4,7 +4,8 @@
 // منطق النظام نفسه في core.php (مشترك مع التطبيق)
 // ===========================================
 if (session_status() === PHP_SESSION_NONE) {
-    session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => $https]);
     session_start();
 }
 require_once __DIR__ . '/core.php';
@@ -67,6 +68,7 @@ function current_user() {
     if (!empty($_SESSION['user_id'])) {
         $u = load_user($_SESSION['user_id']);
         if ($u && $u['role'] === 'driver' && $u['driver_account_status'] !== 'approved') $u = null; // متطوع موقوف
+        if ($u && is_staff_role($u['role']) && ($u['staff_status'] ?? 'approved') !== 'approved') $u = null; // موظف غير معتمد
         if (!$u) { unset($_SESSION['user_id'], $_SESSION['role'], $_SESSION['username']); }
         else $_SESSION['role'] = $u['role'];
     }
@@ -76,17 +78,23 @@ function current_role() { $u = current_user(); return $u ? $u['role'] : null; }
 function is_admin() { return current_role() === 'admin'; }
 function is_staff() { return is_staff_role(current_role()); }
 function home_for_role($role) {
-    return ['pilgrim' => 'profile.php', 'driver' => 'driver_requests.php', 'admin' => 'ops.php', 'supervisor' => 'ops.php'][$role] ?? 'index.php';
+    return ['pilgrim' => 'profile.php', 'driver' => 'driver_requests.php', 'admin' => 'ops.php', 'supervisor' => 'ops.php', 'support' => 'ops.php'][$role] ?? 'index.php';
 }
 // يمنع دخول الصفحة لغير الأدوار المسموحة
 function require_role(...$roles) {
     $u = current_user();
     if (!$u) {
-        $portal = array_intersect($roles, ['admin', 'supervisor']) && !in_array('pilgrim', $roles, true) ? 'staff' : 'users';
+        $type = array_intersect($roles, STAFF_ROLES) && !in_array('pilgrim', $roles, true) ? 'staff' : (in_array('pilgrim', $roles, true) ? 'pilgrim' : 'driver');
         $_SESSION['after_login'] = $_SERVER['REQUEST_URI'] ?? '';
-        header('Location: login.php?portal=' . $portal); exit;
+        header('Location: login.php?type=' . $type); exit;
     }
     if (!in_array($u['role'], $roles, true)) { header('Location: ' . home_for_role($u['role'])); exit; }
+    return $u;
+}
+// صفحات فريق العمل: كل صفحة لها صلاحية (staff_can في core.php)
+function require_staff($perm) {
+    $u = require_role(...STAFF_ROLES);
+    if (!staff_can($u['role'], $perm)) { flash('هذي الصفحة مو ضمن صلاحيات حسابك.', 'error'); redirect('ops.php'); }
     return $u;
 }
 function flash($msg = null, $type = 'success') {
@@ -176,3 +184,21 @@ function site_base_url() {
 }
 function zone_qr_url($code) { return site_base_url() . '/scan.php?code=' . urlencode($code); }
 
+
+// حقول الحالة الصحية (التسجيل وتعديل الحساب): لو اختار «أخرى» لازم يشرحها
+function condition_fields(array $v) {
+    $has = !empty($v['has_condition']) && $v['has_condition'] !== '0';
+    $o = '<div class="form-group"><label>هل عندك حالة صحية نحتاج نعرفها؟</label><div class="radio-row">'
+       . '<label><input type="radio" name="has_condition" value="0" ' . ($has ? '' : 'checked') . ' onchange="khCond(false)"> لا</label>'
+       . '<label><input type="radio" name="has_condition" value="1" ' . ($has ? 'checked' : '') . ' onchange="khCond(true)"> نعم</label></div>'
+       . '<small class="muted">تظهر للمتطوع اللي يساعدك ولفريق العمليات فقط، عشان يخدمونك صح.</small></div>'
+       . '<div id="condBox" ' . ($has ? '' : 'hidden') . '><div class="grid-2"><div class="form-group"><label>نوع الحالة</label><select name="condition_type" id="condType" class="form-control" onchange="khCondType()"><option value="">اختر</option>';
+    foreach (condition_types() as $c) $o .= '<option ' . (($v['condition_type'] ?? '') === $c ? 'selected' : '') . '>' . e($c) . '</option>';
+    $o .= '</select></div><div class="form-group"><label>فصيلة الدم</label><select name="blood_type" class="form-control"><option value="">غير معروفة</option>';
+    foreach (blood_types() as $b) $o .= '<option ' . (($v['blood_type'] ?? '') === $b ? 'selected' : '') . '>' . e($b) . '</option>';
+    $o .= '</select></div></div><div class="form-group"><label id="condNoteLabel">شرح الحالة (اختياري)</label>'
+       . '<textarea name="condition_note" id="condNote" class="form-control" rows="2" maxlength="255" placeholder="مثال: أحتاج أستريح كل ربع ساعة، أو عندي حساسية من…">' . e($v['condition_note'] ?? '') . '</textarea></div></div>'
+       . '<script>function khCond(on){document.getElementById("condBox").hidden=!on;}function khCondType(){var o=document.getElementById("condType").value==="أخرى";'
+       . 'document.getElementById("condNoteLabel").textContent=o?"اشرح الحالة الصحية *":"شرح الحالة (اختياري)";document.getElementById("condNote").required=o;}khCondType();</script>';
+    return $o;
+}

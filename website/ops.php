@@ -1,7 +1,8 @@
 <?php
-require_once 'config/db.php';
+require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
-$me = require_role('admin', 'supervisor');
+$me = require_staff('dashboard');
+$canResolve = staff_can($me['role'], 'resolve'); $canMaint = staff_can($me['role'], 'maintenance');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -26,7 +27,7 @@ function contact_block(array $b) {
         . '<div><span>الجوال</span><strong dir="ltr"><a href="tel:' . e($tel) . '">' . e($r['phone']) . '</a></strong></div>'
         . '<div><span>البريد</span><strong><a href="mailto:' . e($r['email']) . '">' . e($r['email']) . '</a></strong></div>'
         . '<div><span>الجنسية</span><strong>' . e($r['nationality'] ?: '—') . '</strong></div>'
-        . ($r['has_condition'] ? '<div><span>حالة صحية</span><strong class="text-red">' . e($r['condition_type'] ?: 'نعم') . '</strong></div>' : '')
+        . ($r['has_condition'] ? '<div><span>حالة صحية</span><strong class="text-red">' . e($r['condition_text'] ?: 'نعم') . '</strong></div>' : '')
         . ($b['driver'] ? '<div><span>المتطوع</span><strong>' . e($b['driver']['full_name']) . ' <small dir="ltr">' . e($b['driver']['phone']) . '</small></strong></div>' : '')
         . '</div>';
 }
@@ -42,7 +43,9 @@ function contact_block(array $b) {
     <div class="kpi warn"><span>صيانة</span><strong><?php echo $d['carts']['maintenance']; ?></strong></div>
     <div class="kpi danger"><span>لم تُسلَّم</span><strong><?php echo count($d['overdue']); ?></strong></div>
     <div class="kpi"><span>متطوعين متاحين</span><strong><?php echo $d['online_drivers']; ?></strong></div>
-    <?php if ($me['role'] === 'admin'): ?><a class="kpi link" href="ops_volunteers.php"><span>طلبات تطوع</span><strong><?php echo $d['pending_volunteers']; ?></strong></a><?php endif; ?>
+    <?php if (staff_can($me['role'], 'volunteers')): ?><a class="kpi link" href="ops_volunteers.php"><span>طلبات تطوع</span><strong><?php echo $d['pending_volunteers']; ?></strong></a><?php endif; ?>
+    <?php if (staff_can($me['role'], 'staff') && $d['pending_staff']): ?><a class="kpi link warn" href="ops_staff.php"><span>طلبات انضمام للفريق</span><strong><?php echo $d['pending_staff']; ?></strong></a><?php endif; ?>
+    <?php if (staff_can($me['role'], 'support')): ?><a class="kpi link" href="ops_support.php"><span>رسائل دعم جديدة</span><strong><?php echo $d['new_support']; ?></strong></a><?php endif; ?>
 </div>
 
 <section class="ops-section">
@@ -56,11 +59,11 @@ function contact_block(array $b) {
             </div>
             <div class="muted small-text">آخر من استلم العربة — وقت الاستلام: <?php echo fmt_time($b['picked_up_at']); ?> · كان المفروض ترجع: <?php echo fmt_time($b['due_at']); ?></div>
             <?php echo contact_block($b); ?>
-            <details class="resolve">
+            <?php if ($canResolve): ?><details class="resolve">
                 <summary>تم العثور على العربة / إغلاق الحالة</summary>
                 <form method="POST" class="resolve-form">
                     <?php echo csrf_field(); ?><input type="hidden" name="booking_id" value="<?php echo $b['booking_id']; ?>">
-                    <?php if ($me['role'] === 'admin'): ?>
+                    <?php if (!($me['role'] === 'supervisor' && $me['staff_zone_id'])): ?>
                     <select name="zone_id" class="form-control"><?php foreach ($zones as $z): ?><option value="<?php echo (int)$z['zone_id']; ?>" <?php echo (int)$z['zone_id'] === (int)$b['zone_id'] ? 'selected' : ''; ?>>رجعت إلى: <?php echo e($z['zone_name']); ?></option><?php endforeach; ?></select>
                     <?php endif; ?>
                     <select name="condition" class="form-control"><option value="good">العربة سليمة</option><option value="damaged">فيها عطل → صيانة</option></select>
@@ -70,7 +73,7 @@ function contact_block(array $b) {
                         <button name="action" value="lost" class="btn btn-outline text-red" onclick="return confirm('تسجيل العربة كمفقودة؟');">مفقودة</button>
                     </div>
                 </form>
-            </details>
+            </details><?php else: ?><p class="muted small-text"><i class="fa-solid fa-phone"></i> تواصلي مع الحاج بالرقم أو البريد فوق. إغلاق الحالة يكون من مشرف العربات أو المدير.</p><?php endif; ?>
         </div>
     <?php endforeach; ?>
 </section>
@@ -104,17 +107,17 @@ function contact_block(array $b) {
 
 <section class="ops-section">
     <h2 class="section-title small"><i class="fa-solid fa-screwdriver-wrench"></i> الصيانة (<?php echo count($d['maintenance']); ?>)</h2>
-    <form method="POST" class="form-card inline-form">
+    <?php if ($canMaint): ?><form method="POST" class="form-card inline-form">
         <?php echo csrf_field(); ?><input type="hidden" name="action" value="maint_on">
         <input name="cart_id" type="number" min="1" class="form-control" placeholder="رقم العربة" required>
         <input name="note" class="form-control" placeholder="سبب الصيانة" maxlength="255" required>
         <button class="btn btn-outline">تحويل للصيانة</button>
-    </form>
+    </form><?php endif; ?>
     <?php foreach ($d['maintenance'] as $c): ?>
         <div class="list-item">
             <span class="li-icon type-maintenance"><i class="fa-solid fa-wrench"></i></span>
             <span class="li-main"><strong>العربة #<?php echo (int)$c['cart_id']; ?> — <?php echo e($c['zone_name'] ?: 'بدون منطقة'); ?></strong><small><?php echo e($c['maintenance_note']); ?> · منذ <?php echo fmt_time($c['maintenance_since']); ?></small></span>
-            <form method="POST"><?php echo csrf_field(); ?><input type="hidden" name="action" value="maint_off"><input type="hidden" name="cart_id" value="<?php echo (int)$c['cart_id']; ?>"><button class="btn btn-primary btn-sm">رجعت للخدمة</button></form>
+            <?php if ($canMaint): ?><form method="POST"><?php echo csrf_field(); ?><input type="hidden" name="action" value="maint_off"><input type="hidden" name="cart_id" value="<?php echo (int)$c['cart_id']; ?>"><button class="btn btn-primary btn-sm">رجعت للخدمة</button></form><?php endif; ?>
         </div>
     <?php endforeach; ?>
 </section>

@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS `USER` (
     gender         VARCHAR(10)  NULL,
     has_condition  TINYINT(1)   NOT NULL DEFAULT 0,
     condition_type VARCHAR(100) NULL,
+    condition_note VARCHAR(255) NULL,                               -- شرح الحالة (خصوصًا «أخرى»)
     blood_type     VARCHAR(5)   NULL,
     photo_url      VARCHAR(255) NULL,
     created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -66,10 +67,11 @@ CREATE TABLE IF NOT EXISTS `DRIVER` (
     CONSTRAINT fk_driver_zone FOREIGN KEY (current_zone_id) REFERENCES `ZONE`(zone_id) ON DELETE SET NULL
 ) CHARACTER SET utf8mb4;
 
--- فريق خطوة حاج: الأدمن (كل النظام) ومشرف المنطقة (منطقته فقط). الدور محفوظ في الحساب.
+-- فريق خطوة حاج: مدير النظام، مشرف العربات (منطقة أو كل المناطق)، موظف الدعم. الدور محفوظ في الحساب.
 CREATE TABLE IF NOT EXISTS `STAFF` (
     staff_id   INT PRIMARY KEY,
-    staff_role VARCHAR(12) NOT NULL DEFAULT 'supervisor',          -- admin | supervisor
+    staff_role VARCHAR(12) NOT NULL DEFAULT 'supervisor',          -- admin | supervisor | support
+    status     VARCHAR(12) NOT NULL DEFAULT 'approved',            -- pending | approved | rejected
     zone_id    INT NULL,
     job_title  VARCHAR(100) NULL,
     created_by INT NULL,
@@ -196,8 +198,18 @@ CREATE TABLE IF NOT EXISTS `SUPPORT_MESSAGE` (
     email      VARCHAR(150) NULL,
     subject    VARCHAR(150) NULL,
     message    TEXT NOT NULL,
-    status     VARCHAR(12) NOT NULL DEFAULT 'new',
+    status     VARCHAR(12) NOT NULL DEFAULT 'new',                -- new | answered | closed
+    reply      TEXT NULL,
+    replied_by INT NULL,
+    replied_at DATETIME NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) CHARACTER SET utf8mb4;
+
+-- حماية تسجيل الدخول من التخمين
+CREATE TABLE IF NOT EXISTS `LOGIN_ATTEMPT` (
+    k        CHAR(40) PRIMARY KEY,
+    attempts INT NOT NULL DEFAULT 0,
+    last_at  DATETIME NOT NULL
 ) CHARACTER SET utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `PASSWORD_RESETS` (

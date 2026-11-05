@@ -1,39 +1,71 @@
 <?php
-require_once 'config/db.php';
+require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
 $zones = array_map('zone_public', zone_overview());
+$haram = array_values(array_filter($zones, function ($z) { return $z['zone_type'] !== 'mashair'; }));
+$mashair = array_values(array_filter($zones, function ($z) { return $z['zone_type'] === 'mashair'; }));
 $page_title = 'الخريطة';
 require_once 'includes/header.php';
 ?>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<h2 class="section-title"><i class="fa-solid fa-map-location-dot"></i> مواقع العربات في الحرم</h2>
-<div class="map-legend"><span><i class="dot ok"></i> متاحة للحجز</span><span><i class="dot off"></i> غير متاحة</span></div>
+<h2 class="section-title"><i class="fa-solid fa-map-location-dot"></i> نقاط استلام وتسليم العربات</h2>
+<div class="map-tabs">
+    <button type="button" class="on" data-group="haram"><i class="fa-solid fa-kaaba"></i> أبواب الحرم (<?php echo count($haram); ?>)</button>
+    <?php if ($mashair): ?><button type="button" data-group="mashair"><i class="fa-solid fa-mountain-sun"></i> المشاعر (<?php echo count($mashair); ?>)</button><?php endif; ?>
+    <button type="button" id="locBtn"><i class="fa-solid fa-location-crosshairs"></i> موقعي</button>
+</div>
+<div class="map-legend"><span><i class="dot ok"></i> فيها عربات متاحة</span><span><i class="dot off"></i> غير متاحة حاليًا</span></div>
 <div id="map" class="map-box"></div>
-<h3 class="section-title small"><i class="fa-solid fa-wheelchair"></i> نقاط استلام وإرجاع العربات</h3>
+
 <div class="point-list">
 <?php foreach ($zones as $z): ?>
-    <a class="point <?php echo $z['bookable'] ? '' : 'off'; ?>" href="<?php echo $z['bookable'] ? 'cart.php?zone=' . $z['zone_id'] : '#'; ?>">
-        <span class="pin"><i class="fa-solid fa-wheelchair"></i></span>
+    <div class="point <?php echo $z['bookable'] ? '' : 'off'; ?>" data-id="<?php echo $z['zone_id']; ?>" data-group="<?php echo $z['zone_type'] === 'mashair' ? 'mashair' : 'haram'; ?>">
+        <span class="pin"><?php echo $z['bookable'] ? $z['carts_available'] : '—'; ?></span>
         <span><strong><?php echo e($z['zone_name']); ?></strong>
             <small><?php echo $z['bookable'] ? $z['carts_available'] . ' عربة متاحة الآن' : e($z['block_reason']); ?></small></span>
-        <?php if ($z['bookable']): ?><span class="go">احجز <i class="fa-solid fa-chevron-left"></i></span><?php endif; ?>
-    </a>
+        <?php if ($z['lat'] !== null): ?><a class="go muted" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<?php echo $z['lat'] . ',' . $z['lng']; ?>"><i class="fa-solid fa-diamond-turn-right"></i> الطريق</a><?php endif; ?>
+        <?php if ($z['bookable']): ?><a class="go" href="cart.php?zone=<?php echo $z['zone_id']; ?>">احجز <i class="fa-solid fa-chevron-left"></i></a><?php endif; ?>
+    </div>
 <?php endforeach; ?>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
-var Z = <?php echo json_encode($zones, JSON_UNESCAPED_UNICODE); ?>;
-if (window.L) {
-    var map = L.map('map').setView([21.4225, 39.8262], 14);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '© OpenStreetMap © CARTO' }).addTo(map);
-    var pts = [];
+var Z = <?php echo json_encode($zones, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+if (!window.L) {
+    document.getElementById('map').innerHTML = '<p class="muted" style="padding:20px;text-align:center">ما قدرنا نحمّل الخريطة. القائمة تحت فيها كل النقاط.</p>';
+} else {
+    var map = L.map('map', { zoomControl: true });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+    var markers = {}, groups = { haram: [], mashair: [] };
     Z.forEach(function (z) {
         if (z.lat === null) return;
-        pts.push([z.lat, z.lng]);
-        L.circleMarker([z.lat, z.lng], { radius: 11, weight: 2, color: '#F3EDE3', fillOpacity: .95, fillColor: z.bookable ? '#3F4935' : '#B9AC9A' })
-            .addTo(map).bindPopup('<b>' + z.zone_name + '</b><br>' + (z.bookable ? z.carts_available + ' عربة متاحة<br><a href="cart.php?zone=' + z.zone_id + '">احجز من هنا</a>' : z.block_reason));
+        var g = z.zone_type === 'mashair' ? 'mashair' : 'haram';
+        groups[g].push([z.lat, z.lng]);
+        var icon = L.divIcon({ className: 'kh-pin ' + (z.bookable ? 'ok' : 'off'),
+            html: '<span><i style="transform:rotate(45deg);font-style:normal">' + (z.bookable ? z.carts_available : '–') + '</i></span><b>' + esc(z.zone_name) + '</b>', iconSize: null, iconAnchor: [18, 40] });
+        markers[z.zone_id] = L.marker([z.lat, z.lng], { icon: icon }).addTo(map).bindPopup(
+            '<b>' + esc(z.zone_name) + '</b><br>' + (z.bookable ? z.carts_available + ' عربة متاحة<br><a href="cart.php?zone=' + z.zone_id + '">احجز من هنا</a>' : esc(z.block_reason)) +
+            '<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + z.lat + ',' + z.lng + '">افتح الطريق في الخرائط</a>');
     });
-    if (pts.length) map.fitBounds(pts, { padding: [30, 30], maxZoom: 15 });
+    function show(g) {
+        document.querySelectorAll('.map-tabs [data-group]').forEach(function (b) { b.classList.toggle('on', b.dataset.group === g); });
+        document.querySelectorAll('.point').forEach(function (p) { p.hidden = p.dataset.group !== g; });
+        if (groups[g].length) map.fitBounds(groups[g], { padding: [50, 50], maxZoom: g === 'haram' ? 17 : 13 });
+    }
+    document.querySelectorAll('.map-tabs [data-group]').forEach(function (b) { b.onclick = function () { show(b.dataset.group); }; });
+    document.querySelectorAll('.point').forEach(function (p) {
+        p.addEventListener('click', function (ev) { if (ev.target.closest('a')) return; var m = markers[p.dataset.id]; if (m) { map.setView(m.getLatLng(), 18); m.openPopup(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+    });
+    document.getElementById('locBtn').onclick = function () {
+        if (!navigator.geolocation) return alert('المتصفح ما يدعم تحديد الموقع.');
+        navigator.geolocation.getCurrentPosition(function (pos) {
+            var me = [pos.coords.latitude, pos.coords.longitude];
+            L.circleMarker(me, { radius: 9, color: '#fff', weight: 3, fillColor: '#2F6FB5', fillOpacity: 1 }).addTo(map).bindPopup('موقعك').openPopup();
+            map.setView(me, 16);
+        }, function () { alert('ما قدرنا نحدد موقعك.'); });
+    };
+    show('haram');
 }
 </script>
 <?php require_once 'includes/footer.php'; ?>

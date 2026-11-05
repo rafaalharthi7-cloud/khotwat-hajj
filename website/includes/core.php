@@ -61,11 +61,12 @@ function translate_status($status) {
         'completed' => 'مكتمل', 'cancelled' => 'ملغي', 'expired' => 'انتهت مهلة الاستلام',
         'closed' => 'مغلقة', 'good' => 'جيدة', 'bad' => 'تحتاج فحص',
         'pending' => 'قيد المراجعة', 'approved' => 'معتمد', 'rejected' => 'مرفوض', 'suspended' => 'موقوف',
+        'new' => 'جديدة', 'answered' => 'تم الرد', 'closed' => 'مغلقة',
     ];
     return $map[$status] ?? $status;
 }
 function role_label($role) {
-    return ['pilgrim' => 'حاج', 'driver' => 'متطوع دفّاع', 'admin' => 'مدير النظام', 'supervisor' => 'مشرف منطقة'][$role] ?? $role;
+    return ['pilgrim' => 'حاج', 'driver' => 'متطوع دفّاع', 'admin' => 'مدير النظام', 'supervisor' => 'مشرف العربات', 'support' => 'موظف الدعم'][$role] ?? $role;
 }
 function driver_status_label($s) {
     return ['not_requested' => 'بدون دفّاع', 'searching' => 'جاري البحث عن متطوع',
@@ -105,10 +106,12 @@ function country_codes() {
 // =====================================================================
 // المستخدمين والأدوار
 // =====================================================================
-// الدور النهائي: pilgrim | driver | admin | supervisor
+// الأدوار: pilgrim (حاج) | driver (متطوع دفّاع) | admin (مدير النظام) | supervisor (مشرف العربات) | support (موظف الدعم)
+const STAFF_ROLES = ['admin', 'supervisor', 'support'];
+
 function load_user($user_id) {
     $u = row("SELECT u.*, d.status AS driver_account_status, d.is_online, d.current_zone_id, d.national_id, d.organization_name,
-                     s.staff_role, s.zone_id AS staff_zone_id, s.job_title, sz.zone_name AS staff_zone_name
+                     s.staff_role, s.status AS staff_status, s.zone_id AS staff_zone_id, s.job_title, sz.zone_name AS staff_zone_name
               FROM `USER` u
               LEFT JOIN DRIVER d ON d.driver_id = u.user_id
               LEFT JOIN STAFF s  ON s.staff_id = u.user_id
@@ -119,11 +122,34 @@ function load_user($user_id) {
     return $u;
 }
 function user_role(array $u) {
-    if (($u['user_type'] ?? '') === 'staff' && !empty($u['staff_role'])) return $u['staff_role'] === 'admin' ? 'admin' : 'supervisor';
+    if (($u['user_type'] ?? '') === 'staff') return in_array($u['staff_role'] ?? '', STAFF_ROLES, true) ? $u['staff_role'] : 'supervisor';
     if (($u['user_type'] ?? '') === 'driver') return 'driver';
     return 'pilgrim';
 }
-function is_staff_role($role) { return $role === 'admin' || $role === 'supervisor'; }
+function is_staff_role($role) { return in_array($role, STAFF_ROLES, true); }
+
+// صلاحيات فريق العمل (نفسها في الموقع والتطبيق)
+function staff_can($role, $perm) {
+    $map = [
+        'dashboard'   => ['admin', 'supervisor', 'support'],  // لوحة العمليات (القراءة)
+        'resolve'     => ['admin', 'supervisor'],             // إغلاق حالة «لم تُسلَّم»
+        'maintenance' => ['admin', 'supervisor'],             // تحويل عربة للصيانة
+        'fleet'       => ['admin', 'supervisor'],             // المناطق والعربات
+        'qr'          => ['admin', 'supervisor'],             // رموز QR
+        'support'     => ['admin', 'support'],                // رسائل الدعم واستعادة كلمات المرور
+        'volunteers'  => ['admin'],                           // اعتماد المتطوعين
+        'staff'       => ['admin'],                           // فريق العمل
+    ];
+    return in_array($role, $map[$perm] ?? [], true);
+}
+
+// نص الحالة الصحية كامل: «سكري — يحتاج...» أو شرح «أخرى»
+function condition_text(array $u, $prefix = '') {
+    $t = $u[$prefix . 'condition_type'] ?? null; $n = $u[$prefix . 'condition_note'] ?? null;
+    if (!($u[$prefix . 'has_condition'] ?? 0)) return null;
+    if ($t === 'أخرى' && $n) return $n;
+    return trim(($t ?: 'حالة صحية') . ($n ? ' — ' . $n : ''));
+}
 
 // بيانات المستخدم اللي تنرسل للتطبيق (بدون كلمة المرور)
 function user_public(array $u) {
@@ -133,21 +159,35 @@ function user_public(array $u) {
         'role' => $u['role'], 'role_label' => role_label($u['role']),
         'nationality' => $u['nationality'] ?? null, 'gender' => $u['gender'] ?? null,
         'has_condition' => (bool)($u['has_condition'] ?? 0), 'condition_type' => $u['condition_type'] ?? null,
+        'condition_note' => $u['condition_note'] ?? null, 'condition_text' => condition_text($u),
         'blood_type' => $u['blood_type'] ?? null, 'photo_url' => $u['photo_url'] ?? null,
         'driver_status' => $u['driver_account_status'] ?? null, 'is_online' => (bool)($u['is_online'] ?? 0),
+        'national_id' => $u['national_id'] ?? null, 'organization_name' => $u['organization_name'] ?? null,
         'current_zone_id' => isset($u['current_zone_id']) ? (int)$u['current_zone_id'] : null,
         'staff_zone_id' => isset($u['staff_zone_id']) ? (int)$u['staff_zone_id'] : null,
         'staff_zone_name' => $u['staff_zone_name'] ?? null, 'job_title' => $u['job_title'] ?? null,
+        'permissions' => is_staff_role($u['role']) ? array_values(array_filter(['dashboard', 'resolve', 'maintenance', 'fleet', 'qr', 'support', 'volunteers', 'staff'], function ($p) use ($u) { return staff_can($u['role'], $p); })) : [],
     ];
 }
 
+// حماية من تخمين كلمة المرور: 5 محاولات خاطئة → انتظار 15 دقيقة
+function login_throttle_key($email) { return sha1(mb_strtolower(trim((string)$email)) . '|' . ($_SERVER['REMOTE_ADDR'] ?? 'cli')); }
+function login_blocked($email) {
+    $r = row("SELECT attempts FROM LOGIN_ATTEMPT WHERE k = ? AND last_at > NOW() - INTERVAL 15 MINUTE", 's', [login_throttle_key($email)]);
+    return $r && (int)$r['attempts'] >= 5;
+}
+function login_failed($email) {
+    q("INSERT INTO LOGIN_ATTEMPT (k, attempts, last_at) VALUES (?, 1, NOW())
+       ON DUPLICATE KEY UPDATE attempts = IF(last_at > NOW() - INTERVAL 15 MINUTE, attempts + 1, 1), last_at = NOW()", 's', [login_throttle_key($email)]);
+}
+
 // تسجيل الدخول
-//   $portal = 'users' (الحجاج والمتطوعين) أو 'staff' (مركز العمليات)
+//   $portal = 'users' (الحجاج والمتطوعين) أو 'staff' (فريق العمل)
 //   $account_type = 'pilgrim' أو 'driver' (اختيار المستخدم في بوابة المستخدمين)
 function auth_login($email, $password, $portal, $account_type = null) {
-    global $conn;
     $email = trim(mb_strtolower((string)$email));
     if ($email === '' || (string)$password === '') return [false, 'اكتب البريد الإلكتروني وكلمة المرور.', null];
+    if (login_blocked($email)) return [false, 'محاولات دخول كثيرة. انتظر 15 دقيقة وحاول مرة ثانية.', null];
     $raw = row("SELECT user_id, password FROM `USER` WHERE LOWER(email) = ? LIMIT 1", 's', [$email]);
     $ok = false;
     if ($raw) {
@@ -159,29 +199,42 @@ function auth_login($email, $password, $portal, $account_type = null) {
             q("UPDATE `USER` SET password = ? WHERE user_id = ?", 'si', [password_hash($password, PASSWORD_DEFAULT), (int)$raw['user_id']]);
         }
     }
-    if (!$ok) return [false, 'البريد الإلكتروني أو كلمة المرور غير صحيحة.', null];
+    if (!$ok) { login_failed($email); return [false, 'البريد الإلكتروني أو كلمة المرور غير صحيحة.', null]; }
+    q("DELETE FROM LOGIN_ATTEMPT WHERE k = ?", 's', [login_throttle_key($email)]);
 
     $u = load_user($raw['user_id']);
     $role = $u['role'];
     if ($portal === 'staff') {
-        if (!is_staff_role($role)) return [false, 'هذي البوابة لفريق عمل خطوة حاج فقط. الحجاج والمتطوعين يدخلون من «مستخدمو خطوة حاج».', null];
+        if (!is_staff_role($role)) return [false, 'هذا الحساب مو من فريق العمل. اختر «حاج» أو «متطوع دفّاع».', null];
+        if (($u['staff_status'] ?? 'approved') === 'pending') return [false, 'طلب انضمامك لفريق العمل قيد المراجعة من مدير النظام.', null];
+        if (($u['staff_status'] ?? 'approved') === 'rejected') return [false, 'لم يتم اعتماد طلب الانضمام لفريق العمل.', null];
     } else {
-        if (is_staff_role($role)) return [false, 'حسابك من فريق خطوة حاج، ادخل من بوابة «مركز العمليات».', null];
-        if ($account_type === 'pilgrim' && $role === 'driver') return [false, 'هذا الحساب مسجّل كمتطوع دفّاع. اختر «متطوع» وادخل.', null];
+        if (is_staff_role($role)) return [false, 'هذا الحساب من فريق العمل. اختر «فريق خطوة حاج» وادخل.', null];
+        if ($account_type === 'pilgrim' && $role === 'driver') return [false, 'هذا الحساب مسجّل كمتطوع دفّاع. اختر «متطوع دفّاع» وادخل.', null];
         if ($account_type === 'driver' && $role !== 'driver') return [false, 'هذا الحساب مسجّل كحاج. اختر «حاج» وادخل.', null];
     }
     if ($role === 'driver') {
         $ds = $u['driver_account_status'] ?? 'pending';
-        if ($ds === 'pending')   return [false, 'طلب انضمامك كمتطوع قيد المراجعة من إدارة خطوة حاج. بتقدر تدخل أول ما يتم اعتماده.', null];
+        if ($ds === 'pending')   return [false, 'طلب التطوع قيد المراجعة من إدارة خطوة حاج. بتقدر تدخل أول ما يتم اعتماده.', null];
         if ($ds === 'rejected')  return [false, 'نعتذر، لم يتم اعتماد طلب التطوع. للاستفسار تواصل مع الدعم.', null];
         if ($ds === 'suspended') return [false, 'حساب التطوع موقوف حاليًا. تواصل مع الدعم.', null];
     }
     return [true, 'أهلًا ' . $u['full_name'], $u];
 }
 
-// تسجيل حساب جديد: $type = pilgrim | driver
+// التحقق من بيانات الحالة الصحية (التسجيل وتعديل الحساب)
+function parse_condition(array $d) {
+    $has = !empty($d['has_condition']) && $d['has_condition'] !== '0' && $d['has_condition'] !== 'false' ? 1 : 0;
+    $type = $has && in_array($d['condition_type'] ?? '', condition_types(), true) ? $d['condition_type'] : null;
+    $note = $has ? (mb_substr(trim(strip_tags((string)($d['condition_note'] ?? ''))), 0, 255) ?: null) : null;
+    if ($has && !$type) return [false, 'اختر نوع الحالة الصحية.'];
+    if ($type === 'أخرى' && !$note) return [false, 'اكتب شرح الحالة الصحية (اخترت «أخرى»).'];
+    return [true, [$has, $type, $note]];
+}
+
+// تسجيل حساب جديد: $type = pilgrim | driver | staff
 function register_user(array $d, $type) {
-    $type = $type === 'driver' ? 'driver' : 'pilgrim';
+    $type = in_array($type, ['pilgrim', 'driver', 'staff'], true) ? $type : 'pilgrim';
     $name  = mb_substr(trim(strip_tags($d['full_name'] ?? '')), 0, 100);
     $email = mb_strtolower(trim($d['email'] ?? ''));
     $pass  = (string)($d['password'] ?? '');
@@ -197,37 +250,98 @@ function register_user(array $d, $type) {
     $nat = in_array($d['nationality'] ?? '', nationality_list(), true) ? $d['nationality'] : null;
     $gender = in_array($d['gender'] ?? '', ['male', 'female'], true) ? $d['gender'] : null;
     $photo = $d['photo_url'] ?? null;
+    $hash = password_hash($pass, PASSWORD_DEFAULT);
 
     if ($type === 'pilgrim') {
-        $has = !empty($d['has_condition']) && $d['has_condition'] !== '0' && $d['has_condition'] !== 'false' ? 1 : 0;
-        $cond = $has && in_array($d['condition_type'] ?? '', condition_types(), true) ? $d['condition_type'] : null;
-        $blood = in_array($d['blood_type'] ?? '', blood_types(), true) ? $d['blood_type'] : null;
         if (!$nat) return [false, 'اختر الجنسية.', null];
-        $uid = in_tx(function () use ($name, $email, $pass, $phone, $cc, $nat, $gender, $has, $cond, $blood, $photo) {
-            q("INSERT INTO `USER` (full_name, email, password, phone, country_code, user_type, nationality, gender, has_condition, condition_type, blood_type, photo_url)
-               VALUES (?,?,?,?,?,'renter',?,?,?,?,?,?)", 'sssssssisss',
-               [$name, $email, password_hash($pass, PASSWORD_DEFAULT), $phone, $cc, $nat, $gender, $has, $cond, $blood, $photo]);
+        [$cok, $c] = parse_condition($d);
+        if (!$cok) return [false, $c, null];
+        [$has, $cond, $note] = $c;
+        $blood = in_array($d['blood_type'] ?? '', blood_types(), true) ? $d['blood_type'] : null;
+        $uid = in_tx(function () use ($name, $email, $hash, $phone, $cc, $nat, $gender, $has, $cond, $note, $blood, $photo) {
+            q("INSERT INTO `USER` (full_name, email, password, phone, country_code, user_type, nationality, gender, has_condition, condition_type, condition_note, blood_type, photo_url)
+               VALUES (?,?,?,?,?,'renter',?,?,?,?,?,?,?)", 'sssssssissss',
+               [$name, $email, $hash, $phone, $cc, $nat, $gender, $has, $cond, $note, $blood, $photo]);
             global $conn; return (int)$conn->insert_id;
         });
         return [true, 'تم إنشاء حسابك بنجاح.', load_user($uid)];
     }
 
+    if ($type === 'staff') {
+        $first = admin_count() === 0;                       // أول حساب في الفريق = مدير النظام مباشرة
+        $role = $first ? 'admin' : (in_array($d['staff_role'] ?? '', STAFF_ROLES, true) ? $d['staff_role'] : 'support');
+        $title = mb_substr(trim(strip_tags($d['job_title'] ?? '')), 0, 100) ?: role_label($role);
+        $uid = in_tx(function () use ($name, $email, $hash, $phone, $cc, $role, $title, $first) {
+            global $conn;
+            q("INSERT INTO `USER` (full_name, email, password, phone, country_code, user_type) VALUES (?,?,?,?,?,'staff')", 'sssss', [$name, $email, $hash, $phone, $cc]);
+            $uid = (int)$conn->insert_id;
+            q("INSERT INTO STAFF (staff_id, staff_role, status, job_title) VALUES (?,?,?,?)", 'isss', [$uid, $role, $first ? 'approved' : 'pending', $title]);
+            return $uid;
+        });
+        if ($first) return [true, 'تم إنشاء حساب مدير النظام.', load_user($uid)];
+        foreach (rows("SELECT staff_id FROM STAFF WHERE staff_role = 'admin' AND status = 'approved'") as $a) {
+            notify((int)$a['staff_id'], 'staff', 'طلب انضمام لفريق العمل', $name . ' طلب الانضمام كـ«' . role_label($role) . '».');
+        }
+        return [true, 'تم إرسال طلب الانضمام لفريق العمل. بتقدر تدخل بعد ما يعتمده مدير النظام.', null];
+    }
+
     $nid = preg_replace('/[^0-9]/', '', (string)($d['national_id'] ?? ''));
     $org = mb_substr(trim(strip_tags($d['organization_name'] ?? '')), 0, 150) ?: null;
     if (strlen($nid) !== 10) return [false, 'رقم الهوية / الإقامة لازم يكون 10 أرقام.', null];
-    $uid = in_tx(function () use ($name, $email, $pass, $phone, $cc, $nat, $gender, $photo, $nid, $org) {
+    if (row("SELECT 1 FROM DRIVER WHERE national_id = ?", 's', [$nid])) return [false, 'رقم الهوية مسجّل من قبل في طلب تطوع.', null];
+    $uid = in_tx(function () use ($name, $email, $hash, $phone, $cc, $nat, $gender, $photo, $nid, $org) {
         global $conn;
         q("INSERT INTO `USER` (full_name, email, password, phone, country_code, user_type, nationality, gender, photo_url)
-           VALUES (?,?,?,?,?,'driver',?,?,?)", 'ssssssss',
-           [$name, $email, password_hash($pass, PASSWORD_DEFAULT), $phone, $cc, $nat, $gender, $photo]);
+           VALUES (?,?,?,?,?,'driver',?,?,?)", 'ssssssss', [$name, $email, $hash, $phone, $cc, $nat, $gender, $photo]);
         $uid = (int)$conn->insert_id;
         q("INSERT INTO DRIVER (driver_id, national_id, organization_name, status) VALUES (?,?,?,'pending')", 'iss', [$uid, $nid, $org]);
         return $uid;
     });
-    foreach (rows("SELECT staff_id FROM STAFF WHERE staff_role = 'admin'") as $a) {
+    foreach (rows("SELECT staff_id FROM STAFF WHERE staff_role = 'admin' AND status = 'approved'") as $a) {
         notify((int)$a['staff_id'], 'volunteer', 'طلب تطوع جديد', $name . ' سجّل كمتطوع دفّاع وينتظر الاعتماد.');
     }
-    return [true, 'تم إرسال طلب التطوع. بتقدر تدخل بعد ما تعتمده إدارة خطوة حاج.', null];
+    return [true, 'تم إرسال طلب التطوع بنجاح. بتقدر تدخل بعد ما تعتمده إدارة خطوة حاج.', null];
+}
+
+// تعديل بيانات الحساب (كل الأدوار)
+function update_profile($user_id, array $d) {
+    $u = load_user($user_id);
+    if (!$u) return [false, 'الحساب غير موجود.', null];
+    $name  = mb_substr(trim(strip_tags($d['full_name'] ?? $u['full_name'])), 0, 100);
+    $phone = preg_replace('/[^0-9]/', '', (string)($d['phone'] ?? $u['phone']));
+    $cc    = array_key_exists($d['country_code'] ?? '', country_codes()) ? $d['country_code'] : ($u['country_code'] ?: '+966');
+    if (mb_strlen($name) < 3) return [false, 'اكتب الاسم الكامل.', null];
+    if (strlen($phone) < 7 || strlen($phone) > 15) return [false, 'رقم الجوال غير صحيح.', null];
+    $nat = array_key_exists('nationality', $d) ? (in_array($d['nationality'], nationality_list(), true) ? $d['nationality'] : null) : $u['nationality'];
+    $gender = array_key_exists('gender', $d) ? (in_array($d['gender'], ['male', 'female'], true) ? $d['gender'] : null) : $u['gender'];
+    $photo = !empty($d['photo_url']) ? $d['photo_url'] : $u['photo_url'];
+    if ($u['role'] === 'pilgrim') {
+        if (!$nat) return [false, 'اختر الجنسية.', null];
+        [$cok, $c] = parse_condition($d);
+        if (!$cok) return [false, $c, null];
+    }
+    q("UPDATE `USER` SET full_name=?, phone=?, country_code=?, nationality=?, gender=?, photo_url=? WHERE user_id=?", 'ssssssi',
+      [$name, $phone, $cc, $nat, $gender, $photo, (int)$user_id]);
+    if ($u['role'] === 'pilgrim') {
+        [$has, $cond, $note] = $c;
+        $blood = in_array($d['blood_type'] ?? '', blood_types(), true) ? $d['blood_type'] : null;
+        q("UPDATE `USER` SET has_condition=?, condition_type=?, condition_note=?, blood_type=? WHERE user_id=?", 'isssi', [$has, $cond, $note, $blood, (int)$user_id]);
+    } elseif ($u['role'] === 'driver') {
+        $org = mb_substr(trim(strip_tags($d['organization_name'] ?? '')), 0, 150) ?: null;
+        q("UPDATE DRIVER SET organization_name=? WHERE driver_id=?", 'si', [$org, (int)$user_id]);
+    } elseif (is_staff_role($u['role'])) {
+        $title = mb_substr(trim(strip_tags($d['job_title'] ?? '')), 0, 100) ?: $u['job_title'];
+        q("UPDATE STAFF SET job_title=? WHERE staff_id=?", 'si', [$title, (int)$user_id]);
+    }
+    return [true, 'تم حفظ التعديلات.', load_user($user_id)];
+}
+function change_password($user_id, $current, $new) {
+    $r = row("SELECT password FROM `USER` WHERE user_id = ?", 'i', [(int)$user_id]);
+    if (!$r || !password_verify((string)$current, $r['password'])) return [false, 'كلمة المرور الحالية غير صحيحة.', null];
+    if (strlen((string)$new) < 8) return [false, 'كلمة المرور الجديدة 8 أحرف على الأقل.', null];
+    q("UPDATE `USER` SET password=? WHERE user_id=?", 'si', [password_hash($new, PASSWORD_DEFAULT), (int)$user_id]);
+    q("DELETE FROM API_TOKEN WHERE user_id = ?", 'i', [(int)$user_id]); // تسجيل خروج من التطبيق في كل الأجهزة
+    return [true, 'تم تغيير كلمة المرور.', null];
 }
 
 // =====================================================================
@@ -239,7 +353,7 @@ function notify($user_id, $type, $title, $body = null, $booking_id = null) {
 }
 // كل مدراء النظام + مشرف المنطقة المعنية
 function notify_staff($zone_id, $type, $title, $body = null, $booking_id = null) {
-    foreach (rows("SELECT staff_id FROM STAFF WHERE staff_role = 'admin' OR (staff_role = 'supervisor' AND zone_id = ?)", 'i', [(int)$zone_id]) as $s) {
+    foreach (rows("SELECT staff_id FROM STAFF WHERE status = 'approved' AND (staff_role = 'admin' OR (staff_role = 'supervisor' AND (zone_id IS NULL OR zone_id = ?)))", 'i', [(int)$zone_id]) as $s) {
         notify((int)$s['staff_id'], $type, $title, $body, $booking_id);
     }
 }
@@ -395,7 +509,7 @@ function booking_detail($booking_id) {
                      TIMESTAMPDIFF(SECOND, NOW(), b.due_at)          AS due_seconds_left,
                      TIMESTAMPDIFF(MINUTE, b.due_at, NOW())          AS overdue_minutes,
                      r.full_name AS renter_name, r.email AS renter_email, r.phone AS renter_phone, r.country_code AS renter_cc,
-                     r.nationality AS renter_nationality, r.has_condition AS renter_has_condition, r.condition_type AS renter_condition,
+                     r.nationality AS renter_nationality, r.has_condition AS renter_has_condition, r.condition_type AS renter_condition, r.condition_note AS renter_condition_note,
                      r.blood_type AS renter_blood,
                      d.full_name AS driver_name, d.phone AS driver_phone, d.country_code AS driver_cc, d.photo_url AS driver_photo,
                      cr.zone_id AS return_zone_id, rz.zone_name AS return_zone_name, cr.cart_condition AS return_condition,
@@ -432,7 +546,9 @@ function booking_public(array $b, $with_contact = false) {
             'user_id' => (int)$b['renter_id'], 'full_name' => $b['renter_name'], 'email' => $b['renter_email'],
             'phone' => full_phone(['phone' => $b['renter_phone'], 'country_code' => $b['renter_cc']]),
             'nationality' => $b['renter_nationality'], 'has_condition' => (bool)$b['renter_has_condition'],
-            'condition_type' => $b['renter_condition'], 'blood_type' => $b['renter_blood'],
+            'condition_type' => $b['renter_condition'], 'condition_note' => $b['renter_condition_note'] ?? null,
+            'condition_text' => condition_text(['has_condition' => $b['renter_has_condition'], 'condition_type' => $b['renter_condition'], 'condition_note' => $b['renter_condition_note'] ?? null]),
+            'blood_type' => $b['renter_blood'],
         ];
     }
     return $out;
@@ -625,13 +741,13 @@ function driver_dashboard($driver_id) {
     run_housekeeping();
     $offers = rows("SELECT r.request_id, r.booking_id, r.offered_at,
                            GREATEST(0, " . (DRIVER_OFFER_MIN * 60) . " - TIMESTAMPDIFF(SECOND, r.offered_at, NOW())) AS seconds_left,
-                           z.zone_name, u.full_name AS renter_name, u.has_condition, u.condition_type, b.status AS booking_status
+                           z.zone_name, u.full_name AS renter_name, u.has_condition, u.condition_type, u.condition_note, b.status AS booking_status
                     FROM DRIVER_REQUEST r JOIN BOOKING b ON b.booking_id = r.booking_id
                     JOIN `USER` u ON u.user_id = b.renter_id LEFT JOIN `ZONE` z ON z.zone_id = b.zone_id
                     WHERE r.driver_id = ? AND r.status = 'offered' ORDER BY r.request_id DESC", 'i', [(int)$driver_id]);
     foreach ($offers as &$o) {
         $o['request_id'] = (int)$o['request_id']; $o['booking_id'] = (int)$o['booking_id'];
-        $o['seconds_left'] = (int)$o['seconds_left']; $o['has_condition'] = (bool)$o['has_condition'];
+        $o['seconds_left'] = (int)$o['seconds_left']; $o['condition_text'] = condition_text($o); $o['has_condition'] = (bool)$o['has_condition'];
         // اسم أول فقط قبل القبول (خصوصية الحاج)
         $o['renter_name'] = explode(' ', trim($o['renter_name']))[0];
     }
@@ -721,11 +837,12 @@ function run_housekeeping() {
 // مركز العمليات (فريق خطوة حاج)
 // =====================================================================
 // المشرف يشوف منطقته فقط، والمدير يشوف الكل
+// مشرف العربات المربوط بمنطقة يشوف منطقته فقط، والباقي يشوفون الكل
 function staff_zone_filter(array $staff, $col = 'b.zone_id') {
-    return $staff['role'] === 'admin' ? ['1=1', '', []] : ["$col = ?", 'i', [(int)$staff['staff_zone_id']]];
+    return ($staff['role'] === 'supervisor' && $staff['staff_zone_id']) ? ["$col = ?", 'i', [(int)$staff['staff_zone_id']]] : ['1=1', '', []];
 }
 function staff_can_booking(array $staff, array $b) {
-    return $staff['role'] === 'admin' || (int)$b['zone_id'] === (int)$staff['staff_zone_id'];
+    return !($staff['role'] === 'supervisor' && $staff['staff_zone_id']) || (int)$b['zone_id'] === (int)$staff['staff_zone_id'];
 }
 function ops_dashboard(array $staff) {
     run_housekeeping();
@@ -744,7 +861,7 @@ function ops_dashboard(array $staff) {
     $maint = rows("SELECT c.cart_id, c.maintenance_note, c.maintenance_since, z.zone_name FROM CART c LEFT JOIN `ZONE` z ON z.zone_id = c.zone_id
                    WHERE c.status = 'maintenance' AND $cw ORDER BY c.maintenance_since", $ct, $cp);
     return [
-        'scope' => $staff['role'] === 'admin' ? 'كل المناطق' : ('منطقة ' . $staff['staff_zone_name']),
+        'scope' => ($staff['role'] === 'supervisor' && $staff['staff_zone_id']) ? ('منطقة ' . $staff['staff_zone_name']) : 'كل المناطق',
         'carts' => array_map('intval', $carts),
         'overdue' => $list('overdue', 'b.due_at'),
         'active' => $list('active', 'b.due_at'),
@@ -752,12 +869,16 @@ function ops_dashboard(array $staff) {
         'maintenance' => $maint,
         'online_drivers' => (int)scalar("SELECT COUNT(*) FROM DRIVER WHERE status='approved' AND is_online=1"),
         'pending_volunteers' => $staff['role'] === 'admin' ? (int)scalar("SELECT COUNT(*) FROM DRIVER WHERE status='pending'") : 0,
+        'pending_staff' => $staff['role'] === 'admin' ? (int)scalar("SELECT COUNT(*) FROM STAFF WHERE status='pending'") : 0,
+        'new_support' => staff_can($staff['role'], 'support') ? (int)scalar("SELECT COUNT(*) FROM SUPPORT_MESSAGE WHERE status='new'") : 0,
+        'role' => $staff['role'], 'permissions' => user_public($staff)['permissions'],
         'rules' => ['pickup_timeout_min' => PICKUP_TIMEOUT_MIN, 'return_due_hours' => RETURN_DUE_HOURS],
     ];
 }
 // الفريق يقفل حجز عربة متأخرة: recovered = تم استلامها | lost = مفقودة
 function staff_resolve_booking(array $staff, $booking_id, $action, $zone_id = 0, $condition = 'good', $note = null) {
     run_housekeeping();
+    if (!staff_can($staff['role'], 'resolve')) return [false, 'هذا الإجراء لمدير النظام ومشرف العربات.', null];
     $b = booking_detail($booking_id);
     if (!$b || !staff_can_booking($staff, $b)) return [false, 'الحجز غير موجود ضمن صلاحياتك.', null];
     if (!in_array($b['status'], ['active', 'overdue'], true)) return [false, 'الحجز مو مفتوح.', null];
@@ -769,14 +890,16 @@ function staff_resolve_booking(array $staff, $booking_id, $action, $zone_id = 0,
         return [true, 'تم تسجيل العربة #' . $b['cart_id'] . ' كمفقودة.', null];
     }
     $zid = (int)$zone_id ?: (int)($staff['staff_zone_id'] ?: $b['zone_id']);
-    if ($staff['role'] === 'supervisor') $zid = (int)$staff['staff_zone_id'];
+    if ($staff['role'] === 'supervisor' && $staff['staff_zone_id']) $zid = (int)$staff['staff_zone_id'];
     $z = row("SELECT * FROM `ZONE` WHERE zone_id = ?", 'i', [$zid]);
     if (!$z) return [false, 'اختر منطقة الإرجاع.', null];
     return finish_booking($b, $z, (int)$staff['user_id'], 'staff', $condition, $note);
 }
 function staff_cart_maintenance(array $staff, $cart_id, $on, $note = null) {
+    if (!staff_can($staff['role'], 'maintenance')) return [false, 'هذا الإجراء لمدير النظام ومشرف العربات.', null];
     $c = row("SELECT zone_id FROM CART WHERE cart_id = ?", 'i', [(int)$cart_id]);
-    if (!$c || ($staff['role'] !== 'admin' && (int)$c['zone_id'] !== (int)$staff['staff_zone_id'])) return [false, 'العربة ليست ضمن منطقتك.', null];
+    if (!$c) return [false, 'العربة غير موجودة.', null];
+    if ($staff['role'] === 'supervisor' && $staff['staff_zone_id'] && (int)$c['zone_id'] !== (int)$staff['staff_zone_id']) return [false, 'العربة ليست ضمن منطقتك.', null];
     $ok = set_cart_maintenance(null, (int)$cart_id, $on, $note);
     return [$ok, $ok ? ($on ? 'العربة الآن تحت الصيانة.' : 'رجعت العربة للخدمة.') : 'ما تغيّرت الحالة (العربة محجوزة أو الحالة نفسها).', null];
 }
@@ -802,36 +925,53 @@ function admin_set_volunteer_status(array $admin, $driver_id, $status) {
     return [true, $d['full_name'] . ': ' . translate_status($status), null];
 }
 function list_staff() {
-    return rows("SELECT u.user_id, u.full_name, u.email, u.phone, u.country_code, s.staff_role, s.job_title, s.zone_id, z.zone_name, s.created_at
+    return rows("SELECT u.user_id, u.full_name, u.email, u.phone, u.country_code, s.staff_role, s.status, s.job_title, s.zone_id, z.zone_name, s.created_at
                  FROM STAFF s JOIN `USER` u ON u.user_id = s.staff_id LEFT JOIN `ZONE` z ON z.zone_id = s.zone_id
-                 ORDER BY FIELD(s.staff_role,'admin','supervisor'), u.full_name");
+                 ORDER BY FIELD(s.status,'pending','approved','rejected'), FIELD(s.staff_role,'admin','supervisor','support'), u.full_name");
 }
-// إنشاء حساب موظف (المدير فقط). الدور والمنطقة محفوظين في الحساب، الموظف ما يختارهم وقت الدخول.
+// إنشاء حساب موظف من المدير (يكون معتمد مباشرة). الدور محفوظ في الحساب.
 function admin_create_staff(?array $admin, array $d) {
     if ($admin !== null && $admin['role'] !== 'admin') return [false, 'هذا الإجراء لمدير النظام فقط.', null];
-    $role = ($d['staff_role'] ?? '') === 'admin' ? 'admin' : 'supervisor';
+    $role = in_array($d['staff_role'] ?? '', STAFF_ROLES, true) ? $d['staff_role'] : 'support';
     $name = mb_substr(trim(strip_tags($d['full_name'] ?? '')), 0, 100);
     $email = mb_strtolower(trim($d['email'] ?? ''));
     $pass = (string)($d['password'] ?? '');
     $phone = preg_replace('/[^0-9]/', '', (string)($d['phone'] ?? ''));
-    $title = mb_substr(trim(strip_tags($d['job_title'] ?? '')), 0, 100) ?: null;
-    $zone = $role === 'supervisor' ? (int)($d['zone_id'] ?? 0) : null;
+    $title = mb_substr(trim(strip_tags($d['job_title'] ?? '')), 0, 100) ?: role_label($role);
+    $zone = $role === 'supervisor' ? ((int)($d['zone_id'] ?? 0) ?: null) : null;
     if (mb_strlen($name) < 3) return [false, 'اكتب اسم الموظف.', null];
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return [false, 'البريد الإلكتروني غير صحيح.', null];
     if (strlen($pass) < 8) return [false, 'كلمة المرور 8 أحرف على الأقل.', null];
-    if ($role === 'supervisor' && !row("SELECT 1 FROM `ZONE` WHERE zone_id = ?", 'i', [$zone])) return [false, 'اختر منطقة المشرف.', null];
+    if ($zone && !row("SELECT 1 FROM `ZONE` WHERE zone_id = ?", 'i', [$zone])) return [false, 'المنطقة غير موجودة.', null];
     if (row("SELECT 1 FROM `USER` WHERE LOWER(email) = ?", 's', [$email])) return [false, 'البريد مستخدم من قبل.', null];
     in_tx(function () use ($name, $email, $pass, $phone, $role, $zone, $title, $admin) {
         global $conn;
         q("INSERT INTO `USER` (full_name, email, password, phone, user_type) VALUES (?,?,?,?,'staff')", 'ssss',
           [$name, $email, password_hash($pass, PASSWORD_DEFAULT), $phone ?: null]);
         $uid = (int)$conn->insert_id;
-        q("INSERT INTO STAFF (staff_id, staff_role, zone_id, job_title, created_by) VALUES (?,?,?,?,?)", 'isisi',
+        q("INSERT INTO STAFF (staff_id, staff_role, status, zone_id, job_title, created_by) VALUES (?,?,'approved',?,?,?)", 'isisi',
           [$uid, $role, $zone, $title, $admin ? (int)$admin['user_id'] : null]);
     });
     return [true, 'تم إنشاء حساب ' . role_label($role) . ': ' . $name, null];
 }
-function admin_count() { return (int)scalar("SELECT COUNT(*) FROM STAFF WHERE staff_role = 'admin'"); }
+// المدير يعتمد/يرفض طلب انضمام، أو يغيّر دور موظف ومنطقته
+function admin_update_staff(array $admin, $staff_id, $status, $role, $zone_id = null) {
+    if ($admin['role'] !== 'admin') return [false, 'هذا الإجراء لمدير النظام فقط.', null];
+    $s = row("SELECT s.*, u.full_name FROM STAFF s JOIN `USER` u ON u.user_id = s.staff_id WHERE s.staff_id = ?", 'i', [(int)$staff_id]);
+    if (!$s) return [false, 'الموظف غير موجود.', null];
+    $status = in_array($status, ['approved', 'rejected'], true) ? $status : $s['status'];
+    $role = in_array($role, STAFF_ROLES, true) ? $role : $s['staff_role'];
+    if ((int)$staff_id === (int)$admin['user_id'] && ($role !== 'admin' || $status !== 'approved')) return [false, 'ما تقدر تغيّر صلاحيتك أنت.', null];
+    if ($s['staff_role'] === 'admin' && ($role !== 'admin' || $status !== 'approved') && admin_count() <= 1) return [false, 'لازم يبقى مدير نظام واحد على الأقل.', null];
+    $zone = $role === 'supervisor' ? ((int)$zone_id ?: null) : null;
+    q("UPDATE STAFF SET status=?, staff_role=?, zone_id=? WHERE staff_id=?", 'ssii', [$status, $role, $zone, (int)$staff_id]);
+    if ($status !== $s['status']) {
+        notify((int)$staff_id, 'staff', 'تحديث حساب فريق العمل', $status === 'approved' ? 'تم اعتماد حسابك كـ«' . role_label($role) . '». تقدر تدخل الحين.' : 'لم يتم اعتماد طلب الانضمام.');
+    }
+    q("DELETE FROM API_TOKEN WHERE user_id = ? AND ? <> 'approved'", 'is', [(int)$staff_id, $status]);
+    return [true, $s['full_name'] . ': ' . role_label($role) . ' — ' . translate_status($status), null];
+}
+function admin_count() { return (int)scalar("SELECT COUNT(*) FROM STAFF WHERE staff_role = 'admin' AND status = 'approved'"); }
 
 // =====================================================================
 // التقييم والدعم
@@ -867,7 +1007,49 @@ function send_support($user_id, $name, $email, $subject, $message) {
     if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) return [false, 'البريد الإلكتروني غير صحيح.', null];
     q("INSERT INTO SUPPORT_MESSAGE (user_id, name, email, subject, message) VALUES (?,?,?,?,?)", 'issss',
       [$user_id, $name, $email ?: null, $subject ?: null, $message]);
+    foreach (rows("SELECT staff_id FROM STAFF WHERE status='approved' AND staff_role IN ('admin','support')") as $st) {
+        notify((int)$st['staff_id'], 'support', 'رسالة دعم جديدة', ($subject ?: 'رسالة') . ' — ' . $name);
+    }
     return [true, 'وصلتنا رسالتك، بنتواصل معك قريبًا.', null];
+}
+// نسيت كلمة المرور: يوصل طلب لفريق الدعم، وهم يعيّنون كلمة مؤقتة ويتواصلون معك
+function request_password_reset($email) {
+    $email = mb_strtolower(trim((string)$email));
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return [false, 'البريد الإلكتروني غير صحيح.', null];
+    $u = row("SELECT user_id, full_name FROM `USER` WHERE LOWER(email) = ?", 's', [$email]);
+    // نفس الرد سواء الحساب موجود أو لا (عشان ما نكشف الحسابات)
+    if ($u && !row("SELECT 1 FROM SUPPORT_MESSAGE WHERE email = ? AND subject = 'استعادة كلمة المرور' AND status = 'new'", 's', [$email])) {
+        send_support((int)$u['user_id'], $u['full_name'], $email, 'استعادة كلمة المرور', 'طلب تعيين كلمة مرور جديدة للحساب.');
+    }
+    return [true, 'إذا البريد مسجّل عندنا، بيتواصل معك فريق الدعم بكلمة مرور مؤقتة.', null];
+}
+function list_support($status = null) {
+    return $status ? rows("SELECT m.*, u.full_name AS replier FROM SUPPORT_MESSAGE m LEFT JOIN `USER` u ON u.user_id = m.replied_by WHERE m.status = ? ORDER BY m.support_id DESC LIMIT 200", 's', [$status])
+                   : rows("SELECT m.*, u.full_name AS replier FROM SUPPORT_MESSAGE m LEFT JOIN `USER` u ON u.user_id = m.replied_by ORDER BY FIELD(m.status,'new','answered','closed'), m.support_id DESC LIMIT 200");
+}
+function support_reply(array $staff, $support_id, $reply, $close = false) {
+    if (!staff_can($staff['role'], 'support')) return [false, 'هذا القسم لموظف الدعم ومدير النظام.', null];
+    $m = row("SELECT * FROM SUPPORT_MESSAGE WHERE support_id = ?", 'i', [(int)$support_id]);
+    if (!$m) return [false, 'الرسالة غير موجودة.', null];
+    $reply = mb_substr(trim(strip_tags((string)$reply)), 0, 2000);
+    if ($reply === '' && !$close) return [false, 'اكتب الرد.', null];
+    q("UPDATE SUPPORT_MESSAGE SET reply = COALESCE(NULLIF(?, ''), reply), replied_by = ?, replied_at = NOW(), status = ? WHERE support_id = ?", 'sisi',
+      [$reply, (int)$staff['user_id'], $close ? 'closed' : 'answered', (int)$support_id]);
+    if ($m['user_id'] && $reply !== '') notify((int)$m['user_id'], 'support', 'رد فريق الدعم', mb_substr($reply, 0, 400));
+    return [true, $close ? 'تم إغلاق الرسالة.' : 'تم إرسال الرد.', null];
+}
+// كلمة مرور مؤقتة لحساب (موظف الدعم أو المدير) — تظهر للموظف عشان يرسلها لصاحب الحساب
+function support_reset_password(array $staff, $email) {
+    if (!staff_can($staff['role'], 'support')) return [false, 'هذا الإجراء لموظف الدعم ومدير النظام.', null];
+    $u = row("SELECT u.user_id, u.full_name, s.staff_role FROM `USER` u LEFT JOIN STAFF s ON s.staff_id = u.user_id WHERE LOWER(u.email) = ?", 's', [mb_strtolower(trim((string)$email))]);
+    if (!$u) return [false, 'ما فيه حساب بهذا البريد.', null];
+    if ($u['staff_role'] === 'admin' && $staff['role'] !== 'admin') return [false, 'كلمة مرور مدير النظام يغيّرها مدير فقط.', null];
+    $temp = 'Kh-' . substr(str_replace(['+', '/', '='], '', base64_encode(random_bytes(9))), 0, 8);
+    q("UPDATE `USER` SET password = ? WHERE user_id = ?", 'si', [password_hash($temp, PASSWORD_DEFAULT), (int)$u['user_id']]);
+    q("DELETE FROM API_TOKEN WHERE user_id = ?", 'i', [(int)$u['user_id']]);
+    q("UPDATE SUPPORT_MESSAGE SET status='closed', reply='تم تعيين كلمة مرور مؤقتة', replied_by=?, replied_at=NOW() WHERE LOWER(email)=? AND subject='استعادة كلمة المرور' AND status='new'", 'is', [(int)$staff['user_id'], mb_strtolower(trim((string)$email))]);
+    notify((int)$u['user_id'], 'support', 'تم تغيير كلمة المرور', 'فريق الدعم عيّن لك كلمة مرور مؤقتة. غيّرها من «حسابي» بعد الدخول.');
+    return [true, 'كلمة المرور المؤقتة لـ' . $u['full_name'] . ': ' . $temp . ' — أرسلها له وخلّه يغيّرها من «حسابي».', ['temp' => $temp]];
 }
 // الأسئلة الشائعة (نفسها في الموقع والتطبيق)
 function faq_list() {

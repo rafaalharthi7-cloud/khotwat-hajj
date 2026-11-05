@@ -5,7 +5,7 @@
 //   + مدير نظام + مشرف منطقة + حاج تجريبي. كلمة المرور لكل الحسابات: Khatwa@2026
 // آمن يتكرر (ما يكرر الحسابات). احذفه قبل الرفع على الاستضافة.
 // ===========================================================
-require_once 'config/db.php';
+require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
 
 $local = PHP_SAPI === 'cli' || in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);

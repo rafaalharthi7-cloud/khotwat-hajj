@@ -1,9 +1,9 @@
 <?php
 // رموز QR الثابتة للمناطق — تُطبع وتُعلّق في نقطة الاستلام والإرجاع
-require_once 'config/db.php';
+require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
-$me = require_role('admin', 'supervisor');
-$zones = $me['role'] === 'admin'
+$me = require_staff('qr');
+$zones = !($me['role'] === 'supervisor' && $me['staff_zone_id'])
     ? rows("SELECT zone_id, zone_name, qr_code, status FROM `ZONE` ORDER BY zone_name")
     : rows("SELECT zone_id, zone_name, qr_code, status FROM `ZONE` WHERE zone_id = ?", 'i', [(int)$me['staff_zone_id']]);
 $page_title = 'رموز QR للمناطق';

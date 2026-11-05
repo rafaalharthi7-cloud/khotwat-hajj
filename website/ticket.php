@@ -1,5 +1,5 @@
 <?php
-require_once 'config/db.php';
+require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
 $me = require_role('pilgrim', 'driver');
 
@@ -36,7 +36,7 @@ require_once 'includes/header.php';
             <?php if (!$is_renter): ?>
                 <div class="summary-row"><span>الحاج</span><strong><?php echo e($b['renter_name']); ?></strong></div>
                 <div class="summary-row"><span>جوال الحاج</span><strong dir="ltr"><a href="tel:<?php echo e(preg_replace('/\s/', '', full_phone(['phone' => $b['renter_phone'], 'country_code' => $b['renter_cc']]))); ?>"><?php echo e(full_phone(['phone' => $b['renter_phone'], 'country_code' => $b['renter_cc']])); ?></a></strong></div>
-                <?php if ($b['renter_has_condition']): ?><div class="summary-row"><span>حالة صحية</span><strong class="text-red"><?php echo e($b['renter_condition'] ?: 'نعم'); ?></strong></div><?php endif; ?>
+                <?php if ($b['renter_has_condition']): ?><div class="summary-row"><span>حالة صحية</span><strong class="text-red"><?php echo e(condition_text(['has_condition' => 1, 'condition_type' => $b['renter_condition'], 'condition_note' => $b['renter_condition_note']]) ?: 'نعم'); ?></strong></div><?php endif; ?>
             <?php endif; ?>
             <div class="summary-row"><span>وقت الحجز</span><strong><?php echo fmt_time($b['created_at']); ?></strong></div>
             <?php if ($b['picked_up_at']): ?><div class="summary-row"><span>وقت الاستلام</span><strong><?php echo fmt_time($b['picked_up_at']); ?></strong></div><?php endif; ?>
@@ -78,12 +78,21 @@ require_once 'includes/header.php';
             <?php echo show_alert('انتهت مهلة الاستلام (' . PICKUP_TIMEOUT_MIN . ' دقيقة) وانلغى الحجز، والعربة رجعت متاحة.', 'warning'); ?>
         <?php endif; ?>
 
-        <?php if (in_array($st, ['pending_pickup', 'active', 'overdue'], true)): ?>
-            <div class="scan-box">
-                <button type="button" class="btn btn-primary btn-block btn-lg" onclick="startScan()"><i class="fa-solid fa-camera"></i> امسح QR المنطقة</button>
+        <?php if (in_array($st, ['pending_pickup', 'active', 'overdue'], true)): $pick = $st === 'pending_pickup'; ?>
+            <div class="action-row">
+                <button type="button" class="btn btn-primary btn-lg" onclick="openScan()"><i class="fa-solid fa-<?php echo $pick ? 'hand-holding' : 'flag-checkered'; ?>"></i> <?php echo $pick ? 'استلام العربة' : 'تسليم العربة'; ?></button>
+                <?php if ($pick && $is_renter): ?>
+                    <form method="POST" onsubmit="return confirm('متأكد تبي تلغي الحجز؟ العربة بترجع متاحة لغيرك.');"><?php echo csrf_field(); ?><input type="hidden" name="action" value="cancel">
+                        <button class="btn btn-outline btn-lg text-red"><i class="fa-solid fa-xmark"></i> إلغاء الحجز</button></form>
+                <?php endif; ?>
+            </div>
+            <div class="scan-box" id="scanBox" hidden>
+                <h4><i class="fa-solid fa-qrcode"></i> <?php echo $pick ? 'امسح QR نقطة الاستلام (' . e($b['zone_name']) . ')' : 'امسح QR نقطة التسليم (أي منطقة)'; ?></h4>
+                <p class="muted small-text">QR معلّق في كل نقطة. افتحي الكاميرا ووجّهيها عليه، أو اكتبي الكود المطبوع تحته.</p>
+                <button type="button" class="btn btn-primary btn-block" onclick="startScan()"><i class="fa-solid fa-camera"></i> فتح الكاميرا</button>
                 <div id="reader" hidden></div>
                 <form method="GET" action="scan.php" class="manual-code">
-                    <input name="code" class="form-control" placeholder="أو اكتب كود المنطقة المطبوع تحت QR" required>
+                    <input name="code" class="form-control" placeholder="أو اكتب كود النقطة (يبدأ بـ KZ)" required>
                     <button class="btn btn-outline">متابعة</button>
                 </form>
             </div>
@@ -109,10 +118,6 @@ require_once 'includes/header.php';
             <?php endif; ?>
         </div>
 
-        <?php if ($st === 'pending_pickup'): ?>
-            <form method="POST" onsubmit="return confirm('إلغاء الحجز؟');"><?php echo csrf_field(); ?><input type="hidden" name="action" value="cancel">
-                <button class="btn btn-ghost btn-block text-red">إلغاء الحجز</button></form>
-        <?php endif; ?>
 
         <?php if ($st === 'completed' && !$rated): ?>
             <form method="POST" class="rate-box"><?php echo csrf_field(); ?><input type="hidden" name="action" value="rate">
@@ -133,6 +138,8 @@ require_once 'includes/header.php';
 
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
+if (location.hash === '#scan') setTimeout(function () { openScan(); }, 200);
+function openScan() { var b = document.getElementById('scanBox'); b.hidden = false; b.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 function startScan() {
     var el = document.getElementById('reader');
     el.hidden = false;

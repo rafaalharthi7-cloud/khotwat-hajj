@@ -4,7 +4,7 @@
 // المصدر الوحيد للجداول: database/schema.sql
 // الرقم SCHEMA_VERSION محفوظ في جدول APP_META، فالترقية تنفّذ مرة وحدة لكل قاعدة.
 // =====================================================================
-const SCHEMA_VERSION = '2026.11.2';
+const SCHEMA_VERSION = '2026.11.3';
 
 function ensure_schema($conn) {
     static $done = false;
@@ -67,7 +67,7 @@ function add_missing_columns($conn) {
     $need = [
         'USER' => ['phone' => "VARCHAR(20) NULL", 'country_code' => "VARCHAR(6) NULL DEFAULT '+966'",
                    'nationality' => "VARCHAR(60) NULL", 'gender' => "VARCHAR(10) NULL",
-                   'has_condition' => "TINYINT(1) NOT NULL DEFAULT 0", 'condition_type' => "VARCHAR(100) NULL",
+                   'has_condition' => "TINYINT(1) NOT NULL DEFAULT 0", 'condition_type' => "VARCHAR(100) NULL", 'condition_note' => "VARCHAR(255) NULL",
                    'blood_type' => "VARCHAR(5) NULL", 'photo_url' => "VARCHAR(255) NULL",
                    'created_at' => "TIMESTAMP DEFAULT CURRENT_TIMESTAMP"],
         'COLLECTIONPOINT' => ['lat' => "DOUBLE NULL", 'lng' => "DOUBLE NULL"],
@@ -76,6 +76,8 @@ function add_missing_columns($conn) {
         'DRIVER' => ['organization_name' => "VARCHAR(150) NULL", 'national_id' => "VARCHAR(20) NULL",
                      'status' => "VARCHAR(12) NOT NULL DEFAULT 'approved'", 'is_online' => "TINYINT(1) NOT NULL DEFAULT 0",
                      'current_zone_id' => "INT NULL", 'approved_by' => "INT NULL", 'approved_at' => "DATETIME NULL"],
+        'STAFF' => ['status' => "VARCHAR(12) NOT NULL DEFAULT 'approved'"],
+        'SUPPORT_MESSAGE' => ['reply' => "TEXT NULL", 'replied_by' => "INT NULL", 'replied_at' => "DATETIME NULL"],
         'CART' => ['zone_id' => "INT NULL", 'light_status' => "VARCHAR(10) NOT NULL DEFAULT 'green'", 'donated_by' => "INT NULL",
                    'maintenance_note' => "VARCHAR(255) NULL", 'maintenance_since' => "DATETIME NULL",
                    'created_at' => "TIMESTAMP DEFAULT CURRENT_TIMESTAMP"],

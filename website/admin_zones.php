@@ -6,9 +6,9 @@
 //   - نقل عربة لمنطقة (يرفض لو المنطقة وصلت للطاقة القصوى)
 //   - تحويل عربة للصيانة أو إرجاعها للخدمة
 // ===========================================================
-require_once 'config/db.php';
+require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
-$me = require_role('admin');
+$me = require_staff('fleet');
 
 $msg = ''; $msg_type = 'success';
 function num_or_null($v) { return ($v !== '' && is_numeric($v)) ? (float)$v : null; }

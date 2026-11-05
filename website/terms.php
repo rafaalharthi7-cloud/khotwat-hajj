@@ -1,5 +1,5 @@
 <?php
-require_once 'config/db.php';
+require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
 $page_title = 'الشروط والأحكام';
 require_once 'includes/header.php';

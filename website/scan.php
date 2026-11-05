@@ -4,7 +4,7 @@
 //   - لو الحجز بانتظار الاستلام → تأكيد الاستلام
 //   - لو العربة مستلمة (أو متأخرة) → إرجاع العربة + حالتها
 // =====================================================================
-require_once 'config/db.php';
+require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
 
 $code = trim($_GET['code'] ?? $_POST['code'] ?? '');

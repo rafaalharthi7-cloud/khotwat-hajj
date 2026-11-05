@@ -389,3 +389,28 @@ textarea.form-control { resize: vertical; }
 .dot-live { background: var(--olive); box-shadow: 0 0 0 5px rgba(63,73,53,.2); }
 .hero.hero-solo { grid-template-columns: 1fr; }
 .hero.hero-solo .hero-content { max-width: 720px; }
+.portal-grid.three { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 760px) { .portal-grid.three { grid-template-columns: 1fr; } }
+.portal-card { text-decoration: none; }
+.action-row { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 14px; }
+.action-row:has(form) { grid-template-columns: 1.4fr 1fr; }
+.action-row form, .action-row form .btn { width: 100%; }
+.scan-box { background: var(--soft); border-radius: 16px; padding: 14px; margin-top: 12px; }
+.scan-box h4 { margin-bottom: 4px; }
+.action-row.two { grid-template-columns: 1fr 1fr; }
+/* الخريطة */
+.map-box { height: 480px; }
+@media (max-width: 600px) { .map-box { height: 380px; } }
+.map-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.map-tabs button { border: 1.5px solid var(--line); background: var(--card); color: var(--text); padding: 8px 14px; border-radius: 20px; font: inherit; cursor: pointer; }
+.map-tabs button.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.kh-pin { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.kh-pin span { width: 34px; height: 34px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); display: flex; align-items: center; justify-content: center; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.kh-pin span::first-line { }
+.kh-pin.ok span { background: var(--olive); color: #fff; }
+.kh-pin.off span { background: #B9AC9A; color: #fff; }
+.kh-pin span { font-weight: 700; font-size: .85rem; }
+.kh-pin b { background: rgba(255,255,255,.95); color: var(--text); padding: 2px 8px; border-radius: 8px; font-size: .78rem; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.point { cursor: pointer; }
+.point .pin { font-weight: 700; color: var(--olive); }
+.point .go { margin-inline-start: 6px; }

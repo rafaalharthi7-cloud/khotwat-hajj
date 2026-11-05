@@ -15,7 +15,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') { http_response_code(204);
 
 // الموقع ممكن يكون في مجلد website/ أو مباشرة في جذر الاستضافة (htdocs)
 $KH_SITE = is_dir(__DIR__ . '/../website/includes') ? __DIR__ . '/../website' : __DIR__ . '/..';
-require_once $KH_SITE . '/config/db.php';
+require_once $KH_SITE . '/includes/db_connect.php';
 require_once $KH_SITE . '/includes/core.php';
 
 set_exception_handler(function ($ex) {

@@ -1,5 +1,5 @@
 <?php
-require_once 'config/db.php';
+require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
 
 $zones = zone_overview($conn, false);
@@ -123,7 +123,7 @@ require_once 'includes/header.php';
 </div>
 
 <script>
-var ZONES = <?php echo json_encode($js_zones); ?>;
+var ZONES = <?php echo json_encode($js_zones, JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 
 function selectZone(id) {
     document.querySelectorAll('.kz-opt').forEach(function (l) {

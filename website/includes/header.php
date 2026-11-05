@@ -34,12 +34,11 @@ function nav_link($href, $icon, $label, $page) {
         <nav class="main-nav">
             <?php if (is_staff_role($__role)): ?>
                 <?php echo nav_link('ops.php', 'gauge-high', 'لوحة العمليات', $__page); ?>
-                <?php if ($__role === 'admin'): ?>
-                    <?php echo nav_link('ops_volunteers.php', 'person-walking-luggage', 'المتطوعين', $__page); ?>
-                    <?php echo nav_link('ops_staff.php', 'id-badge', 'فريق العمل', $__page); ?>
-                    <?php echo nav_link('admin_zones.php', 'sliders', 'المناطق والعربات', $__page); ?>
-                <?php endif; ?>
-                <?php echo nav_link('ops_qr.php', 'qrcode', 'رموز QR', $__page); ?>
+                <?php if (staff_can($__role, 'support')) echo nav_link('ops_support.php', 'headset', 'رسائل الدعم', $__page); ?>
+                <?php if (staff_can($__role, 'volunteers')) echo nav_link('ops_volunteers.php', 'person-walking-luggage', 'المتطوعين', $__page); ?>
+                <?php if (staff_can($__role, 'staff')) echo nav_link('ops_staff.php', 'id-badge', 'فريق العمل', $__page); ?>
+                <?php if (staff_can($__role, 'fleet')) echo nav_link('admin_zones.php', 'sliders', 'المناطق والعربات', $__page); ?>
+                <?php if (staff_can($__role, 'qr')) echo nav_link('ops_qr.php', 'qrcode', 'رموز QR', $__page); ?>
             <?php elseif ($__role === 'driver'): ?>
                 <?php echo nav_link('driver_requests.php', 'hand-holding-heart', t('nav_driver_requests'), $__page); ?>
                 <?php echo nav_link('map.php', 'map-location-dot', t('nav_map'), $__page); ?>
@@ -60,7 +59,7 @@ function nav_link($href, $icon, $label, $page) {
             </a>
             <?php if ($__u): ?>
                 <a href="notifications.php" class="bell" aria-label="التنبيهات"><i class="fa-solid fa-bell"></i><?php if ($__unread): ?><span class="bell-dot"><?php echo $__unread > 9 ? '9+' : $__unread; ?></span><?php endif; ?></a>
-                <a href="<?php echo e(home_for_role($__role)); ?>" class="welcome-text">
+                <a href="account.php" class="welcome-text" title="حسابي وتعديل البيانات">
                     <?php echo render_avatar($__u['photo_url'] ?? null, 28); ?>
                     <span><?php echo e(explode(' ', $__u['full_name'])[0]); ?><small><?php echo e(role_label($__role)); ?></small></span>
                 </a>
