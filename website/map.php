@@ -7,7 +7,7 @@ $mashair = array_values(array_filter($zones, function ($z) { return $z['zone_typ
 $page_title = 'الخريطة';
 require_once 'includes/header.php';
 ?>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="<?php echo asset('assets/vendor/leaflet/leaflet.css'); ?>">
 <h2 class="section-title"><i class="fa-solid fa-map-location-dot"></i> نقاط استلام وتسليم العربات</h2>
 <div class="map-tabs">
     <button type="button" class="on" data-group="haram"><i class="fa-solid fa-kaaba"></i> أبواب الحرم (<?php echo count($haram); ?>)</button>
@@ -28,7 +28,7 @@ require_once 'includes/header.php';
     </div>
 <?php endforeach; ?>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="<?php echo asset('assets/vendor/leaflet/leaflet.js'); ?>"></script>
 <script>
 var Z = <?php echo json_encode($zones, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
@@ -65,7 +65,22 @@ if (!window.L) {
             map.setView(me, 16);
         }, function () { alert('ما قدرنا نحدد موقعك.'); });
     };
+    // إخفاء الأسماء المتداخلة (تظهر كاملة لما تقرّب الخريطة أو تضغط على النقطة)
+    function declutter() {
+        var pins = [].slice.call(document.querySelectorAll('#map .kh-pin'));
+        var pinRects = pins.map(function (p) { return p.querySelector('span').getBoundingClientRect(); });
+        var shown = [];
+        function hit(r, o, m) { return r.left < o.right + m && r.right > o.left - m && r.top < o.bottom + m && r.bottom > o.top - m; }
+        pins.forEach(function (p, i) {
+            var b = p.querySelector('b'); b.style.visibility = '';
+            var r = b.getBoundingClientRect();
+            var bad = shown.some(function (o) { return hit(r, o, 3); }) || pinRects.some(function (o, j) { return j !== i && hit(r, o, 0); });
+            if (bad) b.style.visibility = 'hidden'; else shown.push(r);
+        });
+    }
+    map.on('zoomend moveend', declutter);
     show('haram');
+    setTimeout(declutter, 50);
 }
 </script>
 <?php require_once 'includes/footer.php'; ?>

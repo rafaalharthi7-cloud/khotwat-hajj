@@ -9,6 +9,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 require_once __DIR__ . '/core.php';
+require_once __DIR__ . '/i18n.php';
 
 if (isset($conn) && $conn instanceof mysqli) {
     // لو ملف الاتصال قديم (config/db.php من النسخة السابقة): نضبط الترميز وتوقيت مكة هنا

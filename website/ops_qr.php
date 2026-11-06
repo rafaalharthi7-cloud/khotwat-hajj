@@ -24,7 +24,7 @@ require_once 'includes/header.php';
     </div>
 <?php endforeach; ?>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="<?php echo asset('assets/vendor/qr/qrcode.min.js'); ?>"></script>
 <script>
 document.querySelectorAll('.qr-img').forEach(function (el) {
     new QRCode(el, { text: el.dataset.url, width: 200, height: 200, correctLevel: QRCode.CorrectLevel.M });

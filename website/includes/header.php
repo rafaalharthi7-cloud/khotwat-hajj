@@ -1,4 +1,5 @@
 <?php
+kh_i18n_start();
 $__u = current_user();
 $__role = $__u['role'] ?? null;
 $__unread = $__u ? unread_count($__u['user_id']) : 0;
@@ -18,7 +19,7 @@ function nav_link($href, $icon, $label, $page) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="<?php echo asset('assets/vendor/fontawesome/css/all.min.css'); ?>">
 <link rel="icon" href="<?php echo asset('assets/images/favicon.png'); ?>">
 <link rel="stylesheet" href="<?php echo asset('assets/css/style.css'); ?>">
 </head>

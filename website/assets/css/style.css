@@ -273,6 +273,7 @@ textarea.form-control { resize: vertical; }
 .inline-form .form-control { flex: 1; min-width: 140px; }
 .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
 .ops-two { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: start; }
+.ops-two > *, .support-grid > *, .dash-grid > * { min-width: 0; }
 .qr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
 .qr-card { background: #fff; color: #161D27; border-radius: 20px; padding: 22px; text-align: center; box-shadow: var(--shadow); border: 2px solid var(--primary); break-inside: avoid; }
 .qr-logo { width: 90px; height: 90px; }
@@ -414,3 +415,13 @@ textarea.form-control { resize: vertical; }
 .point { cursor: pointer; }
 .point .pin { font-weight: 700; color: var(--olive); }
 .point .go { margin-inline-start: 6px; }
+/* جدول الفريق على الجوال: كل موظف بطاقة بدل جدول عريض */
+@media (max-width: 700px) {
+    .data-table.stack { min-width: 0; }
+    .data-table.stack thead { display: none; }
+    .data-table.stack tr { display: block; border-top: 1px solid var(--line); padding: 6px 0; }
+    .data-table.stack td { display: block; border: 0; padding: 6px 12px; }
+}
+/* الإنجليزي (من اليسار لليمين): نقلب الأسهم */
+html[dir="ltr"] .fa-arrow-left, html[dir="ltr"] .fa-arrow-right, html[dir="ltr"] .fa-chevron-left, html[dir="ltr"] .fa-chevron-right,
+html[dir="ltr"] .fa-angle-left, html[dir="ltr"] .fa-angle-right, html[dir="ltr"] .fa-right-to-bracket, html[dir="ltr"] .fa-right-from-bracket { transform: scaleX(-1); }

@@ -50,7 +50,7 @@ require_once 'includes/header.php';
 <div class="ops-two">
     <div>
     <h2 class="section-title small"><i class="fa-solid fa-users"></i> الفريق</h2>
-    <div class="table-wrap"><table class="data-table">
+    <div class="table-wrap"><table class="data-table stack">
         <thead><tr><th>الموظف</th><th>الدور</th><th>المنطقة</th><th>الحالة</th><th></th></tr></thead>
         <tbody>
         <?php foreach ($staff as $s): if ($s['status'] === 'pending') continue; ?>

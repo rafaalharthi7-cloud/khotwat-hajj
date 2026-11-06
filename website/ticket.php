@@ -136,7 +136,7 @@ require_once 'includes/header.php';
     <a href="<?php echo e(home_for_role($me['role'])); ?>" class="btn btn-ghost btn-block"><i class="fa-solid fa-arrow-right"></i> رجوع</a>
 </div>
 
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="<?php echo asset('assets/vendor/qr/html5-qrcode.min.js'); ?>"></script>
 <script>
 if (location.hash === '#scan') setTimeout(function () { openScan(); }, 200);
 function openScan() { var b = document.getElementById('scanBox'); b.hidden = false; b.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
