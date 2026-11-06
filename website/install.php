@@ -9,7 +9,9 @@ require_once __DIR__ . '/includes/db_connect_helpers.php';
 $settings = kh_db_settings();
 $working = false;
 if ($settings) { try { kh_db_open($settings)->close(); $working = true; } catch (Throwable $ex) {} }
-elseif (kh_legacy_db_file()) { $working = true; } // ملف قديم بياناتك فيه
+// ملف config/db.php القديم: نقرأ بياناته كنص. لو الاتصال يشتغل، ما نحتاج إعداد
+$legacy = kh_legacy_db_file() ? kh_legacy_db_parse(kh_legacy_db_file()) : null;
+if (!$working && !$settings && $legacy) { try { kh_db_open($legacy)->close(); $working = true; } catch (Throwable $ex) {} }
 
 $msg = ''; $ok = false; $manual = '';
 if (!$working && $_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -43,11 +45,11 @@ small{color:#655D54}pre{direction:ltr;text-align:left;background:#fff;border:1px
     <p>اكتبي بيانات قاعدة البيانات من لوحة InfinityFree ← <b>MySQL Databases</b>. تنكتب مرة وحدة بس.</p>
     <?php if ($msg) echo '<div class="err">' . htmlspecialchars($msg) . '</div>'; ?>
     <form method="POST">
-        <label>MySQL Hostname</label><input name="host" placeholder="sql123.infinityfree.com" required value="<?php echo htmlspecialchars($_POST['host'] ?? ''); ?>">
-        <label>MySQL Username</label><input name="user" placeholder="if0_12345678" required value="<?php echo htmlspecialchars($_POST['user'] ?? ''); ?>">
+        <label>MySQL Hostname</label><input name="host" placeholder="sql123.infinityfree.com" required value="<?php echo htmlspecialchars($_POST['host'] ?? ($legacy['host'] ?? '')); ?>">
+        <label>MySQL Username</label><input name="user" placeholder="if0_12345678" required value="<?php echo htmlspecialchars($_POST['user'] ?? ($legacy['user'] ?? '')); ?>">
         <label>MySQL Password</label><input name="pass" type="password" required>
         <small>كلمة المرور تلقينها في لوحة InfinityFree ← Account Details ← Show password</small>
-        <label>MySQL Database Name</label><input name="name" placeholder="if0_12345678_khatwa" required value="<?php echo htmlspecialchars($_POST['name'] ?? ''); ?>">
+        <label>MySQL Database Name</label><input name="name" placeholder="if0_12345678_khatwa" required value="<?php echo htmlspecialchars($_POST['name'] ?? ($legacy['name'] ?? '')); ?>">
         <button>اختبار وحفظ</button>
     </form>
 <?php endif; ?>

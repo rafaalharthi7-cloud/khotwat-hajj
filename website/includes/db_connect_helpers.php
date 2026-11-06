@@ -23,6 +23,33 @@ if (!function_exists('kh_db_settings')) {
         return (is_file($f) && strpos((string)@file_get_contents($f), 'KH_DB_HOST') === false) ? $f : null;
     }
 
+    // نقرأ الهوست واليوزر والباس واسم القاعدة من ملف db.php كنص (حتى لو فيه غلطة إملائية تمنع تشغيله)
+    function kh_legacy_db_parse($file) {
+        $t = (string)@file_get_contents($file);
+        $t = preg_replace('#/\*.*?\*/#s', '', $t);
+        $t = preg_replace('#^\s*(//|\#).*$#m', '', $t);
+        $str = '(?:"((?:[^"\\\\]|\\\\.)*)"|\'((?:[^\'\\\\]|\\\\.)*)\')';
+        $vals = [];
+        // متغيرات أو define بأسماء شائعة
+        $keys = ['host' => 'db_?host|host_?name|host|server_?name|server|db_?server|dbhost',
+                 'user' => 'db_?user(?:_?name)?|user_?name|user|dbuser',
+                 'pass' => 'db_?pass(?:word)?|pass(?:word)?|pwd|dbpass',
+                 'name' => 'db_?name|database|dbname|db'];
+        foreach ($keys as $k => $re) {
+            if (preg_match('/\$(?:' . $re . ')\s*=\s*' . $str . '/i', $t, $m) ||
+                preg_match('/define\s*\(\s*[\'"](?:' . $re . ')[\'"]\s*,\s*' . $str . '/i', $t, $m)) {
+                $vals[$k] = stripcslashes(($m[1] ?? '') !== '' ? $m[1] : ($m[2] ?? ''));
+            }
+        }
+        // new mysqli('host','user','pass','name') أو mysqli_connect(...) بقيم مكتوبة
+        if (count($vals) < 4 && preg_match('/(?:new\s+mysqli|mysqli_connect)\s*\(\s*' . $str . '\s*,\s*' . $str . '\s*,\s*' . $str . '\s*,\s*' . $str . '/i', $t, $m)) {
+            $g = function ($a, $b) { return stripcslashes($a !== '' ? $a : $b); };
+            $vals += ['host' => $g($m[1], $m[2]), 'user' => $g($m[3], $m[4]), 'pass' => $g($m[5], $m[6]), 'name' => $g($m[7], $m[8])];
+        }
+        if (empty($vals['host']) || empty($vals['user']) || empty($vals['name'])) return null;
+        return ['host' => $vals['host'], 'user' => $vals['user'], 'pass' => $vals['pass'] ?? '', 'name' => $vals['name'], 'port' => 3306];
+    }
+
     function kh_db_open(array $c) {
         mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
         $conn = new mysqli($c['host'], $c['user'], $c['pass'], $c['name'], (int)($c['port'] ?? 3306));

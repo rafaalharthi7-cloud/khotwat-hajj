@@ -22,7 +22,11 @@ $conn = null; $source = '—';
 $s = kh_db_settings();
 try {
     if ($s) { $conn = kh_db_open($s); $source = 'config/db.local.php'; }
-    elseif (kh_legacy_db_file()) { require kh_legacy_db_file(); $source = 'config/db.php (القديم)'; }
+    elseif (kh_legacy_db_file()) {
+        $lg = kh_legacy_db_parse(kh_legacy_db_file());
+        if ($lg) { $conn = kh_db_open($lg); $source = 'config/db.php'; }
+        else $add(false, 'ملف config/db.php', 'ما قدرنا نقرأ الهوست واليوزر والباس منه. افتحي install.php واكتبيها من جديد.');
+    }
 } catch (Throwable $ex) { $add(false, 'الاتصال بقاعدة البيانات', $ex->getMessage()); $conn = null; }
 if ($conn instanceof mysqli) {
     $add(true, 'الاتصال بقاعدة البيانات', 'من ' . $source);

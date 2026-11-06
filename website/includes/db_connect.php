@@ -16,6 +16,10 @@ if (!isset($conn) || !($conn instanceof mysqli)) {
     if ($__c) {
         try { $conn = kh_db_open($__c); }
         catch (Throwable $ex) { kh_error_log('db connect: ' . $ex->getMessage()); kh_db_fail('تعذّر الاتصال بقاعدة البيانات. تأكدي من الهوست واليوزر والباس.'); }
+    } elseif (kh_legacy_db_file() && ($__c = kh_legacy_db_parse(kh_legacy_db_file()))) {
+        // ملف الاتصال القديم: نقرأ بياناته كنص (يشتغل حتى لو فيه غلطة إملائية)
+        try { $conn = kh_db_open($__c); }
+        catch (Throwable $ex) { kh_error_log('legacy db.php connect: ' . $ex->getMessage()); kh_db_fail('تعذّر الاتصال بقاعدة البيانات. تأكدي من الهوست واليوزر والباس في config/db.php أو افتحي install.php.'); }
     } elseif (kh_legacy_db_file()) {
         // ملف الاتصال القديم (يعرّف $conn بنفسه)
         try { require_once kh_legacy_db_file(); }
