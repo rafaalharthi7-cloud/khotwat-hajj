@@ -139,7 +139,7 @@ return [
 // ---------- الصفحة الرئيسية ----------
 'خدمة مجانية للحجاج والمعتمرين' => 'A free service for pilgrims', 'خدمة مجانية' => 'Free service',
 'احجز عربة مجانًا، ومعها متطوع لو تحتاج' => 'Book a cart for free, with a volunteer if you need one',
-'تطبيق ذكي يساعد الحجاج والمعتمرين على حجز أقرب عربة متاحة لهم، ويقلل وقت الانتظار خاصة لكبار السن وذوي الاحتياجات الخاصة.' => 'A smart app that helps pilgrims book the nearest available cart and cuts waiting time, especially for the elderly and people with special needs.',
+'خطوة حاج منصة مجانية توفّر عربات نقل لكبار السن وذوي الاحتياجات الخاصة من الحجاج والمعتمرين في مكة المكرمة. اختر أقرب نقطة لك، والنظام يحجز لك عربة جاهزة تستلمها بمسح QR خلال 30 دقيقة، ومعها متطوع يدفعها لك إذا احتجت.' => 'Khatwa Hajj is a free platform that provides transport carts for elderly pilgrims and those with special needs in Makkah. Pick the nearest point, the system books a ready cart that you pick up by scanning a QR within 30 minutes, with a volunteer to push it if you need one.',
 'احجز عربة' => 'Book a cart', 'ابدأ الحجز' => 'Start booking', 'تطوّع معنا' => 'Volunteer with us', 'جاهز تحجز عربتك؟' => 'Ready to book your cart?',
 'عربة متاحة الآن' => 'carts available now', '{0} عربة متاحة الآن' => '{0} carts available now', 'إجمالي العربات' => 'Total carts', 'منطقة خدمة' => 'Service zones',
 'متطوعين متاحين' => 'Volunteers available', 'مهام منجزة' => 'Completed tasks', 'المتطوعين الدفّاعين' => 'Volunteer pushers',
