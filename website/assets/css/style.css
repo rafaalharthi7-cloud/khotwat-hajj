@@ -310,11 +310,11 @@ textarea.form-control { resize: vertical; }
 /* ---------- الجوال ---------- */
 @media (max-width: 960px) {
     .nav-toggle { display: block; }
-    /* القائمة الجانبية على الجوال: تطلع من الجنب */
-    .nav-drawer { position: fixed; top: 0; bottom: 0; inset-inline-start: 0; width: min(82vw, 320px); background: #292A27; z-index: 200;
+    /* القائمة الجانبية على الجوال: تطلع من جهة زر ☰ (عربي يسار، إنجليزي يمين) عشان ما تغطي اللوقو */
+    .nav-drawer { position: fixed; top: 0; bottom: 0; inset-inline-end: 0; width: min(82vw, 320px); background: #292A27; z-index: 200;
                   display: flex; flex-direction: column; gap: 14px; padding: 16px; overflow-y: auto; box-shadow: 0 0 30px rgba(0,0,0,.35);
-                  transform: translateX(110%); transition: transform .25s ease; visibility: hidden; }
-    html[dir="ltr"] .nav-drawer { transform: translateX(-110%); }
+                  transform: translateX(-110%); transition: transform .25s ease; visibility: hidden; }
+    html[dir="ltr"] .nav-drawer { transform: translateX(110%); }
     .nav-open .nav-drawer, html[dir="ltr"] .nav-open .nav-drawer { transform: none; visibility: visible; }
     .drawer-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,.12); }
     .drawer-close { background: none; border: 0; color: #fff; font-size: 1.4rem; cursor: pointer; padding: 4px 8px; }
