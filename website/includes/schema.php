@@ -4,7 +4,7 @@
 // المصدر الوحيد للجداول: database/schema.sql
 // الرقم SCHEMA_VERSION محفوظ في جدول APP_META، فالترقية تنفّذ مرة وحدة لكل قاعدة.
 // =====================================================================
-const SCHEMA_VERSION = '2026.11.3';
+const SCHEMA_VERSION = '2026.11.4';
 
 function ensure_schema($conn) {
     static $done = false;
@@ -20,6 +20,7 @@ function ensure_schema($conn) {
         if (file_exists($f)) { run_schema_file($conn, $f); break; }
     }
     add_missing_columns($conn);
+    drop_stale_foreign_keys($conn);
     migrate_data($conn);
     ensure_default_zones($conn);
 
@@ -27,6 +28,21 @@ function ensure_schema($conn) {
     $st = $conn->prepare("REPLACE INTO APP_META (k, v) VALUES ('schema_version', ?)");
     $st->bind_param('s', $v);
     $st->execute();
+}
+
+// جداول من نسخة قديمة فيها ربط (Foreign Key) على جداول ما عادت مستخدمة (مثل USERS بدل USER) → نشيله
+function drop_stale_foreign_keys($conn) {
+    $ours = ['USER', 'ZONE', 'CART', 'BOOKING', 'DRIVER', 'STAFF', 'CART_RETURN', 'DRIVER_REQUEST', 'NOTIFICATION', 'API_TOKEN',
+             'SUPPORT_MESSAGE', 'RATING', 'COLLECTIONPOINT', 'PASSWORD_RESETS', 'LOGIN_ATTEMPT', 'APP_META'];
+    try {
+        $r = $conn->query("SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS
+                           WHERE CONSTRAINT_SCHEMA = DATABASE()");
+        while ($r && ($x = $r->fetch_assoc())) {
+            if (in_array($x['TABLE_NAME'], $ours, true) && !in_array($x['REFERENCED_TABLE_NAME'], $ours, true)) {
+                try { $conn->query('ALTER TABLE `' . $x['TABLE_NAME'] . '` DROP FOREIGN KEY `' . $x['CONSTRAINT_NAME'] . '`'); } catch (Throwable $e) {}
+            }
+        }
+    } catch (Throwable $e) { /* بعض الاستضافات تمنع information_schema */ }
 }
 
 // على لينكس أسماء الجداول حساسة للحروف: user → USER
