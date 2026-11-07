@@ -51,7 +51,7 @@ class _SignupScreenState extends State<SignupScreen> {
         'password': password.text,
         'phone': phone.text.trim(),
         'country_code': countryCode,
-        if (type != 'staff') ...{'nationality': nationality, 'gender': gender},
+        if (type != 'staff') ...{'nationality': nationality, 'gender': type == 'driver' ? 'male' : gender},
         if (type == 'pilgrim') ...{'has_condition': hasCondition, 'condition_type': condition, 'condition_note': conditionNote.text.trim(), 'blood_type': blood},
         if (type == 'driver') ...{'national_id': nationalId.text.trim(), 'organization_name': org.text.trim()},
         if (type == 'staff') ...{'staff_role': staffRole, 'job_title': jobTitle.text.trim()},
@@ -109,7 +109,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 _dropdown<String>(value: staffRole, items: const ['support', 'supervisor', 'admin'], labels: roleLabels, label: 'الدور المطلوب', onChanged: (v) => setState(() => staffRole = v!)),
               ] else ...[
                 _dropdown<String>(value: nationality, items: info?.nationalities ?? const [], label: type == 'pilgrim' ? 'الجنسية *' : 'الجنسية', onChanged: (v) => setState(() => nationality = v)),
-                _dropdown<String>(value: gender, items: const ['male', 'female'], labels: const {'male': 'ذكر', 'female': 'أنثى'}, label: 'الجنس', onChanged: (v) => setState(() => gender = v!)),
+                if (type == 'pilgrim') _dropdown<String>(value: gender, items: const ['male', 'female'], labels: const {'male': 'ذكر', 'female': 'أنثى'}, label: 'الجنس', onChanged: (v) => setState(() => gender = v!)),
               ],
               if (type == 'pilgrim') ...[
                 SwitchListTile(

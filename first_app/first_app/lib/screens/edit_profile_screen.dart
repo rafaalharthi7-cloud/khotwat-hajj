@@ -69,7 +69,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ]),
           if (!u.isStaff) ...[
             _dd<String>(nationality, info?.nationalities ?? const [], 'الجنسية', (v) => setState(() => nationality = v)),
-            _dd<String>(gender, const ['male', 'female'], 'الجنس', (v) => setState(() => gender = v), labels: const {'male': 'ذكر', 'female': 'أنثى'}),
+            if (u.role == 'pilgrim') _dd<String>(gender, const ['male', 'female'], 'الجنس', (v) => setState(() => gender = v), labels: const {'male': 'ذكر', 'female': 'أنثى'}),
           ],
           if (u.role == 'pilgrim') ...[
             SwitchListTile(contentPadding: EdgeInsets.zero, value: hasCondition, onChanged: (v) => setState(() => hasCondition = v), title: const Text('عندي حالة صحية')),

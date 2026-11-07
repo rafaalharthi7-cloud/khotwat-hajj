@@ -95,7 +95,7 @@ require_once 'includes/header.php';
                 <span>
                     <?php echo e($z['zone_name']); ?>
                     <?php if (!$z['bookable']): ?><small><?php echo e($z['block_reason']); ?></small>
-                    <?php else: ?><small style="color:#3F4935;"><?php echo (int)$z['carts_available']; ?> عربات متاحة<?php echo (int)$z['carts_maintenance'] > 0 ? ' · ' . (int)$z['carts_maintenance'] . ' تحت الصيانة' : ''; ?></small><?php endif; ?>
+                    <?php else: ?><small class="text-green"><?php echo (int)$z['carts_available']; ?> عربات متاحة<?php echo (int)$z['carts_maintenance'] > 0 ? ' · ' . (int)$z['carts_maintenance'] . ' تحت الصيانة' : ''; ?></small><?php endif; ?>
                 </span>
                 <span class="kz-dot"><?php echo $zid === $default_zone ? '<i class="fa-solid fa-check"></i>' : ''; ?></span>
                 <input type="radio" name="zone" value="<?php echo $zid; ?>"

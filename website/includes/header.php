@@ -32,6 +32,11 @@ function nav_link($href, $icon, $label, $page) {
             <?php if (is_staff_role($__role)): ?><span class="logo-tag">مركز العمليات</span><?php endif; ?>
         </a>
         <button class="nav-toggle" type="button" aria-label="القائمة" onclick="document.body.classList.toggle('nav-open')"><i class="fa-solid fa-bars"></i></button>
+        <div class="nav-drawer" id="navDrawer">
+        <div class="drawer-head">
+            <span class="logo"><img src="<?php echo asset('assets/images/logo.png'); ?>" alt="" class="logo-img"><span class="logo-text">خطوة حاج</span></span>
+            <button class="drawer-close" type="button" aria-label="إغلاق" onclick="document.body.classList.remove('nav-open')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
         <nav class="main-nav">
             <?php if (is_staff_role($__role)): ?>
                 <?php echo nav_link('ops.php', 'gauge-high', 'لوحة العمليات', $__page); ?>
@@ -70,6 +75,8 @@ function nav_link($href, $icon, $label, $page) {
                 <a href="register.php" class="btn btn-primary btn-sm"><i class="fa-solid fa-user-plus"></i> <?php echo t('btn_register'); ?></a>
             <?php endif; ?>
         </div>
+        </div>
+        <div class="nav-backdrop" onclick="document.body.classList.remove('nav-open')"></div>
     </div>
 </header>
 

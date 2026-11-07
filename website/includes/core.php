@@ -285,6 +285,7 @@ function register_user(array $d, $type) {
         return [true, 'تم إرسال طلب الانضمام لفريق العمل. بتقدر تدخل بعد ما يعتمده مدير النظام.', null];
     }
 
+    $gender = 'male'; // التطوع «دفّاع» للرجال فقط
     $nid = preg_replace('/[^0-9]/', '', (string)($d['national_id'] ?? ''));
     $org = mb_substr(trim(strip_tags($d['organization_name'] ?? '')), 0, 150) ?: null;
     if (strlen($nid) !== 10) return [false, 'رقم الهوية / الإقامة لازم يكون 10 أرقام.', null];
@@ -314,6 +315,7 @@ function update_profile($user_id, array $d) {
     if (strlen($phone) < 7 || strlen($phone) > 15) return [false, 'رقم الجوال غير صحيح.', null];
     $nat = array_key_exists('nationality', $d) ? (in_array($d['nationality'], nationality_list(), true) ? $d['nationality'] : null) : $u['nationality'];
     $gender = array_key_exists('gender', $d) ? (in_array($d['gender'], ['male', 'female'], true) ? $d['gender'] : null) : $u['gender'];
+    if ($u['role'] === 'driver') $gender = 'male';
     $photo = !empty($d['photo_url']) ? $d['photo_url'] : $u['photo_url'];
     if ($u['role'] === 'pilgrim') {
         if (!$nat) return [false, 'اختر الجنسية.', null];

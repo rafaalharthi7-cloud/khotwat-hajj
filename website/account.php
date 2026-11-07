@@ -55,8 +55,12 @@ require_once 'includes/header.php';
         <div class="grid-2">
             <div class="form-group"><label>الجنسية</label><select name="nationality" class="form-control"><option value="">اختر</option>
                 <?php foreach (nationality_list() as $n): ?><option <?php echo ($val['nationality'] ?? '') === $n ? 'selected' : ''; ?>><?php echo e($n); ?></option><?php endforeach; ?></select></div>
+            <?php if ($me['role'] === 'driver'): ?>
+            <div class="form-group"><label>الجنس</label><input class="form-control" value="ذكر" disabled></div>
+            <?php else: ?>
             <div class="form-group"><label>الجنس</label><select name="gender" class="form-control">
                 <option value="male" <?php echo ($val['gender'] ?? '') === 'male' ? 'selected' : ''; ?>>ذكر</option><option value="female" <?php echo ($val['gender'] ?? '') === 'female' ? 'selected' : ''; ?>>أنثى</option></select></div>
+            <?php endif; ?>
         </div>
         <?php endif; ?>
         <?php if ($me['role'] === 'pilgrim') echo condition_fields($val); ?>

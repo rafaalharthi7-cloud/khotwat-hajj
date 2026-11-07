@@ -101,11 +101,15 @@ require_once 'includes/header.php';
                             <option value="">اختر</option>
                             <?php foreach (nationality_list() as $n): ?><option <?php echo ($_POST['nationality'] ?? '') === $n ? 'selected' : ''; ?>><?php echo e($n); ?></option><?php endforeach; ?>
                         </select></div>
+                    <?php if ($type === 'driver'): ?>
+                    <div class="form-group"><label>الجنس</label><input class="form-control" value="ذكر" disabled><input type="hidden" name="gender" value="male"></div>
+                    <?php else: ?>
                     <div class="form-group"><label>الجنس</label>
                         <select name="gender" class="form-control">
                             <option value="male" <?php echo ($_POST['gender'] ?? '') === 'male' ? 'selected' : ''; ?>>ذكر</option>
                             <option value="female" <?php echo ($_POST['gender'] ?? '') === 'female' ? 'selected' : ''; ?>>أنثى</option>
                         </select></div>
+                    <?php endif; ?>
                 </div>
                 <?php if ($type === 'pilgrim'): ?>
                     <?php echo condition_fields($_POST); ?>

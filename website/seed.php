@@ -28,12 +28,12 @@ foreach (zone_overview() as $z) {
     if ($z['status'] === 'available') foreach (seed_demo_carts($conn, (int)$z['zone_id']) as $n) $log[] = $z['zone_name'] . ': ' . $n;
 }
 
-[$aid, $new] = demo_user('admin@khatwa-hajj.sa', 'مدير النظام', 'staff');
+[$aid, $new] = demo_user('admin@khatwa-hajj.sa', 'مديرة النظام', 'staff', ['gender' => 'female']);
 if ($new) q("INSERT INTO STAFF (staff_id, staff_role, job_title) VALUES (?, 'admin', 'مدير النظام')", 'i', [$aid]);
 $log[] = 'مدير النظام: admin@khatwa-hajj.sa';
 
 $gate = row("SELECT zone_id, zone_name FROM `ZONE` WHERE zone_name = 'باب الملك عبدالعزيز'");
-[$sid, $new] = demo_user('supervisor@khatwa-hajj.sa', 'مشرف باب الملك عبدالعزيز', 'staff');
+[$sid, $new] = demo_user('supervisor@khatwa-hajj.sa', 'مشرفة باب الملك عبدالعزيز', 'staff', ['gender' => 'female']);
 if ($new) q("INSERT INTO STAFF (staff_id, staff_role, zone_id, job_title, created_by) VALUES (?, 'supervisor', ?, 'مشرف منطقة', ?)", 'iii', [$sid, (int)$gate['zone_id'], $aid]);
 $log[] = 'مشرف منطقة (' . $gate['zone_name'] . '): supervisor@khatwa-hajj.sa';
 
@@ -42,9 +42,9 @@ if ($new) q("INSERT INTO STAFF (staff_id, staff_role, job_title, created_by) VAL
 $log[] = 'موظف الدعم: support@khatwa-hajj.sa';
 
 $zones = rows("SELECT zone_id FROM `ZONE` WHERE status = 'available' ORDER BY zone_id");
-$vols = ['عبدالله الحربي', 'محمد القرشي', 'سارة الزهراني', 'خالد العتيبي', 'نورة الشهري'];
+$vols = ['عبدالله الحربي', 'محمد القرشي', 'سعد الزهراني', 'خالد العتيبي', 'فيصل الشهري'];
 foreach ($vols as $i => $name) {
-    [$did, $new] = demo_user('volunteer' . ($i + 1) . '@khatwa-hajj.sa', $name, 'driver', ['gender' => $i === 2 || $i === 4 ? 'female' : 'male']);
+    [$did, $new] = demo_user('volunteer' . ($i + 1) . '@khatwa-hajj.sa', $name, 'driver', ['gender' => 'male']);
     if ($new) q("INSERT INTO DRIVER (driver_id, national_id, organization_name, status, is_online, current_zone_id, approved_by, approved_at)
                  VALUES (?, ?, 'جمعية خطوة حاج التطوعية', 'approved', 1, ?, ?, NOW())", 'isii',
                 [$did, '10' . random_int(10000000, 99999999), (int)$zones[$i % count($zones)]['zone_id'], $aid]);
