@@ -29,6 +29,7 @@ erDiagram
     BOOKING ||--o{ RATING : "تقييم الحجز"
     USER ||--o{ SUPPORT_MESSAGE : "يراسل"
     USER ||--o{ PASSWORD_RESETS : "يطلب"
+    USER ||--o{ EMERGENCY_CONTACT : "جهات الطوارئ (حتى 3)"
     USER ||--o{ SUPPORT_MESSAGE : "يرد (موظف الدعم)"
 
     USER {
@@ -174,6 +175,15 @@ erDiagram
         datetime replied_at
         timestamp created_at
     }
+    EMERGENCY_CONTACT {
+        int contact_id PK
+        int user_id FK "الحاج"
+        varchar contact_name
+        varchar relation
+        varchar country_code
+        varchar contact_phone
+        timestamp created_at
+    }
     LOGIN_ATTEMPT {
         char k PK "بريد + IP (مشفّر)"
         int attempts "5 محاولات خطأ = إيقاف 15 دقيقة"
@@ -234,6 +244,7 @@ stateDiagram-v2
 | مسح QR المنطقة | `scan.php` | `scan_screen.dart` | `booking.php` | ZONE, BOOKING, CART_RETURN |
 | حجوزاتي | `profile.php` | `history_screen.dart` | `bookings.php` | BOOKING |
 | لوحة المتطوع | `driver_requests.php` | `driver_home.dart` | `driver.php` | DRIVER, DRIVER_REQUEST, BOOKING |
+| جهات اتصال الطوارئ | `account.php#emergency` | `emergency_contacts_screen.dart` | `me.php` | EMERGENCY_CONTACT |
 | حسابي وتعديل البيانات | `account.php` | `account_screen.dart`, `edit_profile_screen.dart` | `me.php` | USER, DRIVER, STAFF |
 | التنبيهات | `notifications.php` | `notifications_screen.dart` | `notifications.php` | NOTIFICATION |
 | الدعم | `contact.php` | `support_screen.dart` | `support.php` | SUPPORT_MESSAGE |
