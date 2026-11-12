@@ -72,13 +72,30 @@ class Zone {
   static const groupTitles = {'gate': 'أبواب الحرم', 'district': 'الأحياء القريبة', 'mashair': 'المشاعر المقدسة (الحج)'};
 }
 
+/// جهة اتصال طوارئ للحاج (حتى 3) — تظهر للدفّاع المعيّن وفريق العمليات
+class EmergencyContact {
+  final int id;
+  final String name, phone, countryCode, localPhone;
+  final String? relation;
+  EmergencyContact.fromJson(Map<String, dynamic> j)
+      : id = _i(j['contact_id']),
+        name = _s(j['contact_name']),
+        phone = _s(j['phone']),
+        countryCode = _s(j['country_code']),
+        localPhone = _s(j['contact_phone']),
+        relation = _sn(j['relation']);
+  String get label => relation != null && relation!.isNotEmpty ? '$name ($relation)' : name;
+}
+
 class PersonInfo {
   final int id;
   final String fullName, phone;
   final String? email, nationality, conditionType, conditionText, bloodType, photoUrl;
   final bool hasCondition;
+  final List<EmergencyContact> emergencyContacts;
   PersonInfo.fromJson(Map<String, dynamic> j)
       : id = _i(j['user_id']),
+        emergencyContacts = ((j['emergency_contacts'] as List?) ?? const []).map((e) => EmergencyContact.fromJson(Map<String, dynamic>.from(e))).toList(),
         fullName = _s(j['full_name']),
         phone = _s(j['phone']),
         email = _sn(j['email']),

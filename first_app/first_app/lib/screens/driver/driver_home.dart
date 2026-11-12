@@ -105,6 +105,7 @@ class _DriverHomeState extends State<DriverHome> {
                             InfoRow('جوال الحاج', task.renter!.phone, onTap: () => callPhone(task.renter!.phone)),
                             if (task.renter!.hasCondition) InfoRow('حالة صحية', task.renter!.conditionText ?? task.renter!.conditionType ?? 'نعم', valueColor: AppTheme.red),
                             if (task.renter!.bloodType != null) InfoRow('فصيلة الدم', task.renter!.bloodType!),
+                            for (final c in task.renter!.emergencyContacts) InfoRow('طوارئ: ${c.label}', c.phone, onTap: () => callPhone(c.phone)),
                           ],
                           const SizedBox(height: 8),
                           CustomButton(

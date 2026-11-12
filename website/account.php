@@ -2,11 +2,16 @@
 require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
 $me = require_role('pilgrim', 'driver', ...STAFF_ROLES);
-$error = ''; $pwError = '';
+$error = ''; $pwError = ''; $emError = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    if (($_POST['action'] ?? '') === 'password') {
+    $act = $_POST['action'] ?? '';
+    if (($act === 'emergency_add' || $act === 'emergency_delete') && $me['role'] === 'pilgrim') {
+        [$ok, $msg] = $act === 'emergency_add' ? add_emergency_contact($me['user_id'], $_POST) : delete_emergency_contact($me['user_id'], (int)($_POST['contact_id'] ?? 0));
+        if ($ok) { flash($msg); redirect('account.php#emergency'); }
+        $emError = $msg;
+    } elseif (($_POST['action'] ?? '') === 'password') {
         if (($_POST['new_password'] ?? '') !== ($_POST['new_password2'] ?? '')) $pwError = 'كلمتا المرور الجديدة غير متطابقتين.';
         else {
             [$ok, $msg] = change_password($me['user_id'], $_POST['current_password'] ?? '', $_POST['new_password'] ?? '');
@@ -25,7 +30,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
-$val = $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') !== 'password' ? $_POST + $me : $me;
+$val = $_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['profile'], true) ? $_POST + $me : $me;
+$contacts = $me['role'] === 'pilgrim' ? emergency_contacts($me['user_id']) : [];
 $v = function ($k) use ($val) { return e($val[$k] ?? ''); };
 $page_title = 'حسابي';
 require_once 'includes/header.php';
@@ -77,6 +83,37 @@ require_once 'includes/header.php';
         <?php endif; ?>
         <button class="btn btn-primary btn-block"><i class="fa-solid fa-floppy-disk"></i> حفظ التعديلات</button>
     </form>
+
+    <?php if ($me['role'] === 'pilgrim'): ?>
+    <div class="form-card" id="emergency">
+        <h3 class="form-title" style="font-size:1.2rem"><i class="fa-solid fa-phone-volume"></i> جهات اتصال الطوارئ</h3>
+        <p class="muted" style="margin-top:0">شخص نتواصل معه لو احتجت مساعدة (حتى <?php echo EMERGENCY_MAX; ?>). يظهر للدفّاع اللي يساعدك ولفريق العمليات فقط.</p>
+        <?php if ($emError) echo modal_alert([$emError]); ?>
+        <?php foreach ($contacts as $c): ?>
+            <div class="summary-row">
+                <span><strong><?php echo e($c['contact_name']); ?></strong><?php echo $c['relation'] ? ' · ' . e($c['relation']) : ''; ?><br><small dir="ltr"><?php echo e($c['phone']); ?></small></span>
+                <form method="POST" style="margin:0"><?php echo csrf_field(); ?><input type="hidden" name="action" value="emergency_delete"><input type="hidden" name="contact_id" value="<?php echo $c['contact_id']; ?>">
+                    <button class="btn btn-ghost btn-sm text-red" aria-label="حذف"><i class="fa-solid fa-trash"></i> حذف</button></form>
+            </div>
+        <?php endforeach; ?>
+        <?php if (count($contacts) < EMERGENCY_MAX): ?>
+        <form method="POST" style="margin-top:12px">
+            <?php echo csrf_field(); ?><input type="hidden" name="action" value="emergency_add">
+            <div class="grid-2">
+                <div class="form-group"><label>الاسم</label><input name="contact_name" class="form-control" required minlength="2" maxlength="100"></div>
+                <div class="form-group"><label>صلة القرابة (اختياري)</label><input name="relation" class="form-control" maxlength="40" placeholder="مثال: ابن، زوجة، مرافق"></div>
+            </div>
+            <div class="form-group"><label>رقم الجوال</label>
+                <div class="phone-row">
+                    <select name="country_code" class="form-control"><?php foreach (country_codes() as $cc => $lbl): ?><option value="<?php echo e($cc); ?>" <?php echo $cc === '+966' ? 'selected' : ''; ?>><?php echo e($lbl); ?></option><?php endforeach; ?></select>
+                    <input name="contact_phone" class="form-control" inputmode="numeric" required>
+                </div>
+            </div>
+            <button class="btn btn-outline btn-block"><i class="fa-solid fa-plus"></i> إضافة جهة اتصال</button>
+        </form>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
 
     <form method="POST" class="form-card">
         <h3 class="form-title" style="font-size:1.2rem">تغيير كلمة المرور</h3>

@@ -212,6 +212,18 @@ CREATE TABLE IF NOT EXISTS `LOGIN_ATTEMPT` (
     last_at  DATETIME NOT NULL
 ) CHARACTER SET utf8mb4;
 
+-- جهات اتصال الطوارئ للحاج (حتى 3): تظهر للدفّاع المعيّن ولفريق العمليات فقط
+CREATE TABLE IF NOT EXISTS `EMERGENCY_CONTACT` (
+    contact_id    INT AUTO_INCREMENT PRIMARY KEY,
+    user_id       INT NOT NULL,
+    contact_name  VARCHAR(100) NOT NULL,
+    relation      VARCHAR(40)  NULL,                                -- مثال: ابن، زوجة، مرافق
+    country_code  VARCHAR(6)   NOT NULL DEFAULT '+966',
+    contact_phone VARCHAR(20)  NOT NULL,
+    created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_emergency_user FOREIGN KEY (user_id) REFERENCES `USER`(user_id) ON DELETE CASCADE
+) CHARACTER SET utf8mb4;
+
 CREATE TABLE IF NOT EXISTS `PASSWORD_RESETS` (
     reset_id   INT AUTO_INCREMENT PRIMARY KEY,
     user_id    INT NOT NULL,

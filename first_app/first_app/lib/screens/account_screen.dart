@@ -73,7 +73,7 @@ class _AccountScreenState extends State<AccountScreen> {
           const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.emergency_outlined, color: AppTheme.red),
-            title: const Text('أرقام الطوارئ'),
+            title: Text(Api.I.user?.role == 'pilgrim' ? 'جهات اتصال الطوارئ' : 'أرقام الطوارئ'),
             trailing: const Icon(Icons.chevron_left),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyContactsScreen())),
           ),

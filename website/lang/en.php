@@ -354,6 +354,13 @@ return [
 'وين أقرب نقطة؟' => 'Where is the nearest point?', 'اختر منطقة الإرجاع.' => 'Choose the return zone.',
 'تعذّر الاتصال بقاعدة البيانات. تأكدي من الهوست واليوزر والباس.' => 'Could not connect to the database. Check the host, username and password.', 'موظفة الدعم' => 'Support agent',
 
+'جهات اتصال الطوارئ' => 'Emergency contacts', 'جهات الطوارئ' => 'Emergency contacts', 'لم يضف الحاج جهات اتصال' => 'The pilgrim has not added contacts',
+'شخص نتواصل معه لو احتجت مساعدة (حتى {0}). يظهر للدفّاع اللي يساعدك ولفريق العمليات فقط.' => 'Someone we can contact if you need help (up to {0}). Only visible to the volunteer helping you and the operations team.',
+'صلة القرابة (اختياري)' => 'Relation (optional)', 'مثال: ابن، زوجة، مرافق' => 'e.g. son, wife, companion', 'إضافة جهة اتصال' => 'Add contact', 'حذف' => 'Delete',
+'اكتب اسم جهة الاتصال.' => 'Enter the contact name.', 'رقم جوال جهة الاتصال غير صحيح.' => 'Invalid contact mobile number.',
+'تقدر تضيف {0} جهات اتصال بحد أقصى. احذف وحدة عشان تضيف غيرها.' => 'You can add up to {0} contacts. Delete one to add another.',
+'تمت إضافة جهة الاتصال.' => 'Contact added.', 'تم حذف جهة الاتصال.' => 'Contact deleted.', 'جهات اتصال الطوارئ للحجاج فقط.' => 'Emergency contacts are for pilgrims only.',
+
 // ---------- أنماط فيها أسماء ----------
 '~' => [
     '/^(.+) بيساعدك في دفع العربة — جواله: (.+)$/u' => '$1 will push your cart — mobile: $2',
@@ -367,6 +374,7 @@ return [
     '/^سجّل (.+)$/u' => 'Registered $1',
     '/^(.+) · مع (.+)$/u' => '$1 · with $2',
     '/^منذ (.+)$/u' => 'since $1',
+    '/^طوارئ: (.+)$/u' => 'Emergency: $1',
     '/^امسح QR نقطة الاستلام \((.+)\)$/u' => 'Scan the pickup point QR ($1)',
     '/^(.+) \+(\d+)$/u' => '$1 +$2',
     '/^في منطقة (.+)$/u' => 'in $1',

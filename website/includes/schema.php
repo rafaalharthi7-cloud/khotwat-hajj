@@ -4,7 +4,7 @@
 // المصدر الوحيد للجداول: database/schema.sql
 // الرقم SCHEMA_VERSION محفوظ في جدول APP_META، فالترقية تنفّذ مرة وحدة لكل قاعدة.
 // =====================================================================
-const SCHEMA_VERSION = '2026.11.4';
+const SCHEMA_VERSION = '2026.11.5';
 
 function ensure_schema($conn) {
     static $done = false;
@@ -33,7 +33,7 @@ function ensure_schema($conn) {
 // جداول من نسخة قديمة فيها ربط (Foreign Key) على جداول ما عادت مستخدمة (مثل USERS بدل USER) → نشيله
 function drop_stale_foreign_keys($conn) {
     $ours = ['USER', 'ZONE', 'CART', 'BOOKING', 'DRIVER', 'STAFF', 'CART_RETURN', 'DRIVER_REQUEST', 'NOTIFICATION', 'API_TOKEN',
-             'SUPPORT_MESSAGE', 'RATING', 'COLLECTIONPOINT', 'PASSWORD_RESETS', 'LOGIN_ATTEMPT', 'APP_META'];
+             'SUPPORT_MESSAGE', 'RATING', 'COLLECTIONPOINT', 'PASSWORD_RESETS', 'LOGIN_ATTEMPT', 'APP_META', 'EMERGENCY_CONTACT'];
     try {
         $r = $conn->query("SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS
                            WHERE CONSTRAINT_SCHEMA = DATABASE()");

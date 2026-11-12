@@ -139,6 +139,16 @@ class Api {
     return r;
   }
 
+  // ---------------- جهات اتصال الطوارئ (للحاج) ----------------
+  Future<List<EmergencyContact>> emergencyContacts() async {
+    final r = await get('me.php');
+    return ((r['emergency_contacts'] as List?) ?? const []).map((e) => EmergencyContact.fromJson(Map<String, dynamic>.from(e))).toList();
+  }
+
+  Future<ApiResult> addEmergencyContact(Map<String, dynamic> data) => send('me.php', {'action': 'emergency_add', ...data});
+
+  Future<ApiResult> deleteEmergencyContact(int id) => send('me.php', {'action': 'emergency_delete', 'contact_id': id});
+
   Future<ApiResult> changePassword(String current, String next) =>
       send('me.php', {'action': 'password', 'current_password': current, 'new_password': next});
 

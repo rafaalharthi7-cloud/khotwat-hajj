@@ -525,6 +525,33 @@ function booking_detail($booking_id) {
               WHERE b.booking_id = ?", 'i', [(int)$booking_id]);
     return $b;
 }
+// ---------- جهات اتصال الطوارئ (للحاج، حتى 3) ----------
+const EMERGENCY_MAX = 3;
+function emergency_contacts($user_id) {
+    return array_map(function ($c) {
+        return ['contact_id' => (int)$c['contact_id'], 'contact_name' => $c['contact_name'], 'relation' => $c['relation'],
+                'country_code' => $c['country_code'], 'contact_phone' => $c['contact_phone'],
+                'phone' => full_phone(['phone' => $c['contact_phone'], 'country_code' => $c['country_code']])];
+    }, rows("SELECT * FROM EMERGENCY_CONTACT WHERE user_id = ? ORDER BY contact_id", 'i', [(int)$user_id]));
+}
+function add_emergency_contact($user_id, array $d) {
+    $name = mb_substr(trim(strip_tags($d['contact_name'] ?? '')), 0, 100);
+    $rel = mb_substr(trim(strip_tags($d['relation'] ?? '')), 0, 40) ?: null;
+    $phone = preg_replace('/[^0-9]/', '', (string)($d['contact_phone'] ?? ''));
+    $cc = array_key_exists($d['country_code'] ?? '', country_codes()) ? $d['country_code'] : '+966';
+    if (mb_strlen($name) < 2) return [false, 'اكتب اسم جهة الاتصال.', null];
+    if (strlen($phone) < 7 || strlen($phone) > 15) return [false, 'رقم جوال جهة الاتصال غير صحيح.', null];
+    if ((int)scalar("SELECT COUNT(*) FROM EMERGENCY_CONTACT WHERE user_id = ?", 'i', [(int)$user_id]) >= EMERGENCY_MAX)
+        return [false, 'تقدر تضيف ' . EMERGENCY_MAX . ' جهات اتصال بحد أقصى. احذف وحدة عشان تضيف غيرها.', null];
+    q("INSERT INTO EMERGENCY_CONTACT (user_id, contact_name, relation, country_code, contact_phone) VALUES (?,?,?,?,?)", 'issss',
+      [(int)$user_id, $name, $rel, $cc, $phone]);
+    return [true, 'تمت إضافة جهة الاتصال.', null];
+}
+function delete_emergency_contact($user_id, $contact_id) {
+    q("DELETE FROM EMERGENCY_CONTACT WHERE contact_id = ? AND user_id = ?", 'ii', [(int)$contact_id, (int)$user_id]);
+    return [true, 'تم حذف جهة الاتصال.', null];
+}
+
 // نفس شكل البيانات للموقع والتطبيق. $with_contact = بيانات تواصل الحاج (للفريق والمتطوع المعيّن فقط)
 function booking_public(array $b, $with_contact = false) {
     $out = [
@@ -551,6 +578,7 @@ function booking_public(array $b, $with_contact = false) {
             'condition_type' => $b['renter_condition'], 'condition_note' => $b['renter_condition_note'] ?? null,
             'condition_text' => condition_text(['has_condition' => $b['renter_has_condition'], 'condition_type' => $b['renter_condition'], 'condition_note' => $b['renter_condition_note'] ?? null]),
             'blood_type' => $b['renter_blood'],
+            'emergency_contacts' => emergency_contacts((int)$b['renter_id']),
         ];
     }
     return $out;

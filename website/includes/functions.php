@@ -123,6 +123,16 @@ function show_alert($message, $type = 'info') {
     return '<div class="alert alert-' . e($type) . '" role="status"><i class="fa-solid fa-' . $icon . '"></i><span>' . $message . '</span></div>';
 }
 // نافذة تنبيه في نص الشاشة (مثل: «الرجاء الموافقة على الشروط والأحكام»)
+// جهات اتصال الطوارئ للحاج (تظهر للدفّاع المعيّن وفريق العمليات)
+function emergency_rows(array $contacts) {
+    if (!$contacts) return '<div class="summary-row"><span>جهات الطوارئ</span><strong class="muted">لم يضف الحاج جهات اتصال</strong></div>';
+    $h = '';
+    foreach ($contacts as $c) {
+        $h .= '<div class="summary-row"><span>طوارئ: ' . e($c['contact_name']) . ($c['relation'] ? ' (' . e($c['relation']) . ')' : '') . '</span>'
+            . '<strong dir="ltr"><a href="tel:' . e(preg_replace('/\s/', '', $c['phone'])) . '">' . e($c['phone']) . '</a></strong></div>';
+    }
+    return $h;
+}
 function modal_alert(array $messages) {
     $p = '';
     foreach ($messages as $m) $p .= '<p>' . e($m) . '</p>';
