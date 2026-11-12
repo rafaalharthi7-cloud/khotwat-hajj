@@ -3,6 +3,10 @@
 قاعدة بيانات **واحدة** يستخدمها الموقع (`website/`) والتطبيق (`first_app/` عن طريق `api/`).
 المصدر: [`database/schema.sql`](../database/schema.sql) — والقواعد كلها في `website/includes/core.php`.
 
+![مخطط قاعدة البيانات](erd.png)
+
+الصورة مرسومة بـ Graphviz من [`erd.dot`](erd.dot) (ونسخة [`erd.svg`](erd.svg) تتكبّر بدون ما تضيع).
+
 ```mermaid
 erDiagram
     USER ||--o| DRIVER : "متطوع دفّاع"
