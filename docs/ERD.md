@@ -25,6 +25,7 @@ erDiagram
     BOOKING ||--o{ RATING : "تقييم الحجز"
     USER ||--o{ SUPPORT_MESSAGE : "يراسل"
     USER ||--o{ PASSWORD_RESETS : "يطلب"
+    USER ||--o{ SUPPORT_MESSAGE : "يرد (موظف الدعم)"
 
     USER {
         int user_id PK
@@ -38,6 +39,7 @@ erDiagram
         varchar gender
         tinyint has_condition
         varchar condition_type
+        varchar condition_note "شرح الحالة (إلزامي مع «أخرى»)"
         varchar blood_type
         varchar photo_url
         timestamp created_at
@@ -46,7 +48,7 @@ erDiagram
         int driver_id PK,FK "USER.user_id"
         varchar national_id
         varchar organization_name
-        varchar status "pending | approved | rejected | suspended"
+        varchar status "pending | approved | rejected | suspended (رجال فقط)"
         tinyint is_online
         int current_zone_id FK
         int approved_by FK
@@ -54,8 +56,9 @@ erDiagram
     }
     STAFF {
         int staff_id PK,FK "USER.user_id"
-        varchar staff_role "admin | supervisor"
-        int zone_id FK "للمشرف فقط"
+        varchar staff_role "admin | supervisor | support"
+        varchar status "pending | approved | rejected"
+        int zone_id FK "مشرف العربات (اختياري)"
         varchar job_title
         int created_by FK
         timestamp created_at
@@ -161,8 +164,16 @@ erDiagram
         varchar email
         varchar subject
         text message
-        varchar status
+        varchar status "new | answered | closed"
+        text reply
+        int replied_by FK "موظف الدعم"
+        datetime replied_at
         timestamp created_at
+    }
+    LOGIN_ATTEMPT {
+        char k PK "بريد + IP (مشفّر)"
+        int attempts "5 محاولات خطأ = إيقاف 15 دقيقة"
+        datetime last_at
     }
     PASSWORD_RESETS {
         int reset_id PK
@@ -196,9 +207,35 @@ stateDiagram-v2
 
 ## الأدوار والصلاحيات
 
-| الدور | البوابة | الصلاحيات |
+| الدور | اختيار الحساب عند الدخول/التسجيل | الصلاحيات |
 |---|---|---|
-| حاج (`renter`) | مستخدمو خطوة حاج → حاج | يحجز، يستلم ويرجّع بالـ QR، يطلب دفّاع، يلغي قبل الاستلام، يقيّم |
-| متطوع (`driver`) | مستخدمو خطوة حاج → متطوع | بعد اعتماد المدير: متاح/غير متاح، يقبل/يعتذر عن الطلبات، يستلم ويرجّع العربة مع الحاج |
-| مدير النظام (`staff` + `admin`) | مركز العمليات | كل المناطق: «لم تُسلَّم»، الصيانة، اعتماد المتطوعين، إنشاء الموظفين، المناطق والعربات، رموز QR |
-| مشرف منطقة (`staff` + `supervisor`) | مركز العمليات | منطقته فقط: «لم تُسلَّم»، الصيانة، QR منطقته |
+| حاج (`renter`) | حاج / معتمر | يحجز، يستلم ويرجّع بالـ QR، يطلب دفّاع، يلغي قبل الاستلام، يقيّم، يعدّل بياناته وحالته الصحية |
+| متطوع (`driver`، رجال فقط) | متطوع دفّاع | يقدّم طلب تطوع ← بعد اعتماد المدير: متاح/غير متاح في منطقة، يقبل/يعتذر، يشوف جوال الحاج وحالته الصحية |
+| مدير النظام (`staff` + `admin`) | فريق خطوة حاج | كل شي: «لم تُسلَّم»، الصيانة، اعتماد المتطوعين وطلبات الموظفين، فريق العمل، المناطق والعربات، رموز QR، الدعم |
+| مشرف العربات (`staff` + `supervisor`) | فريق خطوة حاج | «لم تُسلَّم»، الصيانة، المناطق والعربات، رموز QR (كل المناطق أو منطقته) |
+| موظف الدعم (`staff` + `support`) | فريق خطوة حاج | رسائل الدعم، الرد، كلمة مرور مؤقتة لمن نسي |
+
+أول حساب يسجّل في «فريق خطوة حاج» يصير مدير النظام. بعده كل طلب انضمام ينتظر اعتماد المدير.
+
+## الشاشات ↔ الجداول ↔ الـ API (عشان التطبيق يطابق الموقع)
+
+| الشاشة | صفحة الموقع | شاشة التطبيق | الـ API | الجداول |
+|---|---|---|---|---|
+| الدخول (3 أنواع) | `login.php?type=` | `login_screen.dart` | `auth_login.php` | USER, DRIVER, STAFF, LOGIN_ATTEMPT, API_TOKEN |
+| التسجيل (3 أنواع) | `register.php?type=` | `signup_screen.dart` | `auth_register.php` | USER, DRIVER, STAFF, NOTIFICATION |
+| نسيت كلمة المرور | `forgot.php` | حوار في `login_screen.dart` | `forgot.php` | SUPPORT_MESSAGE |
+| اختيار المنطقة | `carts.php` | `zones_screen.dart` | `get_zones.php` | ZONE, CART |
+| تأكيد الحجز | `checkout.php` | `checkout_screen.dart` | `create_booking.php` | BOOKING, CART, DRIVER_REQUEST |
+| التذكرة (استلام/تسليم/إلغاء) | `ticket.php` | `ticket_screen.dart` | `booking.php` | BOOKING, CART_RETURN, RATING |
+| مسح QR المنطقة | `scan.php` | `scan_screen.dart` | `booking.php` | ZONE, BOOKING, CART_RETURN |
+| حجوزاتي | `profile.php` | `history_screen.dart` | `bookings.php` | BOOKING |
+| لوحة المتطوع | `driver_requests.php` | `driver_home.dart` | `driver.php` | DRIVER, DRIVER_REQUEST, BOOKING |
+| حسابي وتعديل البيانات | `account.php` | `account_screen.dart`, `edit_profile_screen.dart` | `me.php` | USER, DRIVER, STAFF |
+| التنبيهات | `notifications.php` | `notifications_screen.dart` | `notifications.php` | NOTIFICATION |
+| الدعم | `contact.php` | `support_screen.dart` | `support.php` | SUPPORT_MESSAGE |
+| مركز العمليات | `ops.php` | `ops_home.dart` | `ops.php` | BOOKING, CART, ZONE |
+| رسائل الدعم | `ops_support.php` | `ops_support.dart` | `ops.php?view=support` | SUPPORT_MESSAGE |
+| المتطوعين | `ops_volunteers.php` | `ops_volunteers.dart` | `ops.php?view=volunteers` | DRIVER |
+| فريق العمل | `ops_staff.php` | `ops_staff.dart` | `ops.php?view=staff` | STAFF |
+| المناطق والعربات | `admin_zones.php` | (الموقع فقط) | — | ZONE, CART |
+| رموز QR | `ops_qr.php` | (الموقع فقط) | — | ZONE |
