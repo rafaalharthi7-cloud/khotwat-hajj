@@ -1,0 +1,70 @@
+import 'package:flutter/material.dart';
+
+import 'api.dart';
+import 'router.dart';
+import 'theme.dart';
+
+final navigatorKey = GlobalKey<NavigatorState>();
+
+void main() {
+  runApp(const KhotwatHajApp());
+}
+
+class KhotwatHajApp extends StatelessWidget {
+  const KhotwatHajApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    // الجلسة انتهت (401) → نرجع للشاشة الرئيسية
+    Api.I.onSessionExpired = () => navigatorKey.currentState?.pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => homeFor(null)),
+          (_) => false,
+        );
+    return MaterialApp(
+      title: 'خطوة حاج',
+      navigatorKey: navigatorKey,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.theme,
+      locale: const Locale('ar'),
+      builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
+      home: const SplashScreen(),
+    );
+  }
+}
+
+/// يفتح الجلسة المحفوظة ويوجّه كل مستخدم لصفحته
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  Future<void> _start() async {
+    try {
+      await Api.I.loadSession();
+    } catch (_) {
+      // بدون إنترنت أو انتهت الجلسة: نعرض الصفحة الرئيسية
+    }
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => homeFor(Api.I.user)));
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: AppTheme.primaryDark,
+        body: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Image.asset('assets/logo_full.png', width: 240, height: 240),
+            const SizedBox(height: 28),
+            const CircularProgressIndicator(color: AppTheme.secondaryColor),
+          ]),
+        ),
+      );
+}
