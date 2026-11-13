@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../api.dart';
 import '../../models.dart';
+import '../../notifications.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../account_screen.dart';
@@ -25,15 +26,37 @@ class _DriverHomeState extends State<DriverHome> {
   Timer? poll;
   int? zoneChoice;
   bool busy = false;
+  // الطلبات اللي سبق نبّهنا عنها (عشان ما يتكرر التنبيه)
+  final Set<int> _seenOffers = {}, _seenCollections = {};
 
   @override
   void initState() {
     super.initState();
+    AppNotifications.I.requestPermission();
     _load();
-    // تحديث تلقائي كل 20 ثانية عشان الطلبات الجديدة توصل (مثل الموقع)
+    // تحديث تلقائي كل 20 ثانية عشان الطلبات الجديدة توصل وينبّه الجوال (حتى لو هو في صفحة «حسابي»)
     poll = Timer.periodic(const Duration(seconds: 20), (_) {
-      if (tab == 0 && mounted && !busy) _load();
+      if (!mounted || busy) return;
+      if (tab == 0) {
+        _load();
+      } else {
+        Api.I.driverDashboard().then(_alertNew).catchError((_) {});
+      }
     });
+  }
+
+  /// تنبيه بالجوال لكل طلب جديد أو عربة جديدة في نقاط الحافلات
+  void _alertNew(DriverDashboard d) {
+    for (final o in d.offers) {
+      if (_seenOffers.add(o.requestId)) {
+        AppNotifications.I.show(o.requestId, 'طلب مساعدة جديد', 'حاج يحتاج دفّاع في «${o.zoneName}»${o.hasCondition ? ' · عنده حالة صحية' : ''}. رد قبل ما تنتهي المهلة.');
+      }
+    }
+    for (final c in d.collections) {
+      if (_seenCollections.add(c.id)) {
+        AppNotifications.I.show(100000 + c.id, 'عربة بانتظار الاستلام', 'الحاج ترك العربة #${c.cartId} في «${c.fromZoneName}». استلمها ورجّعها لأقرب منطقة.');
+      }
+    }
   }
 
   @override
@@ -50,6 +73,7 @@ class _DriverHomeState extends State<DriverHome> {
         }());
     final (d, _) = await future!;
     zoneChoice ??= d.currentZoneId;
+    _alertNew(d);
   }
 
   Future<void> _act(String action, [Map<String, dynamic> extra = const {}]) async {

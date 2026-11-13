@@ -110,5 +110,37 @@ require_once 'includes/header.php';
         </div>
     <?php endforeach; ?>
 </div>
-<?php if ($d['is_online']): ?><script>setTimeout(function () { location.reload(); }, 20000);</script><?php endif; ?>
+<?php if ($d['is_online']):
+    $alerts = [];
+    foreach ($d['offers'] as $o) $alerts[] = ['k' => 'r' . $o['request_id'], 't' => 'طلب مساعدة جديد', 'b' => 'حاج يحتاج دفّاع في «' . $o['zone_name'] . '»' . ($o['has_condition'] ? ' · عنده حالة صحية' : '') . '.'];
+    foreach ($d['collections'] as $c) $alerts[] = ['k' => 'c' . $c['collection_id'], 't' => 'عربة بانتظار الاستلام', 'b' => 'الحاج ترك العربة #' . $c['cart_id'] . ' في «' . $c['from_zone_name'] . '».']; ?>
+<div class="notify-bar" id="notifyBar" hidden>
+    <span><i class="fa-solid fa-bell"></i> فعّل التنبيهات عشان يوصلك طلب المساعدة حتى لو الصفحة بالخلفية.</span>
+    <button type="button" class="btn btn-primary btn-sm" id="notifyBtn">تفعيل التنبيهات</button>
+</div>
+<script>
+// تنبيهات المتصفح للدفّاع: طلب جديد أو عربة في نقطة حافلات (مع صوت الجهاز)
+(function () {
+    var alerts = <?php echo json_encode($alerts, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+    var seen = [];
+    try { seen = JSON.parse(localStorage.getItem('kh_seen_alerts') || '[]'); } catch (e) {}
+    var fresh = alerts.filter(function (a) { return seen.indexOf(a.k) === -1; });
+    if ('Notification' in window) {
+        if (Notification.permission === 'granted') {
+            fresh.forEach(function (a) { try { new Notification(a.t, { body: a.b, tag: a.k, icon: 'assets/images/logo.png', requireInteraction: true }); } catch (e) {} });
+        } else if (Notification.permission !== 'denied') {
+            var bar = document.getElementById('notifyBar'); bar.hidden = false;
+            document.getElementById('notifyBtn').onclick = function () { Notification.requestPermission().then(function (p) { if (p === 'granted') bar.hidden = true; }); };
+        }
+    }
+    if (fresh.length) {
+        var t = document.title, n = 0;
+        var iv = setInterval(function () { document.title = (n++ % 2) ? t : '🔔 (' + fresh.length + ') طلب جديد'; }, 1000);
+        setTimeout(function () { clearInterval(iv); document.title = t; }, 15000);
+    }
+    try { localStorage.setItem('kh_seen_alerts', JSON.stringify(seen.concat(fresh.map(function (a) { return a.k; })).slice(-200))); } catch (e) {}
+    setTimeout(function () { location.reload(); }, 20000);
+})();
+</script>
+<?php endif; ?>
 <?php require_once 'includes/footer.php'; ?>

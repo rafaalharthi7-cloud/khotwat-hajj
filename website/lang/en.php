@@ -377,6 +377,8 @@ return [
 'تم الاعتذار عن المهمة، ورجعت لباقي المتطوعين.' => 'You declined the task; it is back with the other volunteers.', 'المهمة غير موجودة.' => 'Task not found.',
 'رجّع العربة لمنطقة عربات (باب حرم)، مو نقطة حافلات.' => 'Return the cart to a cart zone (Haram gate), not a bus point.',
 
+'فعّل التنبيهات عشان يوصلك طلب المساعدة حتى لو الصفحة بالخلفية.' => 'Turn on notifications so help requests reach you even when the page is in the background.', 'تفعيل التنبيهات' => 'Turn on notifications',
+'طلب جديد' => 'New request',
 // ---------- أنماط فيها أسماء ----------
 '~' => [
     '/^(.+) بيساعدك في دفع العربة — جواله: (.+)$/u' => '$1 will push your cart — mobile: $2',
@@ -390,6 +392,8 @@ return [
     '/^سجّل (.+)$/u' => 'Registered $1',
     '/^(.+) · مع (.+)$/u' => '$1 · with $2',
     '/^منذ (.+)$/u' => 'since $1',
+    '/^حاج يحتاج دفّاع في «(.+)»( · عنده حالة صحية)?\.$/u' => 'A pilgrim needs a pusher at “$1”.',
+    '/^الحاج ترك العربة #(\d+) في «(.+)»\.$/u' => 'A pilgrim left cart #$1 at “$2”.',
     '/^تم التسليم الذاتي في «(.+)»\. تقدر تركب الحافلة الحين، ومتطوع بيستلم العربة ويرجّعها\. رحلة سعيدة!$/u' => 'Self hand-over done at “$1”. You can take the bus now; a volunteer will collect and return the cart. Have a good trip!',
     '/^تسليم ذاتي للعربة رقم (\d+) في (.+)$/u' => 'Self hand-over of cart no. $1 at $2',
     '/^استلمتها من (.+)\.$/u' => 'Collected from $1.',
