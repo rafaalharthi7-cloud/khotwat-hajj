@@ -60,7 +60,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 child: const Text('خدمة مجانية للحجاج والمعتمرين', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.primaryDark)),
               ),
               const SizedBox(height: 12),
-              const Text('احجز أقرب عربة نقل متاحة في مكة', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold, height: 1.4)),
+              const Text('احجز أقرب عربة متاحة في مكة', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold, height: 1.4)),
               const SizedBox(height: 8),
               const Text('اختر المنطقة، والنظام يخصص لك عربة جاهزة — ومع متطوع «دفّاع» لو تحتاج مساعدة.',
                   style: TextStyle(color: Color(0xFFDDD4C3), height: 1.6)),

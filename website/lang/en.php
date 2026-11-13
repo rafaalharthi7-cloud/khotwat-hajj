@@ -8,7 +8,7 @@ return [
 // ---------- عام ----------
 'خطوة حاج' => 'Khatwa Hajj',
 'خطوة حاج | راحتك تبدأ من هنا' => 'Khatwa Hajj | Your comfort starts here',
-'خطوة حاج — احجز أقرب عربة نقل متاحة في مكة' => 'Khatwa Hajj — Book the nearest available cart in Makkah',
+'خطوة حاج — احجز أقرب عربة متاحة في مكة' => 'Khatwa Hajj — Book the nearest available cart in Makkah',
 '© {0} خطوة حاج — جميع الحقوق محفوظة' => '© {0} Khatwa Hajj — All rights reserved',
 'هدفنا نساعد الحجاج والمعتمرين يحصلون على تجربة أفضل وأسهل خلال رحلتهم، بأقل وقت انتظار وأكثر راحة. الخدمة مجانية بالكامل.' => 'We help pilgrims and Umrah performers enjoy an easier, more comfortable journey with less waiting. The service is completely free.',
 'روابط سريعة' => 'Quick links', 'الحساب' => 'Account', 'تواصل معنا' => 'Contact us',
@@ -139,7 +139,7 @@ return [
 // ---------- الصفحة الرئيسية ----------
 'خدمة مجانية للحجاج والمعتمرين' => 'A free service for pilgrims', 'خدمة مجانية' => 'Free service',
 'احجز عربة مجانًا، ومعها متطوع لو تحتاج' => 'Book a cart for free, with a volunteer if you need one',
-'خطوة حاج منصة مجانية توفّر عربات نقل لكبار السن وذوي الاحتياجات الخاصة من الحجاج والمعتمرين في مكة المكرمة. اختر أقرب نقطة لك، والنظام يحجز لك عربة جاهزة تستلمها بمسح QR خلال 30 دقيقة، ومعها متطوع يدفعها لك إذا احتجت.' => 'Khatwa Hajj is a free platform that provides transport carts for elderly pilgrims and those with special needs in Makkah. Pick the nearest point, the system books a ready cart that you pick up by scanning a QR within 30 minutes, with a volunteer to push it if you need one.',
+'خطوة حاج منصة مجانية توفّر عربات لكبار السن وذوي الاحتياجات الخاصة من الحجاج والمعتمرين في مكة المكرمة. اختر أقرب نقطة لك، والنظام يحجز لك عربة جاهزة تستلمها بمسح QR خلال 30 دقيقة، ومعها متطوع يدفعها لك إذا احتجت.' => 'Khatwa Hajj is a free platform that provides carts for elderly pilgrims and those with special needs in Makkah. Pick the nearest point, the system books a ready cart that you pick up by scanning a QR within 30 minutes, with a volunteer to push it if you need one.',
 'احجز عربة' => 'Book a cart', 'ابدأ الحجز' => 'Start booking', 'تطوّع معنا' => 'Volunteer with us', 'جاهز تحجز عربتك؟' => 'Ready to book your cart?',
 'عربة متاحة الآن' => 'carts available now', '{0} عربة متاحة الآن' => '{0} carts available now', 'إجمالي العربات' => 'Total carts', 'منطقة خدمة' => 'Service zones',
 'متطوعين متاحين' => 'Volunteers available', 'مهام منجزة' => 'Completed tasks', 'المتطوعين الدفّاعين' => 'Volunteer pushers',
@@ -316,7 +316,7 @@ return [
 'سجّل من «انضم كمتطوع دفّاع»، وبعد ما تعتمد الإدارة طلبك تقدر تدخل وتستقبل الطلبات.' => 'Register via “Join as a volunteer pusher”; once approved you can log in and receive requests.',
 
 // ---------- من نحن / الشروط / الخريطة / التقييمات ----------
-'أهدافنا' => 'Our goals', 'خدمة توفّر عربات نقل للحجاج والمعتمرين في مكة المكرمة، وبالأخص كبار السن وذوي الاحتياجات الخاصة. كل العربات ملك خطوة حاج ونتولى متابعتها بأنفسنا، والخدمة مجانية بالكامل.' => 'A service providing transport carts for pilgrims in Makkah, especially the elderly and people with special needs. All carts are owned and managed by Khatwa Hajj, and the service is completely free.',
+'أهدافنا' => 'Our goals', 'خدمة توفّر عربات للحجاج والمعتمرين في مكة المكرمة، وبالأخص كبار السن وذوي الاحتياجات الخاصة. كل العربات ملك خطوة حاج ونتولى متابعتها بأنفسنا، والخدمة مجانية بالكامل.' => 'A service providing carts for pilgrims in Makkah, especially the elderly and people with special needs. All carts are owned and managed by Khatwa Hajj, and the service is completely free.',
 'نساعد الحجاج والمعتمرين يحصلون على رحلة أيسر وأكرم، بأقل وقت انتظار.' => 'We help pilgrims have an easier, more dignified journey with minimal waiting.',
 'كل العربات ملك خطوة حاج، تفحصها الشركة قبل ما تنزل للاستخدام، وبعضها متبرَّع بها من أفراد أو جهات خيرية.' => 'All carts are owned by Khatwa Hajj and inspected before use; some were donated by individuals or charities.',
 'أي شخص يقدر يتبرّع بعربة، ونحن نفحصها ونديرها نيابة عنه.' => 'Anyone can donate a cart; we inspect and manage it on their behalf.',
