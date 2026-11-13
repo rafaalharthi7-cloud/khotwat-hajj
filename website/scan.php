@@ -22,8 +22,16 @@ $bid = $me['role'] === 'driver'
     ? scalar("SELECT booking_id FROM BOOKING WHERE driver_id = ? AND status IN (" . OPEN_STATUSES . ") ORDER BY booking_id DESC LIMIT 1", 'i', [(int)$me['user_id']])
     : (open_booking_for_renter($me['user_id'])['booking_id'] ?? null);
 $b = $bid ? booking_detail($bid) : null;
+// الدفّاع: عربة يرجّعها من نقطة حافلات
+$coll = (!$b && $me['role'] === 'driver') ? (list_collections("'assigned'", $me['user_id'])[0] ?? null) : null;
 
 $error = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $coll && ($_POST['action'] ?? '') === 'collect') {
+    csrf_check();
+    [$ok, $msg] = collection_finish($me['user_id'], $coll['collection_id'], $code);
+    if ($ok) { flash($msg); redirect('driver_requests.php'); }
+    $error = $msg;
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $b) {
     csrf_check();
     if (($_POST['action'] ?? '') === 'pickup') {
@@ -46,6 +54,17 @@ require_once 'includes/header.php';
             <p>ما تعرّفنا على هذا الكود. امسح QR المنطقة الموجود في نقطة الاستلام/الإرجاع، أو اكتب الكود المطبوع تحته.</p>
             <form method="GET" class="manual-code"><input name="code" class="form-control" placeholder="كود المنطقة" required><button class="btn btn-primary">متابعة</button></form>
         </div>
+
+    <?php elseif (!$b && $coll): ?>
+        <form method="POST" class="form-card">
+            <?php echo csrf_field(); ?>
+            <input type="hidden" name="code" value="<?php echo e($code); ?>">
+            <input type="hidden" name="action" value="collect">
+            <div class="big-icon"><i class="fa-solid fa-rotate-left"></i></div>
+            <h3 class="center">إرجاع العربة رقم <?php echo (int)$coll['cart_id']; ?> إلى <?php echo e($zone['zone_name']); ?></h3>
+            <p class="center muted">استلمتها من <?php echo e($coll['from_zone_name']); ?>.</p>
+            <button class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-flag-checkered"></i> تأكيد الإرجاع</button>
+        </form>
 
     <?php elseif (!$b): ?>
         <div class="form-card empty-state"><i class="fa-solid fa-ticket"></i>
@@ -70,7 +89,12 @@ require_once 'includes/header.php';
             <input type="hidden" name="code" value="<?php echo e($code); ?>">
             <input type="hidden" name="action" value="return">
             <div class="big-icon"><i class="fa-solid fa-rotate-left"></i></div>
-            <h3 class="center">إرجاع العربة رقم <?php echo (int)$b['cart_id']; ?> إلى <?php echo e($zone['zone_name']); ?></h3>
+            <?php if ($zone['zone_type'] === 'bus'): ?>
+                <h3 class="center">تسليم ذاتي للعربة رقم <?php echo (int)$b['cart_id']; ?> في <?php echo e($zone['zone_name']); ?></h3>
+                <p class="center muted">اترك العربة في النقطة واركب الحافلة. متطوع بيستلمها ويرجّعها.</p>
+            <?php else: ?>
+                <h3 class="center">إرجاع العربة رقم <?php echo (int)$b['cart_id']; ?> إلى <?php echo e($zone['zone_name']); ?></h3>
+            <?php endif; ?>
             <div class="form-group">
                 <label>وش حالة العربة؟</label>
                 <label class="choice"><input type="radio" name="condition" value="good" checked onchange="noteBox.hidden=true"><span><strong><i class="fa-solid fa-circle-check text-green"></i> سليمة</strong></span></label>

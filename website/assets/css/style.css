@@ -439,3 +439,4 @@ textarea.form-control { resize: vertical; }
 /* الإنجليزي (من اليسار لليمين): نقلب الأسهم */
 html[dir="ltr"] .fa-arrow-left, html[dir="ltr"] .fa-arrow-right, html[dir="ltr"] .fa-chevron-left, html[dir="ltr"] .fa-chevron-right,
 html[dir="ltr"] .fa-angle-left, html[dir="ltr"] .fa-angle-right, html[dir="ltr"] .fa-right-to-bracket, html[dir="ltr"] .fa-right-from-bracket { transform: scaleX(-1); }
+.kh-pin.bus span { background: var(--gold); color: #fff; }

@@ -2,7 +2,7 @@
 require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
 
-$zones = zone_overview($conn, false);
+$zones = array_values(array_filter(zone_overview($conn, false), function ($z) { return $z['zone_type'] !== 'bus'; })); // نقاط الحافلات للتسليم فقط
 $me = current_user();
 if ($me && $me['role'] !== 'pilgrim') redirect(home_for_role($me['role']));
 $open = $me ? open_booking_for_renter($me['user_id']) : null;

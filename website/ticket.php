@@ -99,6 +99,21 @@ require_once 'includes/header.php';
             </div>
         <?php endif; ?>
 
+        <?php if ($is_renter && in_array($st, ['active', 'overdue'], true)):
+            $busPoints = array_values(array_filter(zone_overview(), function ($z) { return $z['zone_type'] === 'bus' && $z['status'] !== 'closed'; })); ?>
+            <?php if ($busPoints): ?>
+            <div class="driver-box bus-box">
+                <h4><i class="fa-solid fa-bus"></i> خلصت وتبي تركب الحافلة؟</h4>
+                <p class="muted small-text">كمل بالعربة لأقرب نقطة حافلات (تودي لمواقف السيارات والفنادق)، واتركها هناك بـ<b>التسليم الذاتي</b>: امسح QR النقطة. متطوع بيستلم العربة ويرجّعها.</p>
+                <?php foreach ($busPoints as $bp): ?>
+                    <div class="summary-row"><span><i class="fa-solid fa-location-dot"></i> <?php echo e($bp['zone_name']); ?></span>
+                        <?php if ($bp['lat'] !== null): ?><strong><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<?php echo $bp['lat'] . ',' . $bp['lng']; ?>">الطريق</a></strong><?php endif; ?></div>
+                <?php endforeach; ?>
+                <button type="button" class="btn btn-outline btn-block" onclick="openScan()"><i class="fa-solid fa-qrcode"></i> تسليم ذاتي في نقطة الحافلات</button>
+            </div>
+            <?php endif; ?>
+        <?php endif; ?>
+
         <?php if ($is_renter): ?>
         <div class="driver-box">
             <h4><i class="fa-solid fa-hand-holding-heart"></i> المتطوع الدفّاع</h4>

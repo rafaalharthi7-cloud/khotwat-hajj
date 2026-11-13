@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'zone_save') {
         $id = (int)($_POST['zone_id'] ?? 0);
         $zname = mb_substr(trim($_POST['zone_name'] ?? ''), 0, 150);
-        $ztype = in_array($_POST['zone_type'] ?? '', ['gate', 'district', 'mashair'], true) ? $_POST['zone_type'] : 'district';
+        $ztype = in_array($_POST['zone_type'] ?? '', ['gate', 'district', 'mashair', 'bus'], true) ? $_POST['zone_type'] : 'district';
         $status = in_array($_POST['status'] ?? '', ['available', 'maintenance', 'closed'], true) ? $_POST['status'] : 'available';
         $cond = (($_POST['condition_status'] ?? 'good') === 'bad') ? 'bad' : 'good';
         $cap = max(0, (int)($_POST['capacity'] ?? 0));
@@ -111,6 +111,7 @@ require_once 'includes/header.php';
                 <option value="gate" <?php echo $z['zone_type'] === 'gate' ? 'selected' : ''; ?>>باب حرم</option>
                 <option value="district" <?php echo $z['zone_type'] === 'district' ? 'selected' : ''; ?>>حي</option>
                 <option value="mashair" <?php echo $z['zone_type'] === 'mashair' ? 'selected' : ''; ?>>مشعر (حج)</option>
+                <option value="bus" <?php echo $z['zone_type'] === 'bus' ? 'selected' : ''; ?>>نقطة حافلات (تسليم ذاتي)</option>
             </select>
         </label>
         <label>الحالة

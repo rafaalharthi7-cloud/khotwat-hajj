@@ -30,6 +30,9 @@ erDiagram
     USER ||--o{ SUPPORT_MESSAGE : "يراسل"
     USER ||--o{ PASSWORD_RESETS : "يطلب"
     USER ||--o{ EMERGENCY_CONTACT : "جهات الطوارئ (حتى 3)"
+    CART ||--o{ CART_COLLECTION : "تُستلم من نقطة حافلات"
+    ZONE ||--o{ CART_COLLECTION : "نقطة الحافلات"
+    USER ||--o{ CART_COLLECTION : "الدفّاع اللي يستلمها"
     USER ||--o{ SUPPORT_MESSAGE : "يرد (موظف الدعم)"
 
     USER {
@@ -174,6 +177,19 @@ erDiagram
         int replied_by FK "موظف الدعم"
         datetime replied_at
         timestamp created_at
+    }
+    CART_COLLECTION {
+        int collection_id PK
+        int cart_id FK
+        int from_zone_id FK "نقطة الحافلات (zone_type = bus)"
+        int booking_id FK
+        int driver_id FK "الدفّاع"
+        varchar status "waiting | assigned | done | cancelled"
+        varchar cart_condition "good | damaged"
+        int to_zone_id FK
+        timestamp created_at
+        datetime assigned_at
+        datetime done_at
     }
     EMERGENCY_CONTACT {
         int contact_id PK

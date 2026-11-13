@@ -2,7 +2,8 @@
 require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
 $zones = array_map('zone_public', zone_overview());
-$haram = array_values(array_filter($zones, function ($z) { return $z['zone_type'] !== 'mashair'; }));
+$haram = array_values(array_filter($zones, function ($z) { return !in_array($z['zone_type'], ['mashair', 'bus'], true); }));
+$bus = array_values(array_filter($zones, function ($z) { return $z['zone_type'] === 'bus'; }));
 $mashair = array_values(array_filter($zones, function ($z) { return $z['zone_type'] === 'mashair'; }));
 $page_title = 'الخريطة';
 require_once 'includes/header.php';
@@ -11,6 +12,7 @@ require_once 'includes/header.php';
 <h2 class="section-title"><i class="fa-solid fa-map-location-dot"></i> نقاط استلام وتسليم العربات</h2>
 <div class="map-tabs">
     <button type="button" class="on" data-group="haram"><i class="fa-solid fa-kaaba"></i> أبواب الحرم (<?php echo count($haram); ?>)</button>
+    <?php if ($bus): ?><button type="button" data-group="bus"><i class="fa-solid fa-bus"></i> نقاط الحافلات (<?php echo count($bus); ?>)</button><?php endif; ?>
     <?php if ($mashair): ?><button type="button" data-group="mashair"><i class="fa-solid fa-mountain-sun"></i> المشاعر (<?php echo count($mashair); ?>)</button><?php endif; ?>
     <button type="button" id="locBtn"><i class="fa-solid fa-location-crosshairs"></i> موقعي</button>
 </div>
@@ -19,10 +21,10 @@ require_once 'includes/header.php';
 
 <div class="point-list">
 <?php foreach ($zones as $z): ?>
-    <div class="point <?php echo $z['bookable'] ? '' : 'off'; ?>" data-id="<?php echo $z['zone_id']; ?>" data-group="<?php echo $z['zone_type'] === 'mashair' ? 'mashair' : 'haram'; ?>">
-        <span class="pin"><?php echo $z['bookable'] ? $z['carts_available'] : '—'; ?></span>
+    <div class="point <?php echo $z['bookable'] ? '' : 'off'; ?>" data-id="<?php echo $z['zone_id']; ?>" data-group="<?php echo $z['zone_type'] === 'mashair' ? 'mashair' : ($z['zone_type'] === 'bus' ? 'bus' : 'haram'); ?>">
+        <span class="pin"><?php echo $z['zone_type'] === 'bus' ? '<i class="fa-solid fa-bus"></i>' : ($z['bookable'] ? $z['carts_available'] : '—'); ?></span>
         <span><strong><?php echo e($z['zone_name']); ?></strong>
-            <small><?php echo $z['bookable'] ? $z['carts_available'] . ' عربة متاحة الآن' : e($z['block_reason']); ?></small></span>
+            <small><?php echo $z['zone_type'] === 'bus' ? 'اترك العربة هنا واركب الحافلة (تسليم ذاتي)' : ($z['bookable'] ? $z['carts_available'] . ' عربة متاحة الآن' : e($z['block_reason'])); ?></small></span>
         <?php if ($z['lat'] !== null): ?><a class="go muted" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<?php echo $z['lat'] . ',' . $z['lng']; ?>"><i class="fa-solid fa-diamond-turn-right"></i> الطريق</a><?php endif; ?>
         <?php if ($z['bookable']): ?><a class="go" href="cart.php?zone=<?php echo $z['zone_id']; ?>">احجز <i class="fa-solid fa-chevron-left"></i></a><?php endif; ?>
     </div>
@@ -37,13 +39,13 @@ if (!window.L) {
 } else {
     var map = L.map('map', { zoomControl: true });
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
-    var markers = {}, groups = { haram: [], mashair: [] };
+    var markers = {}, groups = { haram: [], mashair: [], bus: [] };
     Z.forEach(function (z) {
         if (z.lat === null) return;
-        var g = z.zone_type === 'mashair' ? 'mashair' : 'haram';
+        var g = z.zone_type === 'mashair' ? 'mashair' : (z.zone_type === 'bus' ? 'bus' : 'haram');
         groups[g].push([z.lat, z.lng]);
-        var icon = L.divIcon({ className: 'kh-pin ' + (z.bookable ? 'ok' : 'off'),
-            html: '<span><i style="transform:rotate(45deg);font-style:normal">' + (z.bookable ? z.carts_available : '–') + '</i></span><b>' + esc(z.zone_name) + '</b>', iconSize: null, iconAnchor: [18, 40] });
+        var icon = L.divIcon({ className: 'kh-pin ' + (z.zone_type === 'bus' ? 'bus' : (z.bookable ? 'ok' : 'off')),
+            html: '<span><i style="transform:rotate(45deg);font-style:normal">' + (z.zone_type === 'bus' ? '<i class="fa-solid fa-bus"></i>' : (z.bookable ? z.carts_available : '–')) + '</i></span><b>' + esc(z.zone_name) + '</b>', iconSize: null, iconAnchor: [18, 40] });
         markers[z.zone_id] = L.marker([z.lat, z.lng], { icon: icon }).addTo(map).bindPopup(
             '<b>' + esc(z.zone_name) + '</b><br>' + (z.bookable ? z.carts_available + ' عربة متاحة<br><a href="cart.php?zone=' + z.zone_id + '">احجز من هنا</a>' : esc(z.block_reason)) +
             '<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + z.lat + ',' + z.lng + '">افتح الطريق في الخرائط</a>');
@@ -51,7 +53,7 @@ if (!window.L) {
     function show(g) {
         document.querySelectorAll('.map-tabs [data-group]').forEach(function (b) { b.classList.toggle('on', b.dataset.group === g); });
         document.querySelectorAll('.point').forEach(function (p) { p.hidden = p.dataset.group !== g; });
-        if (groups[g].length) map.fitBounds(groups[g], { padding: [50, 50], maxZoom: g === 'haram' ? 17 : 13 });
+        if (groups[g].length) map.fitBounds(groups[g], { padding: [50, 50], maxZoom: g === 'mashair' ? 13 : 17 });
     }
     document.querySelectorAll('.map-tabs [data-group]').forEach(function (b) { b.onclick = function () { show(b.dataset.group); }; });
     document.querySelectorAll('.point').forEach(function (p) {

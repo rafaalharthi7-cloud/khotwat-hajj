@@ -10,6 +10,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     elseif ($a === 'offline')  [$ok, $msg] = driver_set_online($me['user_id'], false);
     elseif ($a === 'accept')   [$ok, $msg] = driver_respond($me['user_id'], (int)$_POST['request_id'], true);
     elseif ($a === 'reject')   [$ok, $msg] = driver_respond($me['user_id'], (int)$_POST['request_id'], false);
+    elseif ($a === 'collect_accept')  [$ok, $msg] = collection_accept($me['user_id'], (int)$_POST['collection_id']);
+    elseif ($a === 'collect_release') [$ok, $msg] = collection_release($me['user_id'], (int)$_POST['collection_id']);
     else { $ok = false; $msg = 'إجراء غير صحيح.'; }
     flash($msg, $ok ? 'success' : 'error');
     redirect('driver_requests.php');
@@ -17,6 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $d = driver_dashboard($me['user_id']);
 $zones = array_filter(zone_overview(), function ($z) { return $z['status'] !== 'closed'; });
 $task = $d['current_task'];
+$coll = $d['current_collection'];
 $page_title = 'لوحة المتطوع';
 require_once 'includes/header.php';
 ?>
@@ -58,6 +61,37 @@ require_once 'includes/header.php';
             </div>
             <a href="ticket.php?id=<?php echo $task['booking_id']; ?>" class="btn btn-primary btn-block"><i class="fa-solid fa-qrcode"></i> <?php echo $task['status'] === 'pending_pickup' ? 'استلام العربة (مسح QR)' : 'إرجاع العربة (مسح QR)'; ?></a>
         </div>
+    <?php endif; ?>
+
+    <?php if ($coll): ?>
+        <h3 class="section-title small"><i class="fa-solid fa-bus"></i> مهمتك: استلام عربة من نقطة حافلات</h3>
+        <div class="ticket">
+            <div class="ticket-head"><div><small>العربة #<?php echo $coll['cart_id']; ?></small><h2><?php echo e($coll['from_zone_name']); ?></h2></div></div>
+            <div class="ticket-body">
+                <div class="summary-row"><span>المطلوب</span><strong>استلم العربة من النقطة ورجّعها لأقرب منطقة</strong></div>
+                <?php if ($coll['cart_condition'] === 'damaged'): ?><div class="summary-row"><span>حالة العربة</span><strong class="text-red">بلّغ الحاج عن عطل</strong></div><?php endif; ?>
+                <?php if ($coll['lat'] !== null): ?><div class="summary-row"><span>الموقع</span><strong><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<?php echo $coll['lat'] . ',' . $coll['lng']; ?>">افتح الطريق في الخرائط</a></strong></div><?php endif; ?>
+            </div>
+            <form method="GET" action="scan.php" class="manual-code">
+                <input name="code" class="form-control" placeholder="كود المنطقة اللي رجّعت لها العربة (KZ…)" required>
+                <button class="btn btn-primary"><i class="fa-solid fa-flag-checkered"></i> إرجاع العربة</button>
+            </form>
+            <form method="POST" style="margin-top:8px"><?php echo csrf_field(); ?><input type="hidden" name="action" value="collect_release"><input type="hidden" name="collection_id" value="<?php echo $coll['collection_id']; ?>">
+                <button class="btn btn-ghost btn-block">اعتذار عن المهمة</button></form>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($d['collections']): ?>
+        <h3 class="section-title small"><i class="fa-solid fa-bus"></i> عربات في نقاط الحافلات <span class="count-pill"><?php echo count($d['collections']); ?></span></h3>
+        <?php foreach ($d['collections'] as $c): ?>
+            <div class="form-card offer">
+                <div class="offer-top"><strong><i class="fa-solid fa-location-dot"></i> <?php echo e($c['from_zone_name']); ?></strong>
+                    <span class="muted">العربة #<?php echo $c['cart_id']; ?> · من <?php echo (int)$c['minutes_waiting']; ?> دقيقة</span></div>
+                <p>الحاج تركها بالتسليم الذاتي. استلمها ورجّعها لأقرب منطقة.</p>
+                <form method="POST"><?php echo csrf_field(); ?><input type="hidden" name="action" value="collect_accept"><input type="hidden" name="collection_id" value="<?php echo $c['collection_id']; ?>">
+                    <button class="btn btn-primary" <?php echo ($task || $coll) ? 'disabled title="أنهِ مهمتك الحالية أول"' : ''; ?>><i class="fa-solid fa-check"></i> أستلمها أنا</button></form>
+            </div>
+        <?php endforeach; ?>
     <?php endif; ?>
 
     <h3 class="section-title small">طلبات المساعدة <?php if ($d['offers']): ?><span class="count-pill"><?php echo count($d['offers']); ?></span><?php endif; ?></h3>

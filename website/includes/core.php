@@ -389,6 +389,7 @@ function zone_overview($conn = null, $only_bookable = false) {
     return $out;
 }
 function zone_block_reason(array $z) {
+    if (($z['zone_type'] ?? '') === 'bus') return 'نقطة تسليم ذاتي (حافلات)';
     if ($z['status'] === 'closed') return (($z['zone_type'] ?? '') === 'mashair') ? 'تتوفر في موسم الحج' : 'مغلقة';
     if ($z['status'] === 'maintenance') return 'تحت الصيانة';
     if ($z['condition_status'] === 'bad') return 'تحتاج فحص';
@@ -685,13 +686,20 @@ function finish_booking(array $b, array $z, $by_user, $method, $condition, $note
     if ($condition === 'damaged' && !$note) $note = 'بلاغ عطل عند الإرجاع';
     $was_overdue = $b['status'] === 'overdue';
 
-    $done = in_tx(function () use ($b, $z, $by_user, $method, $condition, $note) {
+    $is_bus = ($z['zone_type'] ?? '') === 'bus';
+    $done = in_tx(function () use ($b, $z, $by_user, $method, $condition, $note, $is_bus) {
         $u = q("UPDATE BOOKING SET status='completed', ended_at=NOW(), driver_status=IF(driver_id IS NULL, 'not_requested', driver_status), fault_flag=? WHERE booking_id=? AND status IN ('active','overdue')",
                'ii', [$condition === 'damaged' ? 1 : 0, (int)$b['booking_id']]);
         if ($u->affected_rows !== 1) return false;
         q("INSERT INTO CART_RETURN (booking_id, cart_id, zone_id, returned_by, method, cart_condition, issue_note) VALUES (?,?,?,?,?,?,?)",
           'iiiisss', [(int)$b['booking_id'], (int)$b['cart_id'], (int)$z['zone_id'], (int)$by_user, $method, $condition, $note]);
-        if ($condition === 'damaged') {
+        if ($is_bus) {
+            // تسليم ذاتي في نقطة حافلات: العربة تنتظر دفّاع يرجّعها لمنطقة
+            q("UPDATE CART SET zone_id=?, status='collection', light_status='red', maintenance_note=? WHERE cart_id=?",
+              'isi', [(int)$z['zone_id'], $condition === 'damaged' ? $note : null, (int)$b['cart_id']]);
+            q("INSERT INTO CART_COLLECTION (cart_id, from_zone_id, booking_id, cart_condition) VALUES (?,?,?,?)",
+              'iiis', [(int)$b['cart_id'], (int)$z['zone_id'], (int)$b['booking_id'], $condition]);
+        } elseif ($condition === 'damaged') {
             q("UPDATE CART SET zone_id=?, status='maintenance', light_status='yellow', maintenance_note=?, maintenance_since=NOW() WHERE cart_id=?",
               'isi', [(int)$z['zone_id'], $note, (int)$b['cart_id']]);
         } else {
@@ -702,6 +710,11 @@ function finish_booking(array $b, array $z, $by_user, $method, $condition, $note
     });
     if (!$done) return [false, 'تم إنهاء هذا الحجز من قبل.', booking_public(booking_detail($b['booking_id']))];
 
+    if ($is_bus) {
+        notify_collection_drivers($z, (int)$b['cart_id']);
+        if ($b['driver_id'] && (int)$b['driver_id'] !== (int)$by_user) notify((int)$b['driver_id'], 'booking', 'انتهت المهمة', 'الحاج سلّم العربة #' . $b['cart_id'] . ' في «' . $z['zone_name'] . '». شكرًا لتطوعك.', (int)$b['booking_id']);
+        return [true, 'تم التسليم الذاتي في «' . $z['zone_name'] . '». تقدر تركب الحافلة الحين، ومتطوع بيستلم العربة ويرجّعها. رحلة سعيدة!', booking_public(booking_detail($b['booking_id']))];
+    }
     if ($condition === 'damaged') notify_staff($z['zone_id'], 'maintenance', 'عربة تحتاج صيانة', 'العربة #' . $b['cart_id'] . ' رجعت لـ«' . $z['zone_name'] . '» وفيها: ' . $note, (int)$b['booking_id']);
     if ($was_overdue && $method === 'zone_qr') notify_staff($b['zone_id'], 'returned', 'رجعت عربة متأخرة', 'العربة #' . $b['cart_id'] . ' رجعت لـ«' . $z['zone_name'] . '».', (int)$b['booking_id']);
     if ($method === 'staff') notify((int)$b['renter_id'], 'returned', 'تم استلام العربة', 'فريق خطوة حاج استلم العربة #' . $b['cart_id'] . ' وأُغلق الحجز.', (int)$b['booking_id']);
@@ -713,7 +726,64 @@ function finish_booking(array $b, array $z, $by_user, $method, $condition, $note
 // المتطوعين (الدفّاعين)
 // =====================================================================
 function driver_is_busy($driver_id) {
-    return (bool)row("SELECT 1 FROM BOOKING WHERE driver_id = ? AND status IN (" . OPEN_STATUSES . ") LIMIT 1", 'i', [(int)$driver_id]);
+    return (bool)row("SELECT 1 FROM BOOKING WHERE driver_id = ? AND status IN (" . OPEN_STATUSES . ") LIMIT 1", 'i', [(int)$driver_id])
+        || (bool)row("SELECT 1 FROM CART_COLLECTION WHERE driver_id = ? AND status = 'assigned' LIMIT 1", 'i', [(int)$driver_id]);
+}
+
+// ---------- استلام العربات من نقاط الحافلات (تسليم ذاتي) ----------
+function notify_collection_drivers(array $z, $cart_id) {
+    foreach (rows("SELECT d.driver_id FROM DRIVER d WHERE d.status = 'approved' AND d.is_online = 1") as $d) {
+        if (driver_is_busy((int)$d['driver_id'])) continue;
+        notify((int)$d['driver_id'], 'collection', 'عربة بانتظار الاستلام', 'الحاج ترك العربة #' . $cart_id . ' في «' . $z['zone_name'] . '». استلمها ورجّعها لأقرب منطقة.');
+    }
+    notify_staff($z['zone_id'], 'collection', 'تسليم ذاتي في نقطة حافلات', 'العربة #' . $cart_id . ' في «' . $z['zone_name'] . '» بانتظار دفّاع يستلمها.');
+}
+function collection_public(array $c) {
+    return ['collection_id' => (int)$c['collection_id'], 'cart_id' => (int)$c['cart_id'], 'status' => $c['status'],
+            'from_zone_id' => (int)$c['from_zone_id'], 'from_zone_name' => $c['from_zone_name'],
+            'lat' => $c['lat'] !== null ? (float)$c['lat'] : null, 'lng' => $c['lng'] !== null ? (float)$c['lng'] : null,
+            'cart_condition' => $c['cart_condition'], 'created_at' => $c['created_at'],
+            'minutes_waiting' => (int)$c['minutes_waiting'], 'driver_name' => $c['driver_name'] ?? null];
+}
+function list_collections($status_sql = "'waiting','assigned'", $driver_id = null) {
+    $sql = "SELECT cc.*, z.zone_name AS from_zone_name, z.lat, z.lng, u.full_name AS driver_name,
+                   TIMESTAMPDIFF(MINUTE, cc.created_at, NOW()) AS minutes_waiting
+            FROM CART_COLLECTION cc JOIN `ZONE` z ON z.zone_id = cc.from_zone_id LEFT JOIN `USER` u ON u.user_id = cc.driver_id
+            WHERE cc.status IN ($status_sql)" . ($driver_id ? ' AND cc.driver_id = ' . (int)$driver_id : '') . " ORDER BY cc.collection_id";
+    return array_map('collection_public', rows($sql));
+}
+function collection_accept($driver_id, $collection_id) {
+    $u = load_user($driver_id);
+    if (!$u || $u['role'] !== 'driver' || $u['driver_account_status'] !== 'approved') return [false, 'الحساب غير معتمد.', null];
+    if (driver_is_busy($driver_id)) return [false, 'عندك مهمة مفتوحة، أنهِها أول.', null];
+    $r = q("UPDATE CART_COLLECTION SET status='assigned', driver_id=?, assigned_at=NOW() WHERE collection_id=? AND status='waiting'", 'ii', [(int)$driver_id, (int)$collection_id]);
+    if ($r->affected_rows !== 1) return [false, 'أخذها متطوع ثاني.', null];
+    return [true, 'المهمة لك: توجّه لنقطة الحافلات واستلم العربة، وبعدها رجّعها لأقرب منطقة وامسح QR المنطقة.', null];
+}
+function collection_release($driver_id, $collection_id) {
+    q("UPDATE CART_COLLECTION SET status='waiting', driver_id=NULL, assigned_at=NULL WHERE collection_id=? AND driver_id=? AND status='assigned'", 'ii', [(int)$collection_id, (int)$driver_id]);
+    return [true, 'تم الاعتذار عن المهمة، ورجعت لباقي المتطوعين.', null];
+}
+// الدفّاع يرجّع العربة لمنطقة (مسح QR المنطقة)
+function collection_finish($driver_id, $collection_id, $code) {
+    $c = row("SELECT * FROM CART_COLLECTION WHERE collection_id=? AND driver_id=? AND status='assigned'", 'ii', [(int)$collection_id, (int)$driver_id]);
+    if (!$c) return [false, 'المهمة غير موجودة.', null];
+    $z = zone_by_code($code);
+    if (!$z) return [false, 'الكود غير صحيح. امسح QR المنطقة الموجود في نقطة الإرجاع.', null];
+    if ($z['zone_type'] === 'bus') return [false, 'رجّع العربة لمنطقة عربات (باب حرم)، مو نقطة حافلات.', null];
+    if ($z['status'] === 'closed') return [false, 'منطقة «' . $z['zone_name'] . '» مغلقة حاليًا، رجّع العربة لمنطقة ثانية.', null];
+    if (!zone_has_room($z['zone_id'], $c['cart_id'])) {
+        $alt = nearest_zone_with_room($z, $c['cart_id']);
+        return [false, 'منطقة «' . $z['zone_name'] . '» ممتلئة.' . ($alt ? ' أقرب منطقة فيها مكان: «' . $alt['zone_name'] . '».' : ''), null];
+    }
+    $damaged = $c['cart_condition'] === 'damaged';
+    in_tx(function () use ($c, $z, $damaged) {
+        if ($damaged) q("UPDATE CART SET zone_id=?, status='maintenance', light_status='yellow', maintenance_since=NOW() WHERE cart_id=?", 'ii', [(int)$z['zone_id'], (int)$c['cart_id']]);
+        else q("UPDATE CART SET zone_id=?, status='available', light_status='green', maintenance_note=NULL WHERE cart_id=?", 'ii', [(int)$z['zone_id'], (int)$c['cart_id']]);
+        q("UPDATE CART_COLLECTION SET status='done', to_zone_id=?, done_at=NOW() WHERE collection_id=?", 'ii', [(int)$z['zone_id'], (int)$c['collection_id']]);
+    });
+    if ($damaged) notify_staff($z['zone_id'], 'maintenance', 'عربة تحتاج صيانة', 'العربة #' . $c['cart_id'] . ' رجعت لـ«' . $z['zone_name'] . '» من نقطة الحافلات وفيها عطل.');
+    return [true, 'تم إرجاع العربة #' . $c['cart_id'] . ' إلى «' . $z['zone_name'] . '». شكرًا لتطوعك.', null];
 }
 // يرسل الطلب لأقرب المتطوعين المتاحين (نفس المنطقة أولًا)، بحد أقصى 5
 function dispatch_driver($booking_id) {
@@ -725,6 +795,7 @@ function dispatch_driver($booking_id) {
                    LEFT JOIN `ZONE` z ON z.zone_id = d.current_zone_id
                    WHERE d.status = 'approved' AND d.is_online = 1
                      AND d.driver_id NOT IN (SELECT driver_id FROM BOOKING WHERE driver_id IS NOT NULL AND status IN (" . OPEN_STATUSES . "))
+                     AND d.driver_id NOT IN (SELECT driver_id FROM CART_COLLECTION WHERE driver_id IS NOT NULL AND status = 'assigned')
                      AND d.driver_id NOT IN (SELECT driver_id FROM DRIVER_REQUEST WHERE booking_id = ?)", 'i', [(int)$booking_id]);
     usort($cands, function ($x, $y) use ($bz) {
         $dx = (int)$x['current_zone_id'] === (int)$bz['zone_id'] ? -1 : zone_distance2($bz, $x);
@@ -791,6 +862,8 @@ function driver_dashboard($driver_id) {
         'offers' => $offers,
         'current_task' => $cur ? booking_public(booking_detail($cur['booking_id']), true) : null,
         'completed_count' => $done, 'rating' => $avg !== null ? (float)$avg : null,
+        'collections' => $u['is_online'] ? list_collections("'waiting'") : [],
+        'current_collection' => (list_collections("'assigned'", $driver_id)[0] ?? null),
     ];
 }
 function driver_respond($driver_id, $request_id, $accept) {
@@ -901,6 +974,7 @@ function ops_dashboard(array $staff) {
         'pending_volunteers' => $staff['role'] === 'admin' ? (int)scalar("SELECT COUNT(*) FROM DRIVER WHERE status='pending'") : 0,
         'pending_staff' => $staff['role'] === 'admin' ? (int)scalar("SELECT COUNT(*) FROM STAFF WHERE status='pending'") : 0,
         'new_support' => staff_can($staff['role'], 'support') ? (int)scalar("SELECT COUNT(*) FROM SUPPORT_MESSAGE WHERE status='new'") : 0,
+        'collections' => staff_can($staff['role'], 'resolve') ? list_collections() : [],
         'role' => $staff['role'], 'permissions' => user_public($staff)['permissions'],
         'rules' => ['pickup_timeout_min' => PICKUP_TIMEOUT_MIN, 'return_due_hours' => RETURN_DUE_HOURS],
     ];

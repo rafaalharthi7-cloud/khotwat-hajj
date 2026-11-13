@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS `COLLECTIONPOINT` (
 CREATE TABLE IF NOT EXISTS `ZONE` (
     zone_id             INT AUTO_INCREMENT PRIMARY KEY,
     zone_name           VARCHAR(150) NOT NULL,
-    zone_type           VARCHAR(12)  NOT NULL DEFAULT 'district',  -- gate | district | mashair
+    zone_type           VARCHAR(12)  NOT NULL DEFAULT 'district',  -- gate | district | mashair | bus (نقطة حافلات: تسليم ذاتي فقط)
     collection_point_id INT NULL,
     lat                 DOUBLE NULL,
     lng                 DOUBLE NULL,
@@ -210,6 +210,24 @@ CREATE TABLE IF NOT EXISTS `LOGIN_ATTEMPT` (
     k        CHAR(40) PRIMARY KEY,
     attempts INT NOT NULL DEFAULT 0,
     last_at  DATETIME NOT NULL
+) CHARACTER SET utf8mb4;
+
+-- استلام عربة تركها الحاج في نقطة حافلات (تسليم ذاتي) — يستلمها دفّاع ويرجّعها لمنطقة
+CREATE TABLE IF NOT EXISTS `CART_COLLECTION` (
+    collection_id  INT AUTO_INCREMENT PRIMARY KEY,
+    cart_id        INT NOT NULL,
+    from_zone_id   INT NOT NULL,                                    -- نقطة الحافلات (ZONE.zone_type = bus)
+    booking_id     INT NULL,                                        -- الحجز اللي انتهى بالتسليم الذاتي
+    driver_id      INT NULL,                                        -- الدفّاع اللي قبل المهمة
+    status         VARCHAR(10) NOT NULL DEFAULT 'waiting',          -- waiting | assigned | done | cancelled
+    cart_condition VARCHAR(10) NOT NULL DEFAULT 'good',             -- good | damaged (من الحاج وقت التسليم)
+    to_zone_id     INT NULL,                                        -- المنطقة اللي رجعت لها
+    created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    assigned_at    DATETIME NULL,
+    done_at        DATETIME NULL,
+    CONSTRAINT fk_coll_cart FOREIGN KEY (cart_id) REFERENCES `CART`(cart_id),
+    CONSTRAINT fk_coll_zone FOREIGN KEY (from_zone_id) REFERENCES `ZONE`(zone_id),
+    CONSTRAINT fk_coll_driver FOREIGN KEY (driver_id) REFERENCES `USER`(user_id) ON DELETE SET NULL
 ) CHARACTER SET utf8mb4;
 
 -- جهات اتصال الطوارئ للحاج (حتى 3): تظهر للدفّاع المعيّن ولفريق العمليات فقط

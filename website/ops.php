@@ -107,6 +107,17 @@ function contact_block(array $b) {
 </section>
 
 <section class="ops-section">
+    <?php if (!empty($d['collections'])): ?>
+    <h2 class="section-title small"><i class="fa-solid fa-bus"></i> عربات في نقاط الحافلات (<?php echo count($d['collections']); ?>)</h2>
+    <div class="table-wrap"><table class="data-table stack">
+        <thead><tr><th>العربة</th><th>النقطة</th><th>الحالة</th><th>من</th></tr></thead><tbody>
+        <?php foreach ($d['collections'] as $c): ?>
+            <tr><td>#<?php echo $c['cart_id']; ?><?php echo $c['cart_condition'] === 'damaged' ? ' <span class="text-red">(عطل)</span>' : ''; ?></td><td><?php echo e($c['from_zone_name']); ?></td>
+                <td><?php echo $c['status'] === 'assigned' ? 'مع الدفّاع ' . e($c['driver_name']) : 'بانتظار دفّاع'; ?></td><td><?php echo (int)$c['minutes_waiting']; ?> دقيقة</td></tr>
+        <?php endforeach; ?>
+        </tbody></table></div>
+    <?php endif; ?>
+
     <h2 class="section-title small"><i class="fa-solid fa-screwdriver-wrench"></i> الصيانة (<?php echo count($d['maintenance']); ?>)</h2>
     <?php if ($canMaint): ?><form method="POST" class="form-card inline-form">
         <?php echo csrf_field(); ?><input type="hidden" name="action" value="maint_on">
