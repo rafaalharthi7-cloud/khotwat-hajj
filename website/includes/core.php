@@ -92,6 +92,27 @@ function nationality_list() {
 function condition_types() {
     return ['سكري','ضغط الدم','أمراض القلب','الربو / ضيق التنفس','أمراض الكلى','إعاقة حركية / صعوبة المشي','ضعف النظر','ألزهايمر / نسيان','أخرى'];
 }
+// احتياجات التواصل (سهولة الوصول): يختارها الحاج، وتظهر للمتطوع وفريق العمليات عشان يتواصلون معه بالطريقة المناسبة
+function access_needs_list() {
+    return ['deaf' => 'أصم (ما يسمع)', 'mute' => 'أبكم (ما يتكلم)', 'blind' => 'كفيف', 'low_vision' => 'ضعف نظر'];
+}
+function parse_access_needs($v) {
+    $v = is_array($v) ? $v : explode(',', (string)$v);
+    $ok = array_values(array_intersect(array_keys(access_needs_list()), array_map('trim', $v)));
+    return $ok ? implode(',', $ok) : null;
+}
+function access_needs_array($csv) { return $csv ? array_values(array_filter(explode(',', $csv))) : []; }
+// نص للمتطوع: «أصم (ما يسمع)، كفيف — تواصل معه بالكتابة / عرّفه بنفسك بصوت واضح»
+function access_needs_text($csv) {
+    $a = access_needs_array($csv);
+    if (!$a) return null;
+    $l = access_needs_list();
+    $t = implode('، ', array_map(function ($k) use ($l) { return $l[$k] ?? $k; }, $a));
+    $tips = [];
+    if (in_array('deaf', $a, true) || in_array('mute', $a, true)) $tips[] = 'تواصل معه بالكتابة (رسالة نصية)';
+    if (in_array('blind', $a, true) || in_array('low_vision', $a, true)) $tips[] = 'عرّفه بنفسك بصوت واضح وساعده يوصل للعربة';
+    return $t . ($tips ? ' · ' . implode('، ', $tips) : '');
+}
 function blood_types() { return ['A+','A-','B+','B-','AB+','AB-','O+','O-']; }
 function country_codes() {
     return ['+966' => 'السعودية +966', '+971' => 'الإمارات +971', '+965' => 'الكويت +965', '+974' => 'قطر +974',
@@ -161,6 +182,7 @@ function user_public(array $u) {
         'has_condition' => (bool)($u['has_condition'] ?? 0), 'condition_type' => $u['condition_type'] ?? null,
         'condition_note' => $u['condition_note'] ?? null, 'condition_text' => condition_text($u),
         'blood_type' => $u['blood_type'] ?? null, 'photo_url' => $u['photo_url'] ?? null,
+        'access_needs' => access_needs_array($u['access_needs'] ?? null), 'access_text' => access_needs_text($u['access_needs'] ?? null),
         'driver_status' => $u['driver_account_status'] ?? null, 'is_online' => (bool)($u['is_online'] ?? 0),
         'national_id' => $u['national_id'] ?? null, 'organization_name' => $u['organization_name'] ?? null,
         'current_zone_id' => isset($u['current_zone_id']) ? (int)$u['current_zone_id'] : null,
@@ -264,6 +286,7 @@ function register_user(array $d, $type) {
                [$name, $email, $hash, $phone, $cc, $nat, $gender, $has, $cond, $note, $blood, $photo]);
             global $conn; return (int)$conn->insert_id;
         });
+        if ($acc = parse_access_needs($d['access_needs'] ?? null)) q("UPDATE `USER` SET access_needs=? WHERE user_id=?", 'si', [$acc, $uid]);
         return [true, 'تم إنشاء حسابك بنجاح.', load_user($uid)];
     }
 
@@ -328,6 +351,7 @@ function update_profile($user_id, array $d) {
         [$has, $cond, $note] = $c;
         $blood = in_array($d['blood_type'] ?? '', blood_types(), true) ? $d['blood_type'] : null;
         q("UPDATE `USER` SET has_condition=?, condition_type=?, condition_note=?, blood_type=? WHERE user_id=?", 'isssi', [$has, $cond, $note, $blood, (int)$user_id]);
+        if (array_key_exists('access_needs', $d)) q("UPDATE `USER` SET access_needs=? WHERE user_id=?", 'si', [parse_access_needs($d['access_needs']), (int)$user_id]);
     } elseif ($u['role'] === 'driver') {
         $org = mb_substr(trim(strip_tags($d['organization_name'] ?? '')), 0, 150) ?: null;
         q("UPDATE DRIVER SET organization_name=? WHERE driver_id=?", 'si', [$org, (int)$user_id]);
@@ -513,7 +537,7 @@ function booking_detail($booking_id) {
                      TIMESTAMPDIFF(MINUTE, b.due_at, NOW())          AS overdue_minutes,
                      r.full_name AS renter_name, r.email AS renter_email, r.phone AS renter_phone, r.country_code AS renter_cc,
                      r.nationality AS renter_nationality, r.has_condition AS renter_has_condition, r.condition_type AS renter_condition, r.condition_note AS renter_condition_note,
-                     r.blood_type AS renter_blood,
+                     r.blood_type AS renter_blood, r.access_needs AS renter_access,
                      d.full_name AS driver_name, d.phone AS driver_phone, d.country_code AS driver_cc, d.photo_url AS driver_photo,
                      cr.zone_id AS return_zone_id, rz.zone_name AS return_zone_name, cr.cart_condition AS return_condition,
                      cr.method AS return_method, cr.returned_at,
@@ -604,6 +628,7 @@ function booking_public(array $b, $with_contact = false) {
         'return_zone_name' => $b['return_zone_name'] ?? null, 'return_condition' => $b['return_condition'] ?? null,
         'returned_at' => $b['returned_at'] ?? null,
         'renter_name' => $b['renter_name'],
+        'renter_access_text' => access_needs_text($b['renter_access'] ?? null),
         'dropoff_type' => $b['dropoff_type'] ?? null, 'dropoff_zone_id' => !empty($b['dropoff_zone_id']) ? (int)$b['dropoff_zone_id'] : null,
         'dropoff_place' => $b['dropoff_place'] ?? null, 'dropoff_label' => dropoff_label($b),
         'dropoff_lat' => isset($b['dropoff_lat']) ? (float)$b['dropoff_lat'] : null, 'dropoff_lng' => isset($b['dropoff_lng']) ? (float)$b['dropoff_lng'] : null,
@@ -617,6 +642,7 @@ function booking_public(array $b, $with_contact = false) {
             'condition_type' => $b['renter_condition'], 'condition_note' => $b['renter_condition_note'] ?? null,
             'condition_text' => condition_text(['has_condition' => $b['renter_has_condition'], 'condition_type' => $b['renter_condition'], 'condition_note' => $b['renter_condition_note'] ?? null]),
             'blood_type' => $b['renter_blood'],
+            'access_needs' => access_needs_array($b['renter_access'] ?? null), 'access_text' => access_needs_text($b['renter_access'] ?? null),
             'emergency_contacts' => emergency_contacts((int)$b['renter_id']),
         ];
     }
@@ -973,13 +999,14 @@ function driver_dashboard($driver_id) {
     run_housekeeping();
     $offers = rows("SELECT r.request_id, r.booking_id, r.offered_at,
                            GREATEST(0, " . (DRIVER_OFFER_MIN * 60) . " - TIMESTAMPDIFF(SECOND, r.offered_at, NOW())) AS seconds_left,
-                           z.zone_name, u.full_name AS renter_name, u.has_condition, u.condition_type, u.condition_note, b.status AS booking_status
+                           z.zone_name, u.full_name AS renter_name, u.has_condition, u.condition_type, u.condition_note, u.access_needs, b.status AS booking_status
                     FROM DRIVER_REQUEST r JOIN BOOKING b ON b.booking_id = r.booking_id
                     JOIN `USER` u ON u.user_id = b.renter_id LEFT JOIN `ZONE` z ON z.zone_id = b.zone_id
                     WHERE r.driver_id = ? AND r.status = 'offered' ORDER BY r.request_id DESC", 'i', [(int)$driver_id]);
     foreach ($offers as &$o) {
         $o['request_id'] = (int)$o['request_id']; $o['booking_id'] = (int)$o['booking_id'];
         $o['seconds_left'] = (int)$o['seconds_left']; $o['condition_text'] = condition_text($o); $o['has_condition'] = (bool)$o['has_condition'];
+        $o['access_text'] = access_needs_text($o['access_needs']); unset($o['access_needs']);
         // اسم أول فقط قبل القبول (خصوصية الحاج)
         $o['renter_name'] = explode(' ', trim($o['renter_name']))[0];
     }

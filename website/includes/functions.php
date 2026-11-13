@@ -26,8 +26,8 @@ $GLOBALS['__translations'] = [
         'nav_ratings' => 'التقييمات', 'nav_support' => 'الدعم', 'nav_ops' => 'مركز العمليات',
         'btn_login' => 'دخول', 'btn_register' => 'تسجيل', 'btn_logout' => 'خروج',
         'hero_badge' => 'خدمة مجانية للحجاج والمعتمرين',
-        'hero_title' => 'خطوة حاج | عربتك جاهزة عند باب الحرم',
-        'hero_desc' => 'خطوة حاج منصة مجانية توفّر عربات لكبار السن وذوي الاحتياجات الخاصة من الحجاج والمعتمرين في مكة المكرمة. احجز عربة جاهزة عند أقرب باب للحرم، واطلب متطوعًا يدفعها عنك إذا احتجت، ولما تخلص سلّمها في فندقك أو عند نقطة الحافلات.',
+        'hero_title' => 'المشوار علينا، وأنت تفرّغ لعبادتك',
+        'hero_desc' => 'عربة مريحة تنتظرك عند باب الحرم، ومتطوع بقلب طيب يرافقك ويدفعها عنك إذا احتجت. ولما تخلص سلّمها عند فندقك وارتاح. خدمة مجانية، نقدّمها بحب لضيوف الرحمن.',
         'hero_cta' => 'تصفّح العربات المتاحة',
         'stat_available' => 'عربة متاحة الآن', 'stat_total' => 'إجمالي العربات',
         'stat_points' => 'منطقة خدمة', 'stat_users' => 'متطوع دفّاع',
@@ -38,8 +38,8 @@ $GLOBALS['__translations'] = [
         'nav_ratings' => 'Ratings', 'nav_support' => 'Support', 'nav_ops' => 'Operations Center',
         'btn_login' => 'Login', 'btn_register' => 'Register', 'btn_logout' => 'Logout',
         'hero_badge' => 'Free service for pilgrims',
-        'hero_title' => 'Khatwa Hajj | Your cart is ready at the Haram gate',
-        'hero_desc' => 'Khatwa Hajj is a free platform that provides carts for elderly pilgrims and those with special needs in Makkah. Book a ready cart at the nearest Haram gate, ask for a volunteer to push it if you need one, and when you finish hand it over at your hotel or bus point.',
+        'hero_title' => 'Leave the walking to us, and focus on your worship',
+        'hero_desc' => 'A comfortable cart waits for you at the Haram gate, and a kind-hearted volunteer can walk with you and push it if you need. When you finish, hand it over at your hotel and rest. A free service, offered with love to the guests of Allah.',
         'hero_cta' => 'Browse available carts',
         'stat_available' => 'carts available now', 'stat_total' => 'total carts',
         'stat_points' => 'service zones', 'stat_users' => 'volunteers',
@@ -211,5 +211,22 @@ function condition_fields(array $v) {
        . '<textarea name="condition_note" id="condNote" class="form-control" rows="2" maxlength="255" placeholder="مثال: أحتاج أستريح كل ربع ساعة، أو عندي حساسية من…">' . e($v['condition_note'] ?? '') . '</textarea></div></div>'
        . '<script>function khCond(on){document.getElementById("condBox").hidden=!on;}function khCondType(){var o=document.getElementById("condType").value==="أخرى";'
        . 'document.getElementById("condNoteLabel").textContent=o?"اشرح الحالة الصحية *":"شرح الحالة (اختياري)";document.getElementById("condNote").required=o;}khCondType();</script>';
-    return $o;
+    return $o . access_fields($v);
+}
+// احتياجات التواصل: أصم، أبكم، كفيف، ضعف نظر (اختياري)
+function access_fields(array $v) {
+    $cur = $v['access_needs'] ?? [];
+    $cur = is_array($cur) ? $cur : access_needs_array($cur);
+    $o = '<div class="form-group"><label><i class="fa-solid fa-universal-access"></i> احتياجات التواصل (اختياري)</label>'
+       . '<input type="hidden" name="access_needs[]" value=""><div class="chip-row">';
+    foreach (access_needs_list() as $k => $label) {
+        $o .= '<label class="chip-check"><input type="checkbox" name="access_needs[]" value="' . e($k) . '"' . (in_array($k, $cur, true) ? ' checked' : '') . '> ' . e($label) . '</label>';
+    }
+    return $o . '</div><small class="muted">نبلّغ المتطوع عشان يتواصل معك بالطريقة اللي تريحك: كتابة بدل الاتصال، أو يعرّفك بنفسه بصوت واضح.</small></div>';
+}
+// صف «طريقة التواصل» للمتطوع والفريق + زر رسالة نصية للأصم/الأبكم
+function access_row($text, $phone = null) {
+    if (!$text) return '';
+    $sms = $phone && preg_match('/أصم|أبكم/u', $text) ? ' <a class="btn btn-outline btn-sm" href="sms:' . e(preg_replace('/\s/', '', $phone)) . '"><i class="fa-solid fa-comment-sms"></i> رسالة نصية</a>' : '';
+    return '<div class="summary-row access-row"><span><i class="fa-solid fa-universal-access"></i> طريقة التواصل</span><strong>' . e($text) . $sms . '</strong></div>';
 }

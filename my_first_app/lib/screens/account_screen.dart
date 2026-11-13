@@ -4,6 +4,7 @@ import '../api.dart';
 import '../router.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'accessibility_screen.dart';
 import 'edit_profile_screen.dart';
 import 'emergency_contacts_screen.dart';
 import 'support_screen.dart';
@@ -69,6 +70,14 @@ class _AccountScreenState extends State<AccountScreen> {
             title: const Text('الدعم والأسئلة الشائعة'),
             trailing: const Icon(Icons.chevron_left),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportScreen())),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.accessibility_new, color: AppTheme.primaryColor),
+            title: const Text('سهولة الوصول'),
+            subtitle: const Text('حجم الخط، القراءة بصوت، بطاقة التواصل'),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AccessibilityScreen())),
           ),
           const Divider(height: 1),
           ListTile(

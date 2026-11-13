@@ -1,6 +1,6 @@
 <?php
 // GET: بيانات الحساب + الحجز المفتوح + عدد التنبيهات غير المقروءة
-// POST {action: update, full_name, phone, country_code, nationality, gender, has_condition, condition_type, condition_note, blood_type, organization_name, job_title}
+// POST {action: update, full_name, phone, country_code, nationality, gender, has_condition, condition_type, condition_note, blood_type, access_needs[], organization_name, job_title}
 // POST {action: password, current_password, new_password}
 // POST {action: emergency_add, contact_name, relation, country_code, contact_phone} · {action: emergency_delete, contact_id} — للحاج
 require_once 'config.php';

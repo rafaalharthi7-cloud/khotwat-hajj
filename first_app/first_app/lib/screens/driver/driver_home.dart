@@ -49,7 +49,7 @@ class _DriverHomeState extends State<DriverHome> {
   void _alertNew(DriverDashboard d) {
     for (final o in d.offers) {
       if (_seenOffers.add(o.requestId)) {
-        AppNotifications.I.show(o.requestId, 'طلب مساعدة جديد', 'حاج يحتاج دفّاع في «${o.zoneName}»${o.hasCondition ? ' · عنده حالة صحية' : ''}. رد قبل ما تنتهي المهلة.');
+        AppNotifications.I.show(o.requestId, 'طلب مساعدة جديد', 'حاج يحتاج دفّاع في «${o.zoneName}»${o.hasCondition ? ' · عنده حالة صحية' : ''}${o.accessText != null ? ' · ${o.accessText}' : ''}. رد قبل ما تنتهي المهلة.');
       }
     }
     for (final c in d.collections) {
@@ -204,7 +204,15 @@ class _DriverHomeState extends State<DriverHome> {
                           InfoRow('العربة', '#${task.cartId}'),
                           InfoRow('المنطقة', task.zoneName),
                           if (task.renter != null) ...[
-                            InfoRow('جوال الحاج', task.renter!.phone, onTap: () => callPhone(task.renter!.phone)),
+                            InfoRow('جوال الحاج', task.renter!.phone, onTap: () => task.renter!.prefersText ? smsPhone(task.renter!.phone) : callPhone(task.renter!.phone)),
+                            if (task.renter!.accessText != null) ...[
+                              InfoRow('طريقة التواصل', task.renter!.accessText!, valueColor: AppTheme.primaryDark),
+                              if (task.renter!.prefersText)
+                                Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: TextButton.icon(onPressed: () => smsPhone(task.renter!.phone), icon: const Icon(Icons.sms_outlined), label: const Text('أرسل رسالة نصية')),
+                                ),
+                            ],
                             if (task.renter!.hasCondition) InfoRow('حالة صحية', task.renter!.conditionText ?? task.renter!.conditionType ?? 'نعم', valueColor: AppTheme.red),
                             if (task.renter!.bloodType != null) InfoRow('فصيلة الدم', task.renter!.bloodType!),
                             for (final c in task.renter!.emergencyContacts) InfoRow('طوارئ: ${c.label}', c.phone, onTap: () => callPhone(c.phone)),
@@ -238,6 +246,15 @@ class _DriverHomeState extends State<DriverHome> {
                           ]),
                           const SizedBox(height: 6),
                           Text('الحاج: ${o.renterName}${o.hasCondition ? ' · ${o.conditionText ?? o.conditionType ?? 'حالة صحية'}' : ''}', style: TextStyle(color: o.hasCondition ? AppTheme.red : null)),
+                          if (o.accessText != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                const Icon(Icons.accessibility_new, size: 18, color: AppTheme.primaryDark),
+                                const SizedBox(width: 6),
+                                Expanded(child: Text(o.accessText!, style: const TextStyle(color: AppTheme.primaryDark))),
+                              ]),
+                            ),
                           const SizedBox(height: 10),
                           Row(children: [
                             Expanded(child: CustomButton(text: 'قبول', icon: Icons.check, loading: busy, onPressed: task != null ? null : () => _act('accept', {'request_id': o.requestId}))),

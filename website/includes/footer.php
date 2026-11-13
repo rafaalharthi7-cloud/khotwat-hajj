@@ -50,6 +50,37 @@ document.querySelectorAll('[data-countdown]').forEach(function (el) {
     }
     tick();
 });
+// سهولة الوصول
+var khA11y = (function () {
+    var root = document.documentElement, panel = document.getElementById('a11yPanel');
+    function load() { try { return JSON.parse(localStorage.getItem('kh_a11y') || '{}'); } catch (e) { return {}; } }
+    function save(a) { try { localStorage.setItem('kh_a11y', JSON.stringify(a)); } catch (e) {} }
+    function paint() {
+        var a = load();
+        panel.querySelectorAll('[data-size]').forEach(function (b) { b.setAttribute('aria-pressed', (a.size || '') === b.dataset.size); });
+        document.getElementById('a11yContrast').checked = !!a.contrast;
+    }
+    function speak(text) {
+        if (!('speechSynthesis' in window)) { alert('المتصفح ما يدعم القراءة بصوت.'); return; }
+        speechSynthesis.cancel();
+        var lang = root.lang === 'en' ? 'en-US' : 'ar-SA';
+        (text.match(/[^.!؟?\n]{1,220}[.!؟?\n]?/g) || []).forEach(function (part) {
+            var u = new SpeechSynthesisUtterance(part.trim()); u.lang = lang; u.rate = 0.95;
+            var v = speechSynthesis.getVoices().find(function (x) { return x.lang && x.lang.indexOf(lang.slice(0, 2)) === 0; });
+            if (v) u.voice = v;
+            speechSynthesis.speak(u);
+        });
+    }
+    paint();
+    return {
+        toggle: function (on) { panel.hidden = on === undefined ? !panel.hidden : !on; },
+        size: function (s) { var a = load(); a.size = s; save(a); if (s) root.dataset.size = s; else delete root.dataset.size; paint(); },
+        contrast: function (on) { var a = load(); a.contrast = on; save(a); if (on) root.dataset.contrast = '1'; else delete root.dataset.contrast; },
+        read: function (el) { var t = (el || document.getElementById('main')).innerText.replace(/\s+\n/g, '\n'); speak(t); },
+        speak: speak,
+        stop: function () { if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+    };
+})();
 </script>
 </body>
 </html>

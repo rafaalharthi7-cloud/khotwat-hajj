@@ -56,6 +56,7 @@ require_once 'includes/header.php';
             <div class="ticket-body">
                 <div class="summary-row"><span>المنطقة</span><strong><?php echo e($task['zone_name']); ?></strong></div>
                 <div class="summary-row"><span>جوال الحاج</span><strong dir="ltr"><a href="tel:<?php echo e(str_replace(' ', '', $task['renter']['phone'])); ?>"><?php echo e($task['renter']['phone']); ?></a></strong></div>
+                <?php echo access_row($task['renter']['access_text'] ?? null, $task['renter']['phone']); ?>
                 <?php if ($task['renter']['has_condition']): ?><div class="summary-row"><span>حالة صحية</span><strong class="text-red"><?php echo e($task['renter']['condition_text'] ?: 'نعم'); ?></strong></div><?php endif; ?>
                 <?php echo emergency_rows($task['renter']['emergency_contacts'] ?? []); ?>
                 <?php if ($task['renter']['blood_type']): ?><div class="summary-row"><span>فصيلة الدم</span><strong><?php echo e($task['renter']['blood_type']); ?></strong></div><?php endif; ?>
@@ -109,6 +110,7 @@ require_once 'includes/header.php';
             <div class="offer-top"><strong><i class="fa-solid fa-location-dot"></i> <?php echo e($o['zone_name']); ?></strong>
                 <span class="muted">ينتهي خلال <b data-countdown="<?php echo $o['seconds_left']; ?>" data-reload="1"></b></span></div>
             <p>الحاج: <?php echo e($o['renter_name']); ?><?php echo $o['has_condition'] ? ' · <span class="text-red">' . e($o['condition_text'] ?: 'حالة صحية') . '</span>' : ''; ?></p>
+            <?php if (!empty($o['access_text'])): ?><p class="access-note"><i class="fa-solid fa-universal-access"></i> <?php echo e($o['access_text']); ?></p><?php endif; ?>
             <div class="btn-row">
                 <form method="POST"><?php echo csrf_field(); ?><input type="hidden" name="action" value="accept"><input type="hidden" name="request_id" value="<?php echo $o['request_id']; ?>"><button class="btn btn-primary" <?php echo $task ? 'disabled title="أنهِ مهمتك الحالية أول"' : ''; ?>><i class="fa-solid fa-check"></i> قبول</button></form>
                 <form method="POST"><?php echo csrf_field(); ?><input type="hidden" name="action" value="reject"><input type="hidden" name="request_id" value="<?php echo $o['request_id']; ?>"><button class="btn btn-outline">اعتذار</button></form>

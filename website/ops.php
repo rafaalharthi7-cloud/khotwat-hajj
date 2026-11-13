@@ -27,6 +27,7 @@ function contact_block(array $b) {
         . '<div><span>الجوال</span><strong dir="ltr"><a href="tel:' . e($tel) . '">' . e($r['phone']) . '</a></strong></div>'
         . '<div><span>البريد</span><strong><a href="mailto:' . e($r['email']) . '">' . e($r['email']) . '</a></strong></div>'
         . '<div><span>الجنسية</span><strong>' . e($r['nationality'] ?: '—') . '</strong></div>'
+        . (!empty($r['access_text']) ? '<div><span>طريقة التواصل</span><strong>' . e($r['access_text']) . '</strong></div>' : '')
         . ($r['has_condition'] ? '<div><span>حالة صحية</span><strong class="text-red">' . e($r['condition_text'] ?: 'نعم') . '</strong></div>' : '')
         . implode('', array_map(function ($c) { return '<div><span>طوارئ: ' . e($c['contact_name']) . ($c['relation'] ? ' (' . e($c['relation']) . ')' : '') . '</span><strong dir="ltr"><a href="tel:' . e(preg_replace('/\s/', '', $c['phone'])) . '">' . e($c['phone']) . '</a></strong></div>'; }, $r['emergency_contacts'] ?? []))
         . ($b['driver'] ? '<div><span>المتطوع</span><strong>' . e($b['driver']['full_name']) . ' <small dir="ltr">' . e($b['driver']['phone']) . '</small></strong></div>' : '')

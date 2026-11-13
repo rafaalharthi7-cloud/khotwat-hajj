@@ -13,6 +13,9 @@ class AppUser {
   final String fullName, email, fullPhone, role, roleLabel;
   final String? nationality, gender, countryCode, phone, conditionType, conditionNote, conditionText, bloodType, photoUrl, staffZoneName, jobTitle, driverStatus, nationalId, organization;
   final List<String> permissions;
+  /// احتياجات التواصل: deaf | mute | blind | low_vision
+  final List<String> accessNeeds;
+  final String? accessText;
   final bool hasCondition, isOnline;
   final int? staffZoneId, currentZoneId;
 
@@ -33,6 +36,8 @@ class AppUser {
         nationalId = _sn(j['national_id']),
         organization = _sn(j['organization_name']),
         permissions = ((j['permissions'] as List?) ?? const []).map((e) => e.toString()).toList(),
+        accessNeeds = ((j['access_needs'] as List?) ?? const []).map((e) => e.toString()).toList(),
+        accessText = _sn(j['access_text']),
         bloodType = _sn(j['blood_type']),
         photoUrl = _sn(j['photo_url']),
         staffZoneName = _sn(j['staff_zone_name']),
@@ -94,8 +99,11 @@ class PersonInfo {
   final int id;
   final String fullName, phone;
   final String? email, nationality, conditionType, conditionText, bloodType, photoUrl;
+  /// طريقة التواصل المناسبة (أصم، كفيف…) — تظهر للمتطوع والفريق
+  final String? accessText;
   final bool hasCondition;
   final List<EmergencyContact> emergencyContacts;
+  bool get prefersText => (accessText ?? '').contains('أصم') || (accessText ?? '').contains('أبكم');
   PersonInfo.fromJson(Map<String, dynamic> j)
       : id = _i(j['user_id']),
         emergencyContacts = ((j['emergency_contacts'] as List?) ?? const []).map((e) => EmergencyContact.fromJson(Map<String, dynamic>.from(e))).toList(),
@@ -107,6 +115,7 @@ class PersonInfo {
         conditionText = _sn(j['condition_text']),
         bloodType = _sn(j['blood_type']),
         photoUrl = _sn(j['photo_url']),
+        accessText = _sn(j['access_text']),
         hasCondition = _b(j['has_condition']);
 }
 
@@ -174,6 +183,7 @@ class DriverOffer {
   final int requestId, bookingId, secondsLeft;
   final String zoneName, renterName;
   final String? conditionType, conditionText;
+  final String? accessText;
   final bool hasCondition;
   DriverOffer.fromJson(Map<String, dynamic> j)
       : requestId = _i(j['request_id']),
@@ -183,6 +193,7 @@ class DriverOffer {
         renterName = _s(j['renter_name']),
         conditionType = _sn(j['condition_type']),
         conditionText = _sn(j['condition_text']),
+        accessText = _sn(j['access_text']),
         hasCondition = _b(j['has_condition']);
 }
 

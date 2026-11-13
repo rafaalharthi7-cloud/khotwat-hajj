@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../a11y.dart';
 import '../api.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'scan_screen.dart';
+import 'talk_card_screen.dart';
 
 /// تذكرة الحجز — نفس ticket.php + scan.php في الموقع (للحاج وللمتطوع المعيّن)
 class TicketScreen extends StatefulWidget {
@@ -146,7 +148,8 @@ class _TicketScreenState extends State<TicketScreen> {
             if (b.dropoffLabel != null) InfoRow('مكان التسليم', b.dropoffLabel!),
             if (!isRenter && b.renter != null) ...[
               InfoRow('الحاج', b.renter!.fullName),
-              InfoRow('جوال الحاج', b.renter!.phone, onTap: () => callPhone(b.renter!.phone)),
+              InfoRow('جوال الحاج', b.renter!.phone, onTap: () => b.renter!.prefersText ? smsPhone(b.renter!.phone) : callPhone(b.renter!.phone)),
+              if (b.renter!.accessText != null) InfoRow('طريقة التواصل', b.renter!.accessText!, valueColor: AppTheme.primaryDark),
               if (b.renter!.hasCondition) InfoRow('حالة صحية', b.renter!.conditionText ?? b.renter!.conditionType ?? 'نعم', valueColor: AppTheme.red),
               if (b.renter!.bloodType != null) InfoRow('فصيلة الدم', b.renter!.bloodType!),
             ],
@@ -157,6 +160,15 @@ class _TicketScreenState extends State<TicketScreen> {
               InfoRow('سُلّمت عند', b.dropoffLabel ?? 'مكان الحاج')
             else if (b.returnZoneName != null)
               InfoRow('أُرجعت إلى', b.returnZoneName!),
+            Wrap(spacing: 4, children: [
+              TextButton.icon(onPressed: () => AppA11y.I.speak(_speech(b)), icon: const Icon(Icons.volume_up_outlined), label: const Text('اقرأ التذكرة')),
+              if (isRenter && b.isOpen)
+                TextButton.icon(
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TalkCardScreen(cartId: b.cartId))),
+                  icon: const Icon(Icons.chat_outlined),
+                  label: const Text('بطاقة التواصل'),
+                ),
+            ]),
             const SizedBox(height: 10),
             ..._statusSection(b),
             if (b.status == 'active' || b.status == 'overdue') _HandoverBox(booking: b, busy: busy, onHandOver: () => _handover(b)),
@@ -211,6 +223,27 @@ class _TicketScreenState extends State<TicketScreen> {
         ),
       ]),
     );
+  }
+
+  /// نص التذكرة للقراءة بصوت (للكفيف وضعيف النظر)
+  String _speech(Booking b) {
+    String dur(int s) {
+      final h = s ~/ 3600, m = (s % 3600) ~/ 60;
+      return [if (h > 0) '$h ساعة', if (m > 0) '$m دقيقة'].join(' و ');
+    }
+
+    final p = <String>[
+      'تذكرة حجز رقم ${b.id}.',
+      'العربة رقم ${b.cartId}.',
+      'الحالة: ${b.statusLabel}.',
+      'منطقة الاستلام: ${b.zoneName}.',
+      if (b.dropoffLabel != null) 'مكان التسليم: ${b.dropoffLabel}.',
+      if (b.status == 'pending_pickup' && b.pickupSecondsLeft != null) 'باقي على مهلة الاستلام ${dur(b.pickupSecondsLeft!)}.',
+      if (b.status == 'active' && b.dueSecondsLeft != null) 'باقي على تسليم العربة ${dur(b.dueSecondsLeft!)}. لما توصل اضغط زر أبي أسلّم العربة هنا.',
+      if (b.status == 'overdue') 'مرّت المهلة. سلّم العربة في مكانك أو رجّعها لأي باب حرم.',
+      if (b.driver != null) 'المتطوع: ${b.driver!.fullName}.',
+    ];
+    return p.join(' ');
   }
 
   List<Widget> _statusSection(Booking b) {

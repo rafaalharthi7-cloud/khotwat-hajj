@@ -39,6 +39,7 @@ require_once 'includes/header.php';
                 <div class="summary-row"><span>الحاج</span><strong><?php echo e($b['renter_name']); ?></strong></div>
                 <div class="summary-row"><span>جوال الحاج</span><strong dir="ltr"><a href="tel:<?php echo e(preg_replace('/\s/', '', full_phone(['phone' => $b['renter_phone'], 'country_code' => $b['renter_cc']]))); ?>"><?php echo e(full_phone(['phone' => $b['renter_phone'], 'country_code' => $b['renter_cc']])); ?></a></strong></div>
                 <?php echo emergency_rows(emergency_contacts((int)$b['renter_id'])); ?>
+                <?php echo access_row(access_needs_text($b['renter_access'] ?? null), full_phone(['phone' => $b['renter_phone'], 'country_code' => $b['renter_cc']])); ?>
                 <?php if ($b['renter_has_condition']): ?><div class="summary-row"><span>حالة صحية</span><strong class="text-red"><?php echo e(condition_text(['has_condition' => 1, 'condition_type' => $b['renter_condition'], 'condition_note' => $b['renter_condition_note']]) ?: 'نعم'); ?></strong></div><?php endif; ?>
             <?php endif; ?>
             <div class="summary-row"><span>وقت الحجز</span><strong><?php echo fmt_time($b['created_at']); ?></strong></div>
@@ -46,6 +47,7 @@ require_once 'includes/header.php';
             <?php if ($b['ended_at']): ?><div class="summary-row"><span>وقت الانتهاء</span><strong><?php echo fmt_time($b['ended_at']); ?></strong></div><?php endif; ?>
             <?php if (($b['return_method'] ?? '') === 'handover'): ?><div class="summary-row"><span>سُلّمت عند</span><strong><?php echo e(dropoff_label($b) ?: 'مكان الحاج'); ?></strong></div>
             <?php elseif ($b['return_zone_name']): ?><div class="summary-row"><span>أُرجعت إلى</span><strong><?php echo e($b['return_zone_name']); ?></strong></div><?php endif; ?>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="khA11y.read(document.querySelector('.ticket'))"><i class="fa-solid fa-volume-high"></i> اقرأ التذكرة بصوت</button>
         </div>
 
         <?php if ($st === 'pending_pickup'): ?>
@@ -131,6 +133,19 @@ require_once 'includes/header.php';
                 }, send, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
             });
             </script>
+        <?php endif; ?>
+
+        <?php if ($is_renter && in_array($st, ['pending_pickup', 'active', 'overdue'], true)): ?>
+        <details class="driver-box">
+            <summary><strong><i class="fa-solid fa-hands"></i> بطاقة التواصل</strong> <small class="muted">للصم والبكم: اضغط جملة وتطلع كبيرة على الشاشة، ورّها للمتطوع</small></summary>
+            <div class="talk-card" style="margin-top:10px">
+                <?php foreach (['أنا أصم، تكلّم معي بالكتابة', 'أنا ما أقدر أتكلم', 'أحتاج مساعدة', 'وين العربة رقم ' . (int)$b['cart_id'] . '؟', 'أبي أسلّم العربة هنا', 'أحتاج أرتاح شوي', 'وين أقرب دورة مياه؟', 'وين أقرب نقطة حافلات؟', 'شكرًا لك، الله يجزاك خير'] as $ph): ?>
+                    <button type="button" onclick="khTalk(this.textContent)"><?php echo e($ph); ?></button>
+                <?php endforeach; ?>
+            </div>
+        </details>
+        <div class="talk-big" id="talkBig" hidden onclick="this.hidden=true" role="dialog" aria-label="بطاقة التواصل"></div>
+        <script>function khTalk(t) { var b = document.getElementById('talkBig'); b.textContent = t; b.hidden = false; }</script>
         <?php endif; ?>
 
         <?php if ($is_renter): ?>

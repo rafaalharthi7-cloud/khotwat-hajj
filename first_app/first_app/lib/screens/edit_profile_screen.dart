@@ -23,6 +23,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late String countryCode = u.countryCode ?? '+966';
   late String? nationality = u.nationality, gender = u.gender, condition = u.conditionType, blood = u.bloodType;
   late bool hasCondition = u.hasCondition;
+  late Set<String> accessNeeds = {...u.accessNeeds};
   bool saving = false;
 
   @override
@@ -41,7 +42,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       'phone': phone.text.trim(),
       'country_code': countryCode,
       if (!u.isStaff) ...{'nationality': nationality, 'gender': gender},
-      if (u.role == 'pilgrim') ...{'has_condition': hasCondition, 'condition_type': condition, 'condition_note': note.text.trim(), 'blood_type': blood},
+      if (u.role == 'pilgrim') ...{'has_condition': hasCondition, 'condition_type': condition, 'condition_note': note.text.trim(), 'blood_type': blood, 'access_needs': accessNeeds.toList()},
       if (u.role == 'driver') 'organization_name': org.text.trim(),
       if (u.isStaff) 'job_title': jobTitle.text.trim(),
     });
@@ -78,6 +79,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               CustomTextField(label: condition == 'أخرى' ? 'اشرح الحالة الصحية *' : 'شرح الحالة (اختياري)', controller: note, maxLines: 2),
               _dd<String>(blood, info?.bloodTypes ?? const [], 'فصيلة الدم', (v) => setState(() => blood = v)),
             ],
+            AccessNeedsPicker(value: accessNeeds, onChanged: (v) => setState(() => accessNeeds = v)),
           ],
           if (u.role == 'driver') ...[
             InfoRow('رقم الهوية / الإقامة', u.nationalId ?? '—'),

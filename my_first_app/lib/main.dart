@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
+import 'a11y.dart';
 import 'api.dart';
 import 'router.dart';
 import 'theme.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AppA11y.I.load(); // حجم الخط المحفوظ
   runApp(const KhotwatHajApp());
 }
 
@@ -20,14 +23,27 @@ class KhotwatHajApp extends StatelessWidget {
           MaterialPageRoute(builder: (_) => homeFor(null)),
           (_) => false,
         );
-    return MaterialApp(
-      title: 'خطوة حاج',
-      navigatorKey: navigatorKey,
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.theme,
-      locale: const Locale('ar'),
-      builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
-      home: const SplashScreen(),
+    return ListenableBuilder(
+      listenable: AppA11y.I,
+      builder: (context, _) => MaterialApp(
+        title: 'خطوة حاج',
+        navigatorKey: navigatorKey,
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.theme,
+        locale: const Locale('ar'),
+        // سهولة الوصول: تكبير الخط والخط العريض لكل الشاشات
+        builder: (context, child) {
+          final mq = MediaQuery.of(context);
+          return MediaQuery(
+            data: mq.copyWith(
+              textScaler: TextScaler.linear(mq.textScaler.scale(1) * AppA11y.I.textScale),
+              boldText: mq.boldText || AppA11y.I.boldText,
+            ),
+            child: Directionality(textDirection: TextDirection.rtl, child: child!),
+          );
+        },
+        home: const SplashScreen(),
+      ),
     );
   }
 }

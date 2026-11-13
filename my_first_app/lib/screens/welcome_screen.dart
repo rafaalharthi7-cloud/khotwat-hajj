@@ -4,6 +4,7 @@ import '../api.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'accessibility_screen.dart';
 import 'login_screen.dart';
 import 'signup_screen.dart';
 import 'support_screen.dart';
@@ -47,6 +48,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 const SizedBox(width: 10),
                 const Text('خطوة حاج', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
                 const Spacer(),
+                IconButton(
+                  tooltip: 'سهولة الوصول',
+                  onPressed: () => _open(const AccessibilityScreen()),
+                  icon: const Icon(Icons.accessibility_new, color: Colors.white),
+                ),
                 TextButton(
                   onPressed: () => _open(const LoginScreen()),
                   style: TextButton.styleFrom(foregroundColor: Colors.white),
@@ -60,9 +66,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 child: const Text('خدمة مجانية للحجاج والمعتمرين', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.primaryDark)),
               ),
               const SizedBox(height: 12),
-              const Text('عربتك جاهزة عند باب الحرم', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold, height: 1.4)),
+              const Text('المشوار علينا، وأنت تفرّغ لعبادتك', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold, height: 1.4)),
               const SizedBox(height: 8),
-              const Text('احجز عربة مجانية في ثوانٍ، واطلب متطوعًا يدفعها عنك إذا احتجت، ولما تخلص سلّمها في فندقك أو عند نقطة الحافلات.',
+              const Text('عربة مريحة تنتظرك عند باب الحرم، ومتطوع بقلب طيب يرافقك ويدفعها عنك إذا احتجت. ولما تخلص سلّمها عند فندقك وارتاح. خدمة مجانية، نقدّمها بحب لضيوف الرحمن.',
                   style: TextStyle(color: Color(0xFFDDD4C3), height: 1.6)),
               const SizedBox(height: 18),
               Row(children: [

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../a11y.dart';
 import '../api.dart';
 import '../config.dart';
 import '../theme.dart';
@@ -38,6 +39,11 @@ void showMsg(BuildContext context, String msg, {bool error = false}) {
       backgroundColor: error ? AppTheme.red : AppTheme.primaryColor,
       behavior: SnackBarBehavior.floating,
     ));
+}
+
+/// رسالة نصية (للتواصل مع الحاج الأصم أو الأبكم)
+Future<void> smsPhone(String phone) async {
+  await launchUrl(Uri.parse('sms:${phone.replaceAll(' ', '')}'));
 }
 
 Future<void> callPhone(String phone) async {
@@ -391,4 +397,29 @@ class BookingSteps extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// اختيار احتياجات التواصل (أصم، أبكم، كفيف، ضعف نظر)
+class AccessNeedsPicker extends StatelessWidget {
+  final Set<String> value;
+  final ValueChanged<Set<String>> onChanged;
+  const AccessNeedsPicker({super.key, required this.value, required this.onChanged});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('احتياجات التواصل (اختياري)', style: TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final e in accessNeedsLabels.entries)
+              FilterChip(
+                label: Text(e.value),
+                selected: value.contains(e.key),
+                onSelected: (v) => onChanged(v ? {...value, e.key} : ({...value}..remove(e.key))),
+              ),
+          ]),
+          const SizedBox(height: 4),
+          const Text('نبلّغ المتطوع عشان يتواصل معك بالطريقة اللي تريحك.', style: TextStyle(color: AppTheme.muted, fontSize: 12)),
+        ]),
+      );
 }

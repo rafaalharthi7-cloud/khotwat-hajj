@@ -188,6 +188,7 @@ class _OpsDashboardViewState extends State<OpsDashboardView> {
             InfoRow('الجوال', r.phone, onTap: () => callPhone(r.phone)),
             if (r.email != null) InfoRow('البريد', r.email!, onTap: () => sendEmail(r.email!)),
             InfoRow('الجنسية', r.nationality ?? '—'),
+            if (r.accessText != null) InfoRow('طريقة التواصل', r.accessText!),
             if (r.hasCondition) InfoRow('حالة صحية', r.conditionText ?? r.conditionType ?? 'نعم', valueColor: AppTheme.red),
             for (final c in r.emergencyContacts) InfoRow('طوارئ: ${c.label}', c.phone, onTap: () => callPhone(c.phone)),
             if (b.driver != null) InfoRow('المتطوع', '${b.driver!.fullName} ${b.driver!.phone}'),

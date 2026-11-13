@@ -4,7 +4,7 @@
 // المصدر الوحيد للجداول: database/schema.sql
 // الرقم SCHEMA_VERSION محفوظ في جدول APP_META، فالترقية تنفّذ مرة وحدة لكل قاعدة.
 // =====================================================================
-const SCHEMA_VERSION = '2026.11.7';
+const SCHEMA_VERSION = '2026.11.8';
 
 function ensure_schema($conn) {
     static $done = false;
@@ -84,7 +84,7 @@ function add_missing_columns($conn) {
         'USER' => ['phone' => "VARCHAR(20) NULL", 'country_code' => "VARCHAR(6) NULL DEFAULT '+966'",
                    'nationality' => "VARCHAR(60) NULL", 'gender' => "VARCHAR(10) NULL",
                    'has_condition' => "TINYINT(1) NOT NULL DEFAULT 0", 'condition_type' => "VARCHAR(100) NULL", 'condition_note' => "VARCHAR(255) NULL",
-                   'blood_type' => "VARCHAR(5) NULL", 'photo_url' => "VARCHAR(255) NULL",
+                   'blood_type' => "VARCHAR(5) NULL", 'photo_url' => "VARCHAR(255) NULL", 'access_needs' => "VARCHAR(60) NULL",
                    'created_at' => "TIMESTAMP DEFAULT CURRENT_TIMESTAMP"],
         'COLLECTIONPOINT' => ['lat' => "DOUBLE NULL", 'lng' => "DOUBLE NULL"],
         'ZONE' => ['zone_type' => "VARCHAR(12) NOT NULL DEFAULT 'district'", 'qr_code' => "VARCHAR(20) NULL"],

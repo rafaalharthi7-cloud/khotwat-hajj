@@ -22,8 +22,12 @@ function nav_link($href, $icon, $label, $page) {
 <link rel="stylesheet" href="<?php echo asset('assets/vendor/fontawesome/css/all.min.css'); ?>">
 <link rel="icon" href="<?php echo asset('assets/images/favicon.png'); ?>">
 <link rel="stylesheet" href="<?php echo asset('assets/css/style.css'); ?>">
+<script>/* سهولة الوصول: حجم الخط والتباين (محفوظة في المتصفح) */
+try { var a = JSON.parse(localStorage.getItem('kh_a11y') || '{}'); if (a.size) document.documentElement.dataset.size = a.size; if (a.contrast) document.documentElement.dataset.contrast = '1'; } catch (e) {}
+</script>
 </head>
 <body class="role-<?php echo e($__role ?: 'guest'); ?>">
+<a href="#main" class="skip-link">تخطَّ إلى المحتوى</a>
 
 <header class="site-header">
     <div class="header-inner">
@@ -60,6 +64,9 @@ function nav_link($href, $icon, $label, $page) {
             <?php endif; ?>
         </nav>
         <div class="header-actions">
+            <button type="button" class="btn btn-ghost btn-sm a11y-btn" aria-haspopup="dialog" aria-controls="a11yPanel" onclick="khA11y.toggle()" title="سهولة الوصول">
+                <i class="fa-solid fa-universal-access"></i> <span>سهولة الوصول</span>
+            </button>
             <a href="?<?php echo e(http_build_query(array_merge($_GET, ['lang' => current_lang() === 'ar' ? 'en' : 'ar']))); ?>" class="btn btn-ghost btn-sm">
                 <i class="fa-solid fa-globe"></i> <?php echo current_lang() === 'ar' ? 'EN' : 'ع'; ?>
             </a>
@@ -80,5 +87,20 @@ function nav_link($href, $icon, $label, $page) {
     </div>
 </header>
 
-<main class="site-main">
+<div class="a11y-panel" id="a11yPanel" role="dialog" aria-label="سهولة الوصول" hidden>
+    <div class="a11y-head"><strong><i class="fa-solid fa-universal-access"></i> سهولة الوصول</strong>
+        <button type="button" class="drawer-close" aria-label="إغلاق" onclick="khA11y.toggle(false)"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="a11y-row"><span>حجم الخط</span>
+        <div class="a11y-seg" role="group" aria-label="حجم الخط">
+            <button type="button" data-size="" onclick="khA11y.size('')">عادي</button>
+            <button type="button" data-size="l" onclick="khA11y.size('l')">كبير</button>
+            <button type="button" data-size="xl" onclick="khA11y.size('xl')">كبير جدًا</button>
+        </div></div>
+    <label class="a11y-row a11y-switch"><span>تباين عالي (لضعف النظر)</span><input type="checkbox" id="a11yContrast" onchange="khA11y.contrast(this.checked)"></label>
+    <button type="button" class="btn btn-outline btn-block" onclick="khA11y.read()"><i class="fa-solid fa-volume-high"></i> اقرأ الصفحة بصوت</button>
+    <button type="button" class="btn btn-ghost btn-block" onclick="khA11y.stop()"><i class="fa-solid fa-stop"></i> إيقاف القراءة</button>
+    <small class="muted">الموقع يدعم قارئ الشاشة في الجوال (TalkBack وVoiceOver). وللصم والبكم: اختر «احتياجات التواصل» من حسابك، والمتطوع يتواصل معك كتابة.</small>
+</div>
+
+<main class="site-main" id="main" tabindex="-1">
 <?php echo flash(); ?>

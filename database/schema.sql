@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS `USER` (
     condition_type VARCHAR(100) NULL,
     condition_note VARCHAR(255) NULL,                               -- شرح الحالة (خصوصًا «أخرى»)
     blood_type     VARCHAR(5)   NULL,
+    access_needs   VARCHAR(60)  NULL,                               -- احتياجات التواصل: deaf,mute,blind,low_vision (تظهر للمتطوع والفريق)
     photo_url      VARCHAR(255) NULL,
     created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uq_user_email (email)

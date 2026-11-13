@@ -450,3 +450,32 @@ html[dir="ltr"] .fa-angle-left, html[dir="ltr"] .fa-angle-right, html[dir="ltr"]
 .notify-bar { position: sticky; bottom: 12px; margin: 16px auto 0; max-width: 680px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap;
               background: var(--card); border: 1px solid var(--gold); border-radius: 14px; padding: 10px 14px; box-shadow: var(--shadow); }
 .handover-box .form-control { margin-bottom: 8px; }
+
+/* ---------- سهولة الوصول ---------- */
+html[data-size="l"] body { zoom: 1.15; }
+html[data-size="xl"] body { zoom: 1.32; }
+html[data-contrast] { --text: #000; --muted: #2B2622; --line: #6B5F52; --primary: #3A332C; --card: #FFFFFF; --bg: #FFFFFF; --soft: #F1ECE4; }
+html[data-contrast] a { text-decoration: underline; }
+html[data-contrast] .btn, html[data-contrast] .form-control { border-width: 2px; }
+.skip-link { position: absolute; inset-inline-start: 12px; top: -60px; z-index: 100; background: var(--card); color: var(--text); padding: 8px 14px; border-radius: 10px; }
+.skip-link:focus { top: 10px; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.a11y-panel { position: fixed; z-index: 80; top: 76px; inset-inline-end: 16px; width: min(340px, calc(100vw - 32px)); background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 18px 40px -16px rgb(0 0 0 / .35); }
+.a11y-panel[hidden] { display: none; }
+.a11y-head { display: flex; justify-content: space-between; align-items: center; }
+.a11y-head .drawer-close { color: var(--text); }
+.a11y-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.a11y-seg { display: flex; gap: 4px; background: var(--soft); padding: 4px; border-radius: 12px; }
+.a11y-seg button { border: 0; background: transparent; padding: 6px 10px; border-radius: 9px; font: inherit; font-size: 14px; cursor: pointer; color: var(--text); }
+.a11y-seg button[aria-pressed="true"] { background: var(--card); font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+.a11y-switch input { width: 22px; height: 22px; accent-color: var(--primary); }
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+.chip-check { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-weight: 400 !important; }
+.chip-check:has(input:checked) { border-color: var(--primary); background: var(--primary-light); }
+.access-row strong { color: var(--primary-dark); }
+.access-note { color: var(--primary-dark); background: var(--gold-light); border-radius: 10px; padding: 6px 10px; }
+.talk-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.talk-card button { font: inherit; font-weight: 600; text-align: start; padding: 12px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--soft); color: var(--text); cursor: pointer; }
+.talk-big { position: fixed; inset: 0; z-index: 120; background: var(--card); color: var(--text); display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; font-size: clamp(32px, 9vw, 64px); font-weight: 700; line-height: 1.4; cursor: pointer; }
+.talk-big[hidden] { display: none; }
+@media (max-width: 860px) { .a11y-btn span { display: none; } }

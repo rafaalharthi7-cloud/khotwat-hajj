@@ -25,6 +25,7 @@ class _SignupScreenState extends State<SignupScreen> {
   String countryCode = '+966', gender = 'male', staffRole = 'support';
   String? nationality, condition, blood;
   bool hasCondition = false, loading = false;
+  Set<String> accessNeeds = {};
   String? doneMessage;
 
   @override
@@ -52,7 +53,7 @@ class _SignupScreenState extends State<SignupScreen> {
         'phone': phone.text.trim(),
         'country_code': countryCode,
         if (type != 'staff') ...{'nationality': nationality, 'gender': type == 'driver' ? 'male' : gender},
-        if (type == 'pilgrim') ...{'has_condition': hasCondition, 'condition_type': condition, 'condition_note': conditionNote.text.trim(), 'blood_type': blood},
+        if (type == 'pilgrim') ...{'has_condition': hasCondition, 'condition_type': condition, 'condition_note': conditionNote.text.trim(), 'blood_type': blood, 'access_needs': accessNeeds.toList()},
         if (type == 'driver') ...{'national_id': nationalId.text.trim(), 'organization_name': org.text.trim()},
         if (type == 'staff') ...{'staff_role': staffRole, 'job_title': jobTitle.text.trim()},
       });
@@ -124,6 +125,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   CustomTextField(label: condition == 'أخرى' ? 'اشرح الحالة الصحية *' : 'شرح الحالة (اختياري)', controller: conditionNote, maxLines: 2),
                   _dropdown<String>(value: blood, items: info?.bloodTypes ?? const [], label: 'فصيلة الدم', onChanged: (v) => setState(() => blood = v), textDir: TextDirection.ltr),
                 ],
+                AccessNeedsPicker(value: accessNeeds, onChanged: (v) => setState(() => accessNeeds = v)),
               ],
               if (type == 'driver') ...[
                 CustomTextField(label: 'رقم الهوية / الإقامة * (10 أرقام)', controller: nationalId, keyboardType: TextInputType.number, icon: Icons.badge_outlined),
