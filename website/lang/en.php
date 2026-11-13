@@ -417,6 +417,10 @@ return [
 'إرجاع لباب حرم (QR)' => 'Return to a Haram gate (QR)', 'الوقت المتبقي لتسليم العربة' => 'Time left to hand over the cart',
 'سلّمها في مكانك أو لأي باب حرم خلال {0} ساعات من الاستلام' => 'Hand it over where you are or at any Haram gate within {0} hours of pickup',
 'تم استلام العربة #{0}. سلّمها خلال {1} ساعات: في مكانك بزر «أبي أسلّم العربة هنا»، أو لأي باب حرم.' => 'Cart #{0} picked up. Hand it over within {1} hours: where you are with “Hand over the cart here”, or at any Haram gate.',
+'سلّمها في مكانك' => 'Hand it over where you are',
+'خلال 6 ساعات: اضغط «أبي أسلّم العربة هنا» في الفندق أو نقطة الحافلات، وأقرب متطوع يستلمها.' => 'Within 6 hours: tap “Hand over the cart here” at your hotel or bus point, and the nearest volunteer collects it.',
+'كيف أسلّم العربة؟' => 'How do I hand over the cart?',
+'وقت الحجز تختار مكان التسليم (باب حرم، نقطة حافلات، الفندق…). لما توصل اضغط «أبي أسلّم العربة هنا» في تذكرتك: نحدد موقعك وأقرب متطوع يجي يستلمها. أو رجّعها لأي باب حرم وامسح QR المنطقة.' => 'When booking you choose the hand-over place (Haram gate, bus point, hotel…). When you arrive, tap “Hand over the cart here” on your ticket: we get your location and the nearest volunteer comes to collect it. Or return it to any Haram gate and scan the zone QR.',
 '~' => [
     '/^تم تسليم العربة عند «(.+)»\. أرسلنا تنبيه لـ(\d+) من المتطوعين القريبين، وواحد منهم بيجي يستلمها\. تقدر تمشي الحين، رحلة سعيدة!$/u' => 'Cart handed over at “$1”. We alerted $2 nearby volunteers and one of them will come to collect it. You can go now, have a good trip!',
     '/^تم تسليم العربة عند «(.+)»\. فريق خطوة حاج بيرسل متطوع يستلمها\. تقدر تمشي الحين، رحلة سعيدة!$/u' => 'Cart handed over at “$1”. The Khatwa Hajj team will send a volunteer to collect it. You can go now, have a good trip!',
