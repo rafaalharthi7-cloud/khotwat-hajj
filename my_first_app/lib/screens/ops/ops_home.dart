@@ -116,12 +116,13 @@ class _OpsDashboardViewState extends State<OpsDashboardView> {
               _row(b, 'تنلغي خلال ${fmtDuration(b.pickupSecondsLeft ?? 0)} · ${b.driver?.fullName ?? b.driverStatusLabel}'),
             if (d.pending.isEmpty) const Text('لا يوجد', style: TextStyle(color: AppTheme.muted)),
             if (d.collections.isNotEmpty) ...[
-              SectionTitle('عربات في نقاط الحافلات (${d.collections.length})', icon: Icons.directions_bus_outlined),
+              SectionTitle('عربات سلّمها الحجاج بانتظار الاستلام (${d.collections.length})', icon: Icons.my_location),
               for (final c in d.collections)
                 AppCard(
                   padding: EdgeInsets.zero,
                   child: ListTile(
-                    leading: const Icon(Icons.directions_bus_outlined, color: AppTheme.secondaryColor),
+                    leading: const Icon(Icons.location_on_outlined, color: AppTheme.secondaryColor),
+                    trailing: c.lat != null ? IconButton(icon: const Icon(Icons.map_outlined), onPressed: () => openDirections(c.lat!, c.lng!)) : null,
                     title: Text('العربة #${c.cartId} · ${c.fromZoneName}${c.damaged ? ' (عطل)' : ''}'),
                     subtitle: Text('${c.status == 'assigned' ? 'مع الدفّاع ${c.driverName ?? ''}' : 'بانتظار دفّاع'} · ${c.minutesWaiting} دقيقة', style: const TextStyle(fontSize: 12)),
                   ),

@@ -1,6 +1,6 @@
 <?php
 // المتطوع: GET لوحة المتطوع · POST {action: online(zone_id)|offline|accept(request_id)|reject(request_id)
-//   | collect_accept(collection_id)|collect_release(collection_id)|collect_finish(collection_id, code)} — عربات نقاط الحافلات
+//   | collect_accept(collection_id)|collect_release(collection_id)|collect_finish(collection_id, code?)} — استلام العربات اللي سلّمها الحجاج في أماكنهم (code اختياري)
 require_once 'config.php';
 $u = api_auth('driver');
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

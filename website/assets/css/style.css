@@ -195,6 +195,11 @@ textarea.form-control { resize: vertical; }
 .choice { display: flex; align-items: flex-start; gap: 12px; border: 1.5px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 8px; cursor: pointer; font-weight: 400 !important; }
 .choice:has(input:checked) { border-color: var(--primary); background: var(--primary-light); }
 .choice input { margin-top: 6px; accent-color: var(--primary); }
+.choice-sm { padding: 10px 14px; align-items: center; }
+.choice-sm input { margin-top: 0; }
+.dropoff-box > small { display: block; margin-bottom: 10px; }
+.drop-more { margin: 4px 0 10px; }
+.drop-more select, .drop-more input { width: 100%; }
 .choice small { display: block; color: var(--muted); }
 .rules-box { background: var(--gold-light); border-radius: 14px; padding: 14px 16px; margin: 6px 0 8px; font-size: .92rem; display: flex; flex-direction: column; gap: 6px; }
 .rules-box i { color: var(--orange); width: 20px; }
@@ -444,3 +449,4 @@ html[dir="ltr"] .fa-angle-left, html[dir="ltr"] .fa-angle-right, html[dir="ltr"]
 /* تنبيهات المتصفح للدفّاع */
 .notify-bar { position: sticky; bottom: 12px; margin: 16px auto 0; max-width: 680px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap;
               background: var(--card); border: 1px solid var(--gold); border-radius: 14px; padding: 10px 14px; box-shadow: var(--shadow); }
+.handover-box .form-control { margin-bottom: 8px; }

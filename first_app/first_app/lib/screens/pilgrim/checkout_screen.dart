@@ -19,9 +19,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   String? error;
   AppInfo? info;
 
+  // مكان التسليم: zone | bus | hotel | other
+  String dropType = 'zone';
+  int? dropZoneId, dropBusId;
+  final place = TextEditingController();
+  List<Zone> zones = const [];
+
   @override
   void initState() {
     super.initState();
+    dropZoneId = widget.zone.id;
+    Api.I.zones().then((z) {
+      if (!mounted) return;
+      setState(() {
+        zones = z.where((x) => x.status != 'closed').toList();
+        final bus = zones.where((x) => x.isBusPoint);
+        if (bus.isNotEmpty) dropBusId = bus.first.id;
+      });
+    }).catchError((_) {});
     Api.I.info().then((i) {
       if (mounted) setState(() => info = i);
     }).catchError((_) {});
@@ -32,11 +47,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       await showAlertDialog(context, 'الرجاء الموافقة على الشروط والأحكام');
       return;
     }
+    if ((dropType == 'hotel' || dropType == 'other') && place.text.trim().length < 2) {
+      await showAlertDialog(context, dropType == 'hotel' ? 'اكتب اسم الفندق.' : 'اكتب وصف مكان التسليم.');
+      return;
+    }
+    if (!mounted) return;
     setState(() {
       loading = true;
       error = null;
     });
-    final r = await Api.I.createBooking(widget.zone.id, wantDriver);
+    final r = await Api.I.createBooking(widget.zone.id, wantDriver, {
+      'dropoff_type': dropType,
+      'dropoff_zone_id': dropType == 'zone' ? dropZoneId : (dropType == 'bus' ? dropBusId : null),
+      'dropoff_place': (dropType == 'hotel' || dropType == 'other') ? place.text.trim() : null,
+    });
     if (!mounted) return;
     setState(() => loading = false);
     if (r.ok) {
@@ -70,13 +94,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             _choice(true, 'عربة مع متطوع دفّاع', 'نرسل طلبك لأقرب متطوع متاح', Icons.volunteer_activism),
           ]),
         ),
+        _dropoffCard(),
         Container(
           padding: const EdgeInsets.all(14),
           margin: const EdgeInsets.only(bottom: 14),
           decoration: BoxDecoration(color: AppTheme.goldLight, borderRadius: BorderRadius.circular(14)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _rule(Icons.timer_outlined, 'استلم العربة خلال $pickup دقيقة بمسح QR المنطقة، وإلا ينلغي الحجز تلقائيًا.'),
-            _rule(Icons.assignment_return_outlined, 'رجّع العربة لأي منطقة خلال $due ساعات وامسح QR المنطقة.'),
+            _rule(Icons.assignment_return_outlined, 'سلّم العربة خلال $due ساعات: في أي منطقة بمسح QR، أو في مكانك بزر «أبي أسلّم العربة هنا».'),
             _rule(Icons.warning_amber_rounded, 'لو ما رجعت العربة، تُسجَّل «لم تُسلَّم» ويتواصل معك فريق خطوة حاج.'),
           ]),
         ),
@@ -107,6 +132,70 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           const Spacer(),
           SizedBox(width: 190, child: CustomButton(text: 'تأكيد الحجز', icon: Icons.arrow_forward, loading: loading, onPressed: _confirm)),
         ]),
+      ]),
+    );
+  }
+
+  /// «وين بتسلّم العربة لما تخلص؟» — نفس checkout.php
+  Widget _dropoffCard() {
+    final gates = zones.where((z) => !z.isBusPoint).toList();
+    final buses = zones.where((z) => z.isBusPoint).toList();
+    Widget opt(String v, String title, IconData icon) {
+      final sel = dropType == v;
+      return InkWell(
+        onTap: () => setState(() => dropType = v),
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: sel ? AppTheme.primaryLight : AppTheme.soft,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: sel ? AppTheme.olive : AppTheme.line, width: 1.5),
+          ),
+          child: Row(children: [
+            Icon(icon, color: const Color(0xFF9C7A3C)),
+            const SizedBox(width: 12),
+            Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600))),
+            Icon(sel ? Icons.radio_button_checked : Icons.radio_button_off, color: sel ? AppTheme.olive : AppTheme.muted),
+          ]),
+        ),
+      );
+    }
+
+    Widget dropdown(List<Zone> list, int? value, ValueChanged<int?> onChanged) => Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 8),
+          child: DropdownButtonFormField<int>(
+            initialValue: list.any((z) => z.id == value) ? value : (list.isEmpty ? null : list.first.id),
+            isExpanded: true,
+            items: list.map((z) => DropdownMenuItem(value: z.id, child: Text(z.name))).toList(),
+            onChanged: onChanged,
+          ),
+        );
+
+    return AppCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('وين بتسلّم العربة لما تخلص؟', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        const Padding(
+          padding: EdgeInsets.only(top: 4, bottom: 10),
+          child: Text('لما توصل تضغط «أبي أسلّم العربة هنا» في تذكرتك، ونرسل موقعك لأقرب المتطوعين يجون يستلمونها.',
+              style: TextStyle(color: AppTheme.muted, fontSize: 12)),
+        ),
+        opt('zone', 'نفس منطقة الاستلام أو أي باب حرم', Icons.mosque_outlined),
+        if (dropType == 'zone' && gates.isNotEmpty) dropdown(gates, dropZoneId, (v) => setState(() => dropZoneId = v)),
+        if (buses.isNotEmpty) opt('bus', 'نقطة حافلات (توديك لمواقف السيارات)', Icons.directions_bus_outlined),
+        if (dropType == 'bus' && buses.isNotEmpty) dropdown(buses, dropBusId, (v) => setState(() => dropBusId = v)),
+        opt('hotel', 'الفندق', Icons.hotel_outlined),
+        opt('other', 'مكان آخر', Icons.place_outlined),
+        if (dropType == 'hotel' || dropType == 'other')
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: CustomTextField(
+              label: dropType == 'hotel' ? 'اسم الفندق' : 'مثال: مواقف كدي، سكن الحملة…',
+              controller: place,
+              icon: dropType == 'hotel' ? Icons.hotel_outlined : Icons.place_outlined,
+            ),
+          ),
       ]),
     );
   }

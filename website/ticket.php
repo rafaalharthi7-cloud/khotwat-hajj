@@ -12,6 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $a = $_POST['action'] ?? '';
     if ($a === 'cancel' && $is_renter)        [$ok, $msg] = cancel_booking($me['user_id'], $b['booking_id']);
     elseif ($a === 'driver' && $is_renter)    [$ok, $msg] = request_driver($me['user_id'], $b['booking_id']);
+    elseif ($a === 'handover')                [$ok, $msg] = handover_here($me['user_id'], $b['booking_id'], $_POST['lat'] ?? null, $_POST['lng'] ?? null, $_POST['condition'] ?? 'good', $_POST['note'] ?? null);
     elseif ($a === 'rate' && $is_renter)      [$ok, $msg] = rate_booking($me['user_id'], $b['booking_id'], $_POST['stars'] ?? 5, $_POST['comment'] ?? null, $_POST['driver_stars'] ?? null);
     else { $ok = false; $msg = 'إجراء غير صحيح.'; }
     flash($msg, $ok ? 'success' : 'error');
@@ -33,6 +34,7 @@ require_once 'includes/header.php';
         </div>
         <div class="ticket-body">
             <div class="summary-row"><span>منطقة الاستلام</span><strong><?php echo e($b['zone_name']); ?></strong></div>
+            <?php if (dropoff_label($b)): ?><div class="summary-row"><span>مكان التسليم</span><strong><?php echo e(dropoff_label($b)); ?></strong></div><?php endif; ?>
             <?php if (!$is_renter): ?>
                 <div class="summary-row"><span>الحاج</span><strong><?php echo e($b['renter_name']); ?></strong></div>
                 <div class="summary-row"><span>جوال الحاج</span><strong dir="ltr"><a href="tel:<?php echo e(preg_replace('/\s/', '', full_phone(['phone' => $b['renter_phone'], 'country_code' => $b['renter_cc']]))); ?>"><?php echo e(full_phone(['phone' => $b['renter_phone'], 'country_code' => $b['renter_cc']])); ?></a></strong></div>
@@ -42,7 +44,8 @@ require_once 'includes/header.php';
             <div class="summary-row"><span>وقت الحجز</span><strong><?php echo fmt_time($b['created_at']); ?></strong></div>
             <?php if ($b['picked_up_at']): ?><div class="summary-row"><span>وقت الاستلام</span><strong><?php echo fmt_time($b['picked_up_at']); ?></strong></div><?php endif; ?>
             <?php if ($b['ended_at']): ?><div class="summary-row"><span>وقت الانتهاء</span><strong><?php echo fmt_time($b['ended_at']); ?></strong></div><?php endif; ?>
-            <?php if ($b['return_zone_name']): ?><div class="summary-row"><span>أُرجعت إلى</span><strong><?php echo e($b['return_zone_name']); ?></strong></div><?php endif; ?>
+            <?php if (($b['return_method'] ?? '') === 'handover'): ?><div class="summary-row"><span>سُلّمت عند</span><strong><?php echo e(dropoff_label($b) ?: 'مكان الحاج'); ?></strong></div>
+            <?php elseif ($b['return_zone_name']): ?><div class="summary-row"><span>أُرجعت إلى</span><strong><?php echo e($b['return_zone_name']); ?></strong></div><?php endif; ?>
         </div>
 
         <?php if ($st === 'pending_pickup'): ?>
@@ -61,16 +64,16 @@ require_once 'includes/header.php';
             </div>
         <?php elseif ($st === 'active'): ?>
             <div class="countdown-box">
-                <span>الوقت المتبقي لإرجاع العربة</span>
+                <span>الوقت المتبقي لتسليم العربة</span>
                 <strong data-countdown="<?php echo max(0, (int)$b['due_seconds_left']); ?>" data-reload="1"></strong>
-                <small>رجّعها لأي منطقة خلال <?php echo RETURN_DUE_HOURS; ?> ساعات من الاستلام</small>
+                <small>سلّمها في مكانك أو لأي باب حرم خلال <?php echo RETURN_DUE_HOURS; ?> ساعات من الاستلام</small>
             </div>
             <div class="step-guide">
                 <h4><i class="fa-solid fa-rotate-left"></i> خلصت من العربة؟</h4>
                 <ol>
-                    <li>رجّع العربة لأقرب منطقة خدمة (أي باب من أبواب الحرم المتاحة).</li>
-                    <li>امسح QR المنطقة وحدد حالة العربة (سليمة أو فيها عطل).</li>
-                    <li>يقفل الحجز تلقائيًا وتقدر تقيّم الخدمة.</li>
+                    <li>وصلت مكان التسليم (الفندق، نقطة الحافلات…)؟ اضغط <strong>«أبي أسلّم العربة هنا»</strong> تحت.</li>
+                    <li>نحدد موقعك ونرسل تنبيه لأقرب المتطوعين، وتقدر تمشي على طول.</li>
+                    <li>أو رجّعها لأي باب حرم وامسح QR المنطقة.</li>
                 </ol>
             </div>
         <?php elseif ($st === 'overdue'): ?>
@@ -81,7 +84,7 @@ require_once 'includes/header.php';
 
         <?php if (in_array($st, ['pending_pickup', 'active', 'overdue'], true)): $pick = $st === 'pending_pickup'; ?>
             <div class="action-row">
-                <button type="button" class="btn btn-primary btn-lg" onclick="openScan()"><i class="fa-solid fa-<?php echo $pick ? 'hand-holding' : 'flag-checkered'; ?>"></i> <?php echo $pick ? 'استلام العربة' : 'تسليم العربة'; ?></button>
+                <button type="button" class="btn <?php echo $pick ? 'btn-primary' : 'btn-outline'; ?> btn-lg" onclick="openScan()"><i class="fa-solid fa-<?php echo $pick ? 'hand-holding' : 'qrcode'; ?>"></i> <?php echo $pick ? 'استلام العربة' : 'إرجاع لباب حرم (QR)'; ?></button>
                 <?php if ($pick && $is_renter): ?>
                     <form method="POST" onsubmit="return confirm('متأكد تبي تلغي الحجز؟ العربة بترجع متاحة لغيرك.');"><?php echo csrf_field(); ?><input type="hidden" name="action" value="cancel">
                         <button class="btn btn-outline btn-lg text-red"><i class="fa-solid fa-xmark"></i> إلغاء الحجز</button></form>
@@ -99,19 +102,35 @@ require_once 'includes/header.php';
             </div>
         <?php endif; ?>
 
-        <?php if ($is_renter && in_array($st, ['active', 'overdue'], true)):
-            $busPoints = array_values(array_filter(zone_overview(), function ($z) { return $z['zone_type'] === 'bus' && $z['status'] !== 'closed'; })); ?>
-            <?php if ($busPoints): ?>
-            <div class="driver-box bus-box">
-                <h4><i class="fa-solid fa-bus"></i> خلصت وتبي تركب الحافلة؟</h4>
-                <p class="muted small-text">كمل بالعربة لأقرب نقطة حافلات (تودي لمواقف السيارات والفنادق)، واتركها هناك بـ<b>التسليم الذاتي</b>: امسح QR النقطة. متطوع بيستلم العربة ويرجّعها.</p>
-                <?php foreach ($busPoints as $bp): ?>
-                    <div class="summary-row"><span><i class="fa-solid fa-location-dot"></i> <?php echo e($bp['zone_name']); ?></span>
-                        <?php if ($bp['lat'] !== null): ?><strong><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<?php echo $bp['lat'] . ',' . $bp['lng']; ?>">الطريق</a></strong><?php endif; ?></div>
-                <?php endforeach; ?>
-                <button type="button" class="btn btn-outline btn-block" onclick="openScan()"><i class="fa-solid fa-qrcode"></i> تسليم ذاتي في نقطة الحافلات</button>
+        <?php if (in_array($st, ['active', 'overdue'], true)): $dl = dropoff_label($b); ?>
+            <div class="driver-box handover-box">
+                <h4><i class="fa-solid fa-location-crosshairs"></i> سلّم العربة في مكانك</h4>
+                <?php if ($dl): ?>
+                    <div class="summary-row"><span><i class="fa-solid fa-location-dot"></i> <?php echo e($dl); ?></span>
+                        <?php if (isset($b['dropoff_lat'])): ?><strong><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<?php echo $b['dropoff_lat'] . ',' . $b['dropoff_lng']; ?>">الطريق</a></strong><?php endif; ?></div>
+                <?php endif; ?>
+                <p class="muted small-text">لما توصل وتوقف العربة اضغط الزر. نحدد موقعك ونرسل تنبيه لأقرب المتطوعين، يجون يستلمونها ويأكدون. ما تحتاج تنتظر.</p>
+                <form method="POST" id="handoverForm"><?php echo csrf_field(); ?><input type="hidden" name="action" value="handover">
+                    <input type="hidden" name="lat" id="hoLat"><input type="hidden" name="lng" id="hoLng">
+                    <select name="condition" class="form-control"><option value="good">العربة سليمة</option><option value="damaged">فيها عطل</option></select>
+                    <input name="note" class="form-control" maxlength="255" placeholder="ملاحظة للمتطوع (اختياري): مثال عند بوابة الفندق">
+                    <button class="btn btn-primary btn-block btn-lg" id="hoBtn"><i class="fa-solid fa-hand-point-up"></i> أبي أسلّم العربة هنا</button>
+                </form>
             </div>
-            <?php endif; ?>
+            <script>
+            document.getElementById('handoverForm').addEventListener('submit', function (ev) {
+                var f = this;
+                if (f.dataset.go) return;
+                ev.preventDefault();
+                if (!confirm('متأكد تبي تسلّم العربة هنا؟ بنرسل موقعك لأقرب المتطوعين.')) return;
+                var btn = document.getElementById('hoBtn'); btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> نحدد موقعك…';
+                function send() { f.dataset.go = 1; f.submit(); }
+                if (!navigator.geolocation) return send();
+                navigator.geolocation.getCurrentPosition(function (p) {
+                    document.getElementById('hoLat').value = p.coords.latitude; document.getElementById('hoLng').value = p.coords.longitude; send();
+                }, send, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+            });
+            </script>
         <?php endif; ?>
 
         <?php if ($is_renter): ?>

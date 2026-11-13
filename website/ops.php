@@ -108,11 +108,11 @@ function contact_block(array $b) {
 
 <section class="ops-section">
     <?php if (!empty($d['collections'])): ?>
-    <h2 class="section-title small"><i class="fa-solid fa-bus"></i> عربات في نقاط الحافلات (<?php echo count($d['collections']); ?>)</h2>
+    <h2 class="section-title small"><i class="fa-solid fa-location-crosshairs"></i> عربات سلّمها الحجاج بانتظار الاستلام (<?php echo count($d['collections']); ?>)</h2>
     <div class="table-wrap"><table class="data-table stack">
-        <thead><tr><th>العربة</th><th>النقطة</th><th>الحالة</th><th>من</th></tr></thead><tbody>
+        <thead><tr><th>العربة</th><th>المكان</th><th>الحالة</th><th>من</th></tr></thead><tbody>
         <?php foreach ($d['collections'] as $c): ?>
-            <tr><td>#<?php echo $c['cart_id']; ?><?php echo $c['cart_condition'] === 'damaged' ? ' <span class="text-red">(عطل)</span>' : ''; ?></td><td><?php echo e($c['from_zone_name']); ?></td>
+            <tr><td>#<?php echo $c['cart_id']; ?><?php echo $c['cart_condition'] === 'damaged' ? ' <span class="text-red">(عطل)</span>' : ''; ?></td><td><?php echo e($c['from_zone_name']); ?><?php if ($c['lat'] !== null): ?> · <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=<?php echo $c['lat'] . ',' . $c['lng']; ?>">الخريطة</a><?php endif; ?></td>
                 <td><?php echo $c['status'] === 'assigned' ? 'مع الدفّاع ' . e($c['driver_name']) : 'بانتظار دفّاع'; ?></td><td><?php echo (int)$c['minutes_waiting']; ?> دقيقة</td></tr>
         <?php endforeach; ?>
         </tbody></table></div>

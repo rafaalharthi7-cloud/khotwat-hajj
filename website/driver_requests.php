@@ -12,6 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     elseif ($a === 'reject')   [$ok, $msg] = driver_respond($me['user_id'], (int)$_POST['request_id'], false);
     elseif ($a === 'collect_accept')  [$ok, $msg] = collection_accept($me['user_id'], (int)$_POST['collection_id']);
     elseif ($a === 'collect_release') [$ok, $msg] = collection_release($me['user_id'], (int)$_POST['collection_id']);
+    elseif ($a === 'collect_finish')  [$ok, $msg] = collection_finish($me['user_id'], (int)$_POST['collection_id']);
     else { $ok = false; $msg = 'إجراء غير صحيح.'; }
     flash($msg, $ok ? 'success' : 'error');
     redirect('driver_requests.php');
@@ -64,17 +65,21 @@ require_once 'includes/header.php';
     <?php endif; ?>
 
     <?php if ($coll): ?>
-        <h3 class="section-title small"><i class="fa-solid fa-bus"></i> مهمتك: استلام عربة من نقطة حافلات</h3>
+        <h3 class="section-title small"><i class="fa-solid fa-location-crosshairs"></i> مهمتك: استلام عربة سلّمها حاج</h3>
         <div class="ticket">
             <div class="ticket-head"><div><small>العربة #<?php echo $coll['cart_id']; ?></small><h2><?php echo e($coll['from_zone_name']); ?></h2></div></div>
             <div class="ticket-body">
-                <div class="summary-row"><span>المطلوب</span><strong>استلم العربة من النقطة ورجّعها لأقرب منطقة</strong></div>
+                <div class="summary-row"><span>المطلوب</span><strong>روح لمكان العربة واستلمها، بعدها اضغط «استلمت العربة»</strong></div>
+                <?php if (!empty($coll['note'])): ?><div class="summary-row"><span>ملاحظة الحاج</span><strong><?php echo e($coll['note']); ?></strong></div><?php endif; ?>
                 <?php if ($coll['cart_condition'] === 'damaged'): ?><div class="summary-row"><span>حالة العربة</span><strong class="text-red">بلّغ الحاج عن عطل</strong></div><?php endif; ?>
                 <?php if ($coll['lat'] !== null): ?><div class="summary-row"><span>الموقع</span><strong><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<?php echo $coll['lat'] . ',' . $coll['lng']; ?>">افتح الطريق في الخرائط</a></strong></div><?php endif; ?>
             </div>
+            <form method="POST" onsubmit="return confirm('أكيد استلمت العربة #<?php echo $coll['cart_id']; ?>؟');"><?php echo csrf_field(); ?><input type="hidden" name="action" value="collect_finish"><input type="hidden" name="collection_id" value="<?php echo $coll['collection_id']; ?>">
+                <button class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-circle-check"></i> استلمت العربة</button></form>
+            <p class="muted small-text">العربة تتسجل متاحة في منطقتك. رجّعتها لباب ثاني؟ امسح QR المنطقة:</p>
             <form method="GET" action="scan.php" class="manual-code">
-                <input name="code" class="form-control" placeholder="كود المنطقة اللي رجّعت لها العربة (KZ…)" required>
-                <button class="btn btn-primary"><i class="fa-solid fa-flag-checkered"></i> إرجاع العربة</button>
+                <input name="code" class="form-control" placeholder="كود المنطقة (KZ…)" required>
+                <button class="btn btn-outline">متابعة</button>
             </form>
             <form method="POST" style="margin-top:8px"><?php echo csrf_field(); ?><input type="hidden" name="action" value="collect_release"><input type="hidden" name="collection_id" value="<?php echo $coll['collection_id']; ?>">
                 <button class="btn btn-ghost btn-block">اعتذار عن المهمة</button></form>
@@ -82,12 +87,13 @@ require_once 'includes/header.php';
     <?php endif; ?>
 
     <?php if ($d['collections']): ?>
-        <h3 class="section-title small"><i class="fa-solid fa-bus"></i> عربات في نقاط الحافلات <span class="count-pill"><?php echo count($d['collections']); ?></span></h3>
+        <h3 class="section-title small"><i class="fa-solid fa-location-dot"></i> عربات بانتظار الاستلام <span class="count-pill"><?php echo count($d['collections']); ?></span></h3>
         <?php foreach ($d['collections'] as $c): ?>
             <div class="form-card offer">
                 <div class="offer-top"><strong><i class="fa-solid fa-location-dot"></i> <?php echo e($c['from_zone_name']); ?></strong>
                     <span class="muted">العربة #<?php echo $c['cart_id']; ?> · من <?php echo (int)$c['minutes_waiting']; ?> دقيقة</span></div>
-                <p>الحاج تركها بالتسليم الذاتي. استلمها ورجّعها لأقرب منطقة.</p>
+                <p>حاج سلّم العربة هنا.<?php if ($c['distance_m'] !== null): ?> تبعد عنك تقريبًا <strong><?php echo $c['distance_m'] < 1000 ? $c['distance_m'] . ' م' : round($c['distance_m'] / 1000, 1) . ' كم'; ?></strong>.<?php endif; ?>
+                    <?php if ($c['lat'] !== null): ?><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<?php echo $c['lat'] . ',' . $c['lng']; ?>">الطريق</a><?php endif; ?></p>
                 <form method="POST"><?php echo csrf_field(); ?><input type="hidden" name="action" value="collect_accept"><input type="hidden" name="collection_id" value="<?php echo $c['collection_id']; ?>">
                     <button class="btn btn-primary" <?php echo ($task || $coll) ? 'disabled title="أنهِ مهمتك الحالية أول"' : ''; ?>><i class="fa-solid fa-check"></i> أستلمها أنا</button></form>
             </div>
@@ -113,7 +119,7 @@ require_once 'includes/header.php';
 <?php if ($d['is_online']):
     $alerts = [];
     foreach ($d['offers'] as $o) $alerts[] = ['k' => 'r' . $o['request_id'], 't' => 'طلب مساعدة جديد', 'b' => 'حاج يحتاج دفّاع في «' . $o['zone_name'] . '»' . ($o['has_condition'] ? ' · عنده حالة صحية' : '') . '.'];
-    foreach ($d['collections'] as $c) $alerts[] = ['k' => 'c' . $c['collection_id'], 't' => 'عربة بانتظار الاستلام', 'b' => 'الحاج ترك العربة #' . $c['cart_id'] . ' في «' . $c['from_zone_name'] . '».']; ?>
+    foreach ($d['collections'] as $c) $alerts[] = ['k' => 'c' . $c['collection_id'], 't' => 'عربة بانتظار الاستلام', 'b' => 'حاج سلّم العربة #' . $c['cart_id'] . ' عند «' . $c['from_zone_name'] . '».']; ?>
 <div class="notify-bar" id="notifyBar" hidden>
     <span><i class="fa-solid fa-bell"></i> فعّل التنبيهات عشان يوصلك طلب المساعدة حتى لو الصفحة بالخلفية.</span>
     <button type="button" class="btn btn-primary btn-sm" id="notifyBtn">تفعيل التنبيهات</button>

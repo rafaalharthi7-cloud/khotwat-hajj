@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 
 import '../api.dart';
 import '../models.dart';
@@ -66,6 +67,37 @@ class _TicketScreenState extends State<TicketScreen> {
     if (res != null) _do(b, 'return', {'code': code, 'condition': res.$1, 'note': res.$2});
   }
 
+  /// «أبي أسلّم العربة هنا»: نحدد الموقع ونرسل تنبيه لأقرب المتطوعين
+  Future<void> _handover(Booking b) async {
+    final res = await showModalBottomSheet<(String, String)>(
+        context: context, isScrollControlled: true, builder: (_) => _ReturnSheet(cartId: b.cartId, handover: true, place: b.dropoffLabel));
+    if (res == null || !mounted) return;
+    setState(() => busy = true);
+    double? lat, lng;
+    try {
+      if (await Geolocator.isLocationServiceEnabled()) {
+        var perm = await Geolocator.checkPermission();
+        if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+        if (perm == LocationPermission.always || perm == LocationPermission.whileInUse) {
+          final p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 12)));
+          lat = p.latitude;
+          lng = p.longitude;
+        }
+      }
+    } catch (_) {
+      // بدون موقع: السيرفر ياخذ موقع المكان اللي اختاره وقت الحجز
+    }
+    final r = await Api.I.handover(b.id, lat: lat, lng: lng, condition: res.$1, note: res.$2.trim().isEmpty ? null : res.$2.trim());
+    if (!mounted) return;
+    setState(() => busy = false);
+    if (r.ok) {
+      await showAlertDialog(context, r.message);
+    } else {
+      showMsg(context, r.message, error: true);
+    }
+    _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final body = AsyncBody<(Booking?, bool)>(
@@ -111,6 +143,7 @@ class _TicketScreenState extends State<TicketScreen> {
           padding: const EdgeInsets.all(18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             InfoRow('منطقة الاستلام', b.zoneName),
+            if (b.dropoffLabel != null) InfoRow('مكان التسليم', b.dropoffLabel!),
             if (!isRenter && b.renter != null) ...[
               InfoRow('الحاج', b.renter!.fullName),
               InfoRow('جوال الحاج', b.renter!.phone, onTap: () => callPhone(b.renter!.phone)),
@@ -120,18 +153,22 @@ class _TicketScreenState extends State<TicketScreen> {
             InfoRow('وقت الحجز', fmtTime(b.createdAt)),
             if (b.pickedUpAt != null) InfoRow('وقت الاستلام', fmtTime(b.pickedUpAt)),
             if (b.endedAt != null) InfoRow('وقت الانتهاء', fmtTime(b.endedAt)),
-            if (b.returnZoneName != null) InfoRow('أُرجعت إلى', b.returnZoneName!),
+            if (b.returnMethod == 'handover')
+              InfoRow('سُلّمت عند', b.dropoffLabel ?? 'مكان الحاج')
+            else if (b.returnZoneName != null)
+              InfoRow('أُرجعت إلى', b.returnZoneName!),
             const SizedBox(height: 10),
             ..._statusSection(b),
-            if (isRenter && (b.status == 'active' || b.status == 'overdue')) _BusBox(onHandOver: busy ? null : () => _scan(b)),
+            if (b.status == 'active' || b.status == 'overdue') _HandoverBox(booking: b, busy: busy, onHandOver: () => _handover(b)),
             if (b.isOpen) ...[
               const SizedBox(height: 12),
               Row(children: [
                 Expanded(
                   flex: 3,
                   child: CustomButton(
-                    text: b.status == 'pending_pickup' ? 'استلام العربة' : 'تسليم العربة',
-                    icon: b.status == 'pending_pickup' ? Icons.qr_code_scanner : Icons.flag_outlined,
+                    text: b.status == 'pending_pickup' ? 'استلام العربة' : 'إرجاع لباب حرم (QR)',
+                    icon: b.status == 'pending_pickup' ? Icons.qr_code_scanner : Icons.qr_code_scanner,
+                    outlined: b.status != 'pending_pickup',
                     loading: busy,
                     onPressed: () => _scan(b),
                   ),
@@ -165,7 +202,7 @@ class _TicketScreenState extends State<TicketScreen> {
                 ],
               ]),
               const SizedBox(height: 6),
-              Text(b.status == 'pending_pickup' ? 'بعد ما تاخذ العربة: امسح QR نقطة الاستلام.' : 'لما توصل لأي نقطة تسليم: امسح QR النقطة وحدد حالة العربة.',
+              Text(b.status == 'pending_pickup' ? 'بعد ما تاخذ العربة: امسح QR نقطة الاستلام.' : 'رجّعت العربة لباب حرم؟ امسح QR المنطقة وحدد حالة العربة.',
                   textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
             ],
             if (isRenter) ..._driverSection(b),
@@ -185,15 +222,21 @@ class _TicketScreenState extends State<TicketScreen> {
         ];
       case 'active':
         return [
-          _countdown('الوقت المتبقي لإرجاع العربة', b.dueSecondsLeft ?? 0, b, 'رجّعها لأي منطقة خدمة خلال المهلة'),
-          _guide('خلصت من العربة؟', Icons.assignment_return_outlined,
-              ['رجّع العربة لأقرب منطقة خدمة.', 'امسح QR المنطقة وحدد حالة العربة (سليمة أو فيها عطل).', 'يقفل الحجز تلقائيًا وتقدر تقيّم الخدمة.']),
+          _countdown('الوقت المتبقي لتسليم العربة', b.dueSecondsLeft ?? 0, b, 'سلّمها في مكانك أو لأي باب حرم خلال المهلة'),
+          _guide('خلصت من العربة؟', Icons.assignment_return_outlined, [
+            'وصلت مكان التسليم (الفندق، نقطة الحافلات…)؟ اضغط «أبي أسلّم العربة هنا» تحت.',
+            'نحدد موقعك ونرسل تنبيه لأقرب المتطوعين، وتقدر تمشي على طول.',
+            'أو رجّعها لأي باب حرم وامسح QR المنطقة.',
+          ]),
         ];
       case 'overdue':
         return [const Notice('مرّت المهلة ولم تُسلَّم العربة. رجّعها لأقرب منطقة وامسح QR، وفريق خطوة حاج بيتواصل معك.', error: true)];
       case 'expired':
         return [const Notice('انتهت مهلة الاستلام وانلغى الحجز، والعربة رجعت متاحة.', warning: true)];
       case 'completed':
+        if (b.returnMethod == 'handover') {
+          return [const Notice('سلّمت العربة في مكانك، ومتطوع قريب بيستلمها. شكرًا لك ورحلة سعيدة!')];
+        }
         return [Notice(b.returnCondition == 'damaged' ? 'تم الإرجاع مع بلاغ عطل — شكرًا لك، العربة تحولت للصيانة.' : 'تم إرجاع العربة. شكرًا لك!')];
       default:
         return [];
@@ -282,7 +325,9 @@ class _TicketScreenState extends State<TicketScreen> {
 /// اختيار حالة العربة عند الإرجاع
 class _ReturnSheet extends StatefulWidget {
   final int cartId;
-  const _ReturnSheet({required this.cartId});
+  final bool handover; // «أبي أسلّم العربة هنا» بدل الإرجاع بالـQR
+  final String? place;
+  const _ReturnSheet({required this.cartId, this.handover = false, this.place});
   @override
   State<_ReturnSheet> createState() => _ReturnSheetState();
 }
@@ -294,7 +339,12 @@ class _ReturnSheetState extends State<_ReturnSheet> {
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.fromLTRB(18, 18, 18, MediaQuery.of(context).viewInsets.bottom + 18),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('إرجاع العربة رقم ${widget.cartId}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          Text(widget.handover ? 'تسليم العربة رقم ${widget.cartId} هنا' : 'إرجاع العربة رقم ${widget.cartId}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          if (widget.handover)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('بنحدد موقعك${widget.place != null ? ' (${widget.place})' : ''} ونرسل تنبيه لأقرب المتطوعين.', style: const TextStyle(color: AppTheme.muted)),
+            ),
           const SizedBox(height: 4),
           const Text('وش حالة العربة؟', style: TextStyle(color: AppTheme.muted)),
           RadioGroup<String>(
@@ -311,47 +361,40 @@ class _ReturnSheetState extends State<_ReturnSheet> {
             ]),
           ),
           if (condition == 'damaged') CustomTextField(label: 'وش العطل؟ (مثال: عجلة مكسورة)', controller: note),
-          CustomButton(text: 'تأكيد الإرجاع', icon: Icons.flag, onPressed: () => Navigator.pop(context, (condition, note.text))),
+          if (widget.handover && condition == 'good') CustomTextField(label: 'ملاحظة للمتطوع (اختياري): مثال عند بوابة الفندق', controller: note),
+          CustomButton(
+            text: widget.handover ? 'أبي أسلّم العربة هنا' : 'تأكيد الإرجاع',
+            icon: widget.handover ? Icons.touch_app_outlined : Icons.flag,
+            onPressed: () => Navigator.pop(context, (condition, note.text)),
+          ),
         ]),
       );
 }
 
-/// «خلصت وتبي تركب الحافلة؟» — نقاط الحافلات حول الحرم + التسليم الذاتي (نفس ticket.php)
-class _BusBox extends StatefulWidget {
-  final VoidCallback? onHandOver;
-  const _BusBox({required this.onHandOver});
-  @override
-  State<_BusBox> createState() => _BusBoxState();
-}
-
-class _BusBoxState extends State<_BusBox> {
-  List<Zone> points = const [];
-
-  @override
-  void initState() {
-    super.initState();
-    Api.I.zones().then((z) {
-      if (mounted) setState(() => points = z.where((x) => x.isBusPoint && x.status != 'closed').toList());
-    }).catchError((_) {});
-  }
+/// «سلّم العربة في مكانك» — مكان التسليم اللي اختاره الحاج + زر «أبي أسلّم العربة هنا» (نفس ticket.php)
+class _HandoverBox extends StatelessWidget {
+  final Booking booking;
+  final bool busy;
+  final VoidCallback onHandOver;
+  const _HandoverBox({required this.booking, required this.busy, required this.onHandOver});
 
   @override
   Widget build(BuildContext context) {
-    if (points.isEmpty) return const SizedBox.shrink();
+    final b = booking;
     return AppCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Row(children: [
-          Icon(Icons.directions_bus_outlined, color: AppTheme.secondaryColor),
+          Icon(Icons.my_location, color: AppTheme.secondaryColor),
           SizedBox(width: 8),
-          Expanded(child: Text('خلصت وتبي تركب الحافلة؟', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+          Expanded(child: Text('سلّم العربة في مكانك', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
         ]),
+        if (b.dropoffLabel != null)
+          InfoRow(b.dropoffLabel!, b.dropoffLat != null ? 'الطريق' : '', onTap: b.dropoffLat != null ? () => openDirections(b.dropoffLat!, b.dropoffLng!) : null),
         const SizedBox(height: 6),
-        const Text('كمل بالعربة لأقرب نقطة حافلات (تودي لمواقف السيارات والفنادق)، واتركها هناك بالتسليم الذاتي: امسح QR النقطة. متطوع بيستلم العربة ويرجّعها.',
+        const Text('لما توصل وتوقف العربة اضغط الزر. نحدد موقعك ونرسل تنبيه لأقرب المتطوعين، يجون يستلمونها ويأكدون. ما تحتاج تنتظر.',
             style: TextStyle(color: AppTheme.muted, height: 1.6)),
-        for (final p in points)
-          InfoRow(p.name, p.lat != null ? 'الطريق' : '', onTap: p.lat != null ? () => openDirections(p.lat!, p.lng!) : null),
-        const SizedBox(height: 8),
-        CustomButton(text: 'تسليم ذاتي في نقطة الحافلات', icon: Icons.qr_code_scanner, outlined: true, onPressed: widget.onHandOver),
+        const SizedBox(height: 10),
+        CustomButton(text: 'أبي أسلّم العربة هنا', icon: Icons.touch_app_outlined, loading: busy, onPressed: onHandOver),
       ]),
     );
   }

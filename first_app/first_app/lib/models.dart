@@ -115,7 +115,11 @@ class Booking {
   final int id, cartId;
   final int? zoneId, pickupSecondsLeft, dueSecondsLeft, overdueMinutes;
   final String zoneName, status, statusLabel, driverStatus, driverStatusLabel, renterName;
-  final String? createdAt, pickedUpAt, dueAt, endedAt, returnZoneName, returnCondition;
+  final String? createdAt, pickedUpAt, dueAt, endedAt, returnZoneName, returnCondition, returnMethod;
+  /// مكان التسليم اللي اختاره الحاج وقت الحجز: zone | bus | hotel | other
+  final String? dropoffType, dropoffPlace, dropoffLabel;
+  final int? dropoffZoneId;
+  final double? dropoffLat, dropoffLng;
   final PersonInfo? driver, renter;
   final DateTime fetchedAt = DateTime.now();
 
@@ -138,6 +142,13 @@ class Booking {
         overdueMinutes = _in(j['overdue_minutes']),
         returnZoneName = _sn(j['return_zone_name']),
         returnCondition = _sn(j['return_condition']),
+        returnMethod = _sn(j['return_method']),
+        dropoffType = _sn(j['dropoff_type']),
+        dropoffPlace = _sn(j['dropoff_place']),
+        dropoffLabel = _sn(j['dropoff_label']),
+        dropoffZoneId = _in(j['dropoff_zone_id']),
+        dropoffLat = _d(j['dropoff_lat']),
+        dropoffLng = _d(j['dropoff_lng']),
         driver = j['driver'] == null ? null : PersonInfo.fromJson(j['driver']),
         renter = j['renter'] == null ? null : PersonInfo.fromJson(j['renter']);
 
@@ -175,16 +186,19 @@ class DriverOffer {
         hasCondition = _b(j['has_condition']);
 }
 
-/// عربة تركها الحاج في نقطة حافلات (تسليم ذاتي) وتنتظر دفّاع يرجّعها لمنطقة
+/// عربة سلّمها الحاج في مكانه (فندق، نقطة حافلات…) وتنتظر متطوع يستلمها
 class CartCollection {
-  final int id, cartId, fromZoneId, minutesWaiting;
+  final int id, cartId, minutesWaiting;
+  final int? fromZoneId, distanceM;
   final String status, fromZoneName, cartCondition;
-  final String? driverName;
+  final String? driverName, note;
   final double? lat, lng;
   CartCollection.fromJson(Map<String, dynamic> j)
       : id = _i(j['collection_id']),
         cartId = _i(j['cart_id']),
-        fromZoneId = _i(j['from_zone_id']),
+        fromZoneId = _in(j['from_zone_id']),
+        distanceM = _in(j['distance_m']),
+        note = _sn(j['note']),
         minutesWaiting = _i(j['minutes_waiting']),
         status = _s(j['status']),
         fromZoneName = _s(j['from_zone_name']),
@@ -193,6 +207,7 @@ class CartCollection {
         lat = _d(j['lat']),
         lng = _d(j['lng']);
   bool get damaged => cartCondition == 'damaged';
+  String? get distanceText => distanceM == null ? null : (distanceM! < 1000 ? '$distanceM م' : '${(distanceM! / 1000).toStringAsFixed(1)} كم');
 }
 
 class DriverDashboard {

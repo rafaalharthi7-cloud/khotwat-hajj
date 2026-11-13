@@ -183,8 +183,13 @@ class Api {
       send('support.php', {'name': name, 'email': email, 'subject': subject, 'message': message});
 
   // ---------------- الحاج ----------------
-  Future<ApiResult> createBooking(int zoneId, bool wantDriver) =>
-      send('create_booking.php', {'zone_id': zoneId, 'want_driver': wantDriver, 'accept_terms': true});
+  /// dropoff: {dropoff_type: zone|bus|hotel|other, dropoff_zone_id, dropoff_place}
+  Future<ApiResult> createBooking(int zoneId, bool wantDriver, [Map<String, dynamic> dropoff = const {}]) =>
+      send('create_booking.php', {'zone_id': zoneId, 'want_driver': wantDriver, 'accept_terms': true, ...dropoff});
+
+  /// «أبي أسلّم العربة هنا»: يرسل موقع الحاج والمتطوعين القريبين يجون يستلمونها
+  Future<ApiResult> handover(int bookingId, {double? lat, double? lng, String condition = 'good', String? note}) =>
+      send('booking.php', {'booking_id': bookingId, 'action': 'handover', 'lat': lat, 'lng': lng, 'condition': condition, 'note': note});
 
   /// الحجز المفتوح (أو حجز معيّن)
   Future<(Booking?, bool)> booking([int? id]) async {
@@ -197,7 +202,7 @@ class Api {
     return (r['bookings'] as List).map((b) => Booking.fromJson(b)).toList();
   }
 
-  /// action: pickup | return | cancel | request_driver | rate
+  /// action: pickup | return | handover | cancel | request_driver | rate
   Future<ApiResult> bookingAction(int bookingId, String action, [Map<String, dynamic> extra = const {}]) =>
       send('booking.php', {'booking_id': bookingId, 'action': action, ...extra});
 

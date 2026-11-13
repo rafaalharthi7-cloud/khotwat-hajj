@@ -54,7 +54,8 @@ class _DriverHomeState extends State<DriverHome> {
     }
     for (final c in d.collections) {
       if (_seenCollections.add(c.id)) {
-        AppNotifications.I.show(100000 + c.id, 'عربة بانتظار الاستلام', 'الحاج ترك العربة #${c.cartId} في «${c.fromZoneName}». استلمها ورجّعها لأقرب منطقة.');
+        AppNotifications.I.show(100000 + c.id, 'عربة بانتظار الاستلام',
+            'حاج سلّم العربة #${c.cartId} عند «${c.fromZoneName}»${c.distanceText != null ? ' (تقريبًا ${c.distanceText} منك)' : ''}. اقبل المهمة واستلمها.');
       }
     }
   }
@@ -85,8 +86,24 @@ class _DriverHomeState extends State<DriverHome> {
     _load();
   }
 
-  /// إرجاع عربة نقطة الحافلات لمنطقة: مسح QR المنطقة
+  /// «استلمت العربة»: العربة تتسجل متاحة في منطقة المتطوع
   Future<void> _finishCollection(CartCollection c) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (x) => AlertDialog(
+        title: Text('أكيد استلمت العربة #${c.cartId}؟'),
+        content: const Text('العربة تتسجل متاحة في منطقتك.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(x, false), child: const Text('لا')),
+          FilledButton(onPressed: () => Navigator.pop(x, true), child: const Text('استلمت العربة')),
+        ],
+      ),
+    );
+    if (ok == true) _act('collect_finish', {'collection_id': c.id});
+  }
+
+  /// رجّعها لباب ثاني: مسح QR المنطقة
+  Future<void> _finishCollectionQr(CartCollection c) async {
     final code = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const ScanScreen(title: 'إرجاع العربة لمنطقة')));
     if (code == null || !mounted) return;
     _act('collect_finish', {'collection_id': c.id, 'code': code});
@@ -96,23 +113,26 @@ class _DriverHomeState extends State<DriverHome> {
     final c = d.currentCollection;
     return [
       if (c != null) ...[
-        const SectionTitle('مهمتك: استلام عربة من نقطة حافلات', icon: Icons.directions_bus_outlined),
+        const SectionTitle('مهمتك: استلام عربة سلّمها حاج', icon: Icons.my_location),
         AppCard(
           borderColor: AppTheme.secondaryColor,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(c.fromZoneName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
             InfoRow('العربة', '#${c.cartId}'),
-            const InfoRow('المطلوب', 'استلم العربة ورجّعها لأقرب منطقة'),
+            const InfoRow('المطلوب', 'روح لمكان العربة واستلمها، بعدها اضغط «استلمت العربة»'),
+            if (c.note != null) InfoRow('ملاحظة الحاج', c.note!),
             if (c.damaged) const InfoRow('حالة العربة', 'بلّغ الحاج عن عطل', valueColor: AppTheme.red),
             if (c.lat != null) InfoRow('الموقع', 'افتح الطريق', onTap: () => openDirections(c.lat!, c.lng!)),
             const SizedBox(height: 8),
-            CustomButton(text: 'إرجاع العربة (مسح QR المنطقة)', icon: Icons.qr_code_scanner, loading: busy, onPressed: () => _finishCollection(c)),
+            CustomButton(text: 'استلمت العربة', icon: Icons.check_circle_outline, loading: busy, onPressed: () => _finishCollection(c)),
+            TextButton.icon(
+                onPressed: busy ? null : () => _finishCollectionQr(c), icon: const Icon(Icons.qr_code_scanner), label: const Text('رجّعتها لباب ثاني؟ امسح QR المنطقة')),
             TextButton(onPressed: busy ? null : () => _act('collect_release', {'collection_id': c.id}), child: const Text('اعتذار عن المهمة')),
           ]),
         ),
       ],
       if (d.collections.isNotEmpty) ...[
-        SectionTitle('عربات في نقاط الحافلات (${d.collections.length})', icon: Icons.directions_bus_outlined),
+        SectionTitle('عربات بانتظار الاستلام (${d.collections.length})', icon: Icons.location_on_outlined),
         for (final x in d.collections)
           AppCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -123,8 +143,13 @@ class _DriverHomeState extends State<DriverHome> {
                 Text('العربة #${x.cartId} · ${x.minutesWaiting} دقيقة', style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
               ]),
               const SizedBox(height: 6),
-              const Text('الحاج تركها بالتسليم الذاتي. استلمها ورجّعها لأقرب منطقة.'),
-              const SizedBox(height: 10),
+              Text('حاج سلّم العربة هنا.${x.distanceText != null ? ' تبعد عنك تقريبًا ${x.distanceText}.' : ''}'),
+              if (x.lat != null)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(onPressed: () => openDirections(x.lat!, x.lng!), icon: const Icon(Icons.directions), label: const Text('الطريق')),
+                ),
+              const SizedBox(height: 6),
               CustomButton(
                 text: 'أستلمها أنا',
                 icon: Icons.check,

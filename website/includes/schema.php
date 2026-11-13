@@ -4,7 +4,7 @@
 // المصدر الوحيد للجداول: database/schema.sql
 // الرقم SCHEMA_VERSION محفوظ في جدول APP_META، فالترقية تنفّذ مرة وحدة لكل قاعدة.
 // =====================================================================
-const SCHEMA_VERSION = '2026.11.6';
+const SCHEMA_VERSION = '2026.11.7';
 
 function ensure_schema($conn) {
     static $done = false;
@@ -100,7 +100,9 @@ function add_missing_columns($conn) {
         'BOOKING' => ['driver_id' => "INT NULL", 'zone_id' => "INT NULL",
                       'driver_status' => "VARCHAR(16) NOT NULL DEFAULT 'not_requested'", 'qr_token' => "VARCHAR(40) NULL",
                       'pickup_deadline' => "DATETIME NULL", 'picked_up_at' => "DATETIME NULL", 'due_at' => "DATETIME NULL",
-                      'overdue_at' => "DATETIME NULL", 'ended_at' => "DATETIME NULL", 'fault_flag' => "TINYINT(1) NOT NULL DEFAULT 0"],
+                      'overdue_at' => "DATETIME NULL", 'ended_at' => "DATETIME NULL", 'fault_flag' => "TINYINT(1) NOT NULL DEFAULT 0",
+                      'dropoff_type' => "VARCHAR(10) NULL", 'dropoff_zone_id' => "INT NULL", 'dropoff_place' => "VARCHAR(150) NULL"],
+        'CART_COLLECTION' => ['lat' => "DOUBLE NULL", 'lng' => "DOUBLE NULL", 'place_note' => "VARCHAR(150) NULL"],
     ];
     foreach ($need as $t => $cols) {
         foreach ($cols as $c => $def) {
@@ -112,6 +114,9 @@ function add_missing_columns($conn) {
     if ($sc && stripos($sc['Type'], 'varchar') === false) $conn->query("ALTER TABLE BOOKING MODIFY status VARCHAR(20) NOT NULL DEFAULT 'pending_pickup'");
     $ut = $conn->query("SHOW COLUMNS FROM `USER` LIKE 'user_type'")->fetch_assoc();
     if ($ut && stripos($ut['Type'], 'varchar') === false) $conn->query("ALTER TABLE `USER` MODIFY user_type VARCHAR(20) NOT NULL DEFAULT 'renter'");
+    // التسليم في أي مكان (فندق…): العربة ما تكون في منطقة
+    $fz = $conn->query("SHOW COLUMNS FROM CART_COLLECTION LIKE 'from_zone_id'")->fetch_assoc();
+    if ($fz && $fz['Null'] === 'NO') $conn->query("ALTER TABLE CART_COLLECTION MODIFY from_zone_id INT NULL");
     try { $conn->query("ALTER TABLE `ZONE` ADD UNIQUE KEY uq_zone_qr (qr_code)"); } catch (Throwable $ex) { /* موجود */ }
 }
 

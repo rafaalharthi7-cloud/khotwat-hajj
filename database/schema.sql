@@ -115,6 +115,9 @@ CREATE TABLE IF NOT EXISTS `BOOKING` (
     overdue_at    DATETIME NULL,
     ended_at      DATETIME NULL,
     fault_flag    TINYINT(1) NOT NULL DEFAULT 0,
+    dropoff_type  VARCHAR(10) NULL,                                -- مكان التسليم اللي يختاره الحاج وقت الحجز: zone | bus | hotel | other
+    dropoff_zone_id INT NULL,                                      -- لو اختار منطقة أو نقطة حافلات
+    dropoff_place VARCHAR(150) NULL,                               -- اسم الفندق أو وصف المكان
     INDEX idx_booking_status (status),
     INDEX idx_booking_renter (renter_id),
     CONSTRAINT fk_booking_cart   FOREIGN KEY (cart_id)   REFERENCES `CART`(cart_id),
@@ -130,7 +133,7 @@ CREATE TABLE IF NOT EXISTS `CART_RETURN` (
     cart_id        INT NOT NULL,
     zone_id        INT NULL,
     returned_by    INT NULL,
-    method         VARCHAR(10) NOT NULL DEFAULT 'zone_qr',          -- zone_qr | staff
+    method         VARCHAR(10) NOT NULL DEFAULT 'zone_qr',          -- zone_qr | staff | handover (تسليم في المكان بالموقع الجغرافي)
     cart_condition VARCHAR(10) NOT NULL DEFAULT 'good',             -- good | damaged
     issue_note     VARCHAR(255) NULL,
     returned_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -216,7 +219,10 @@ CREATE TABLE IF NOT EXISTS `LOGIN_ATTEMPT` (
 CREATE TABLE IF NOT EXISTS `CART_COLLECTION` (
     collection_id  INT AUTO_INCREMENT PRIMARY KEY,
     cart_id        INT NOT NULL,
-    from_zone_id   INT NOT NULL,                                    -- نقطة الحافلات (ZONE.zone_type = bus)
+    from_zone_id   INT NULL,                                        -- المنطقة/نقطة الحافلات لو التسليم فيها (وإلا NULL)
+    lat            DOUBLE NULL,                                     -- موقع العربة لحظة التسليم (GPS من جوال الحاج)
+    lng            DOUBLE NULL,
+    place_note     VARCHAR(150) NULL,                               -- وصف المكان: فندق، نقطة حافلات…
     booking_id     INT NULL,                                        -- الحجز اللي انتهى بالتسليم الذاتي
     driver_id      INT NULL,                                        -- الدفّاع اللي قبل المهمة
     status         VARCHAR(10) NOT NULL DEFAULT 'waiting',          -- waiting | assigned | done | cancelled
