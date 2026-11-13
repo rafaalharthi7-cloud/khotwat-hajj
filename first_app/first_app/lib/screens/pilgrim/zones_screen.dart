@@ -28,7 +28,7 @@ class _ZonesScreenState extends State<ZonesScreen> {
 
   Future<void> _load() async {
     setState(() => future = () async {
-          final zones = await Api.I.zones();
+          final zones = (await Api.I.zones()).where((z) => !z.isBusPoint).toList(); // نقاط الحافلات للتسليم فقط
           final (open, _) = await Api.I.booking();
           return (zones, open);
         }());

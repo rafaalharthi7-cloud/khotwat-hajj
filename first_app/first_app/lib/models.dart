@@ -69,7 +69,10 @@ class Zone {
         bookable = _b(j['bookable']),
         blockReason = _s(j['block_reason']);
 
-  static const groupTitles = {'gate': 'أبواب الحرم', 'district': 'الأحياء القريبة', 'mashair': 'المشاعر المقدسة (الحج)'};
+  static const groupTitles = {'gate': 'أبواب الحرم', 'district': 'الأحياء القريبة', 'mashair': 'المشاعر المقدسة (الحج)', 'bus': 'نقاط الحافلات'};
+
+  /// نقطة حافلات: للتسليم الذاتي فقط (ما ينحجز منها)
+  bool get isBusPoint => type == 'bus';
 }
 
 /// جهة اتصال طوارئ للحاج (حتى 3) — تظهر للدفّاع المعيّن وفريق العمليات
@@ -172,6 +175,26 @@ class DriverOffer {
         hasCondition = _b(j['has_condition']);
 }
 
+/// عربة تركها الحاج في نقطة حافلات (تسليم ذاتي) وتنتظر دفّاع يرجّعها لمنطقة
+class CartCollection {
+  final int id, cartId, fromZoneId, minutesWaiting;
+  final String status, fromZoneName, cartCondition;
+  final String? driverName;
+  final double? lat, lng;
+  CartCollection.fromJson(Map<String, dynamic> j)
+      : id = _i(j['collection_id']),
+        cartId = _i(j['cart_id']),
+        fromZoneId = _i(j['from_zone_id']),
+        minutesWaiting = _i(j['minutes_waiting']),
+        status = _s(j['status']),
+        fromZoneName = _s(j['from_zone_name']),
+        cartCondition = _s(j['cart_condition']),
+        driverName = _sn(j['driver_name']),
+        lat = _d(j['lat']),
+        lng = _d(j['lng']);
+  bool get damaged => cartCondition == 'damaged';
+}
+
 class DriverDashboard {
   final bool isOnline;
   final int? currentZoneId;
@@ -179,8 +202,12 @@ class DriverDashboard {
   final Booking? currentTask;
   final int completedCount;
   final double? rating;
+  final List<CartCollection> collections;
+  final CartCollection? currentCollection;
   DriverDashboard.fromJson(Map<String, dynamic> j)
-      : isOnline = _b(j['is_online']),
+      : collections = ((j['collections'] as List?) ?? const []).map((c) => CartCollection.fromJson(Map<String, dynamic>.from(c))).toList(),
+        currentCollection = j['current_collection'] == null ? null : CartCollection.fromJson(Map<String, dynamic>.from(j['current_collection'])),
+        isOnline = _b(j['is_online']),
         currentZoneId = _in(j['current_zone_id']),
         offers = (j['offers'] as List).map((o) => DriverOffer.fromJson(o)).toList(),
         currentTask = j['current_task'] == null ? null : Booking.fromJson(j['current_task']),
@@ -193,6 +220,7 @@ class OpsDashboard {
   final Map<String, int> carts;
   final List<Booking> overdue, active, pending;
   final List<Map<String, dynamic>> maintenance;
+  final List<CartCollection> collections;
   final int onlineDrivers, pendingVolunteers, pendingStaff, newSupport;
   OpsDashboard.fromJson(Map<String, dynamic> j)
       : scope = _s(j['scope']),
@@ -201,6 +229,7 @@ class OpsDashboard {
         active = (j['active'] as List).map((b) => Booking.fromJson(b)).toList(),
         pending = (j['pending'] as List).map((b) => Booking.fromJson(b)).toList(),
         maintenance = (j['maintenance'] as List).cast<Map<String, dynamic>>(),
+        collections = ((j['collections'] as List?) ?? const []).map((c) => CartCollection.fromJson(Map<String, dynamic>.from(c))).toList(),
         onlineDrivers = _i(j['online_drivers']),
         pendingVolunteers = _i(j['pending_volunteers']),
         pendingStaff = _i(j['pending_staff']),

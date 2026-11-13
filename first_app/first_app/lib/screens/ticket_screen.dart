@@ -123,6 +123,7 @@ class _TicketScreenState extends State<TicketScreen> {
             if (b.returnZoneName != null) InfoRow('أُرجعت إلى', b.returnZoneName!),
             const SizedBox(height: 10),
             ..._statusSection(b),
+            if (isRenter && (b.status == 'active' || b.status == 'overdue')) _BusBox(onHandOver: busy ? null : () => _scan(b)),
             if (b.isOpen) ...[
               const SizedBox(height: 12),
               Row(children: [
@@ -313,4 +314,45 @@ class _ReturnSheetState extends State<_ReturnSheet> {
           CustomButton(text: 'تأكيد الإرجاع', icon: Icons.flag, onPressed: () => Navigator.pop(context, (condition, note.text))),
         ]),
       );
+}
+
+/// «خلصت وتبي تركب الحافلة؟» — نقاط الحافلات حول الحرم + التسليم الذاتي (نفس ticket.php)
+class _BusBox extends StatefulWidget {
+  final VoidCallback? onHandOver;
+  const _BusBox({required this.onHandOver});
+  @override
+  State<_BusBox> createState() => _BusBoxState();
+}
+
+class _BusBoxState extends State<_BusBox> {
+  List<Zone> points = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    Api.I.zones().then((z) {
+      if (mounted) setState(() => points = z.where((x) => x.isBusPoint && x.status != 'closed').toList());
+    }).catchError((_) {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (points.isEmpty) return const SizedBox.shrink();
+    return AppCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Row(children: [
+          Icon(Icons.directions_bus_outlined, color: AppTheme.secondaryColor),
+          SizedBox(width: 8),
+          Expanded(child: Text('خلصت وتبي تركب الحافلة؟', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+        ]),
+        const SizedBox(height: 6),
+        const Text('كمل بالعربة لأقرب نقطة حافلات (تودي لمواقف السيارات والفنادق)، واتركها هناك بالتسليم الذاتي: امسح QR النقطة. متطوع بيستلم العربة ويرجّعها.',
+            style: TextStyle(color: AppTheme.muted, height: 1.6)),
+        for (final p in points)
+          InfoRow(p.name, p.lat != null ? 'الطريق' : '', onTap: p.lat != null ? () => openDirections(p.lat!, p.lng!) : null),
+        const SizedBox(height: 8),
+        CustomButton(text: 'تسليم ذاتي في نقطة الحافلات', icon: Icons.qr_code_scanner, outlined: true, onPressed: widget.onHandOver),
+      ]),
+    );
+  }
 }

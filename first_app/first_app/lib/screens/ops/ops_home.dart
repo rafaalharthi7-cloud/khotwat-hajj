@@ -115,6 +115,18 @@ class _OpsDashboardViewState extends State<OpsDashboardView> {
             for (final b in d.pending)
               _row(b, 'تنلغي خلال ${fmtDuration(b.pickupSecondsLeft ?? 0)} · ${b.driver?.fullName ?? b.driverStatusLabel}'),
             if (d.pending.isEmpty) const Text('لا يوجد', style: TextStyle(color: AppTheme.muted)),
+            if (d.collections.isNotEmpty) ...[
+              SectionTitle('عربات في نقاط الحافلات (${d.collections.length})', icon: Icons.directions_bus_outlined),
+              for (final c in d.collections)
+                AppCard(
+                  padding: EdgeInsets.zero,
+                  child: ListTile(
+                    leading: const Icon(Icons.directions_bus_outlined, color: AppTheme.secondaryColor),
+                    title: Text('العربة #${c.cartId} · ${c.fromZoneName}${c.damaged ? ' (عطل)' : ''}'),
+                    subtitle: Text('${c.status == 'assigned' ? 'مع الدفّاع ${c.driverName ?? ''}' : 'بانتظار دفّاع'} · ${c.minutesWaiting} دقيقة', style: const TextStyle(fontSize: 12)),
+                  ),
+                ),
+            ],
             Row(children: [
               Expanded(child: SectionTitle('الصيانة (${d.maintenance.length})', icon: Icons.build_outlined)),
               if (Api.I.user?.can('maintenance') ?? false) TextButton.icon(onPressed: _maintDialog, icon: const Icon(Icons.add), label: const Text('تحويل عربة')),

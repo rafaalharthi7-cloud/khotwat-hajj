@@ -44,6 +44,11 @@ Future<void> callPhone(String phone) async {
   await launchUrl(Uri.parse('tel:${phone.replaceAll(' ', '')}'));
 }
 
+/// فتح الطريق في تطبيق الخرائط
+Future<void> openDirections(double lat, double lng) async {
+  await launchUrl(Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$lat,$lng'), mode: LaunchMode.externalApplication);
+}
+
 Future<void> sendEmail(String email) async {
   await launchUrl(Uri.parse('mailto:$email'));
 }

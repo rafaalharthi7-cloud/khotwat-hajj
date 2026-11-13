@@ -8,6 +8,7 @@ import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../account_screen.dart';
 import '../notifications_screen.dart';
+import '../scan_screen.dart';
 import '../ticket_screen.dart';
 
 /// صفحة المتطوع الدفّاع — نفس driver_requests.php:
@@ -44,7 +45,7 @@ class _DriverHomeState extends State<DriverHome> {
   Future<void> _load() async {
     setState(() => future = () async {
           final d = await Api.I.driverDashboard();
-          final z = (await Api.I.zones()).where((z) => z.status != 'closed').toList();
+          final z = (await Api.I.zones()).where((z) => z.status != 'closed' && !z.isBusPoint).toList();
           return (d, z);
         }());
     final (d, _) = await future!;
@@ -58,6 +59,58 @@ class _DriverHomeState extends State<DriverHome> {
     setState(() => busy = false);
     showMsg(context, r.message, error: !r.ok);
     _load();
+  }
+
+  /// إرجاع عربة نقطة الحافلات لمنطقة: مسح QR المنطقة
+  Future<void> _finishCollection(CartCollection c) async {
+    final code = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const ScanScreen(title: 'إرجاع العربة لمنطقة')));
+    if (code == null || !mounted) return;
+    _act('collect_finish', {'collection_id': c.id, 'code': code});
+  }
+
+  List<Widget> _collectionSection(DriverDashboard d, Booking? task) {
+    final c = d.currentCollection;
+    return [
+      if (c != null) ...[
+        const SectionTitle('مهمتك: استلام عربة من نقطة حافلات', icon: Icons.directions_bus_outlined),
+        AppCard(
+          borderColor: AppTheme.secondaryColor,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(c.fromZoneName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            InfoRow('العربة', '#${c.cartId}'),
+            const InfoRow('المطلوب', 'استلم العربة ورجّعها لأقرب منطقة'),
+            if (c.damaged) const InfoRow('حالة العربة', 'بلّغ الحاج عن عطل', valueColor: AppTheme.red),
+            if (c.lat != null) InfoRow('الموقع', 'افتح الطريق', onTap: () => openDirections(c.lat!, c.lng!)),
+            const SizedBox(height: 8),
+            CustomButton(text: 'إرجاع العربة (مسح QR المنطقة)', icon: Icons.qr_code_scanner, loading: busy, onPressed: () => _finishCollection(c)),
+            TextButton(onPressed: busy ? null : () => _act('collect_release', {'collection_id': c.id}), child: const Text('اعتذار عن المهمة')),
+          ]),
+        ),
+      ],
+      if (d.collections.isNotEmpty) ...[
+        SectionTitle('عربات في نقاط الحافلات (${d.collections.length})', icon: Icons.directions_bus_outlined),
+        for (final x in d.collections)
+          AppCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                const Icon(Icons.location_on, color: AppTheme.primaryColor, size: 20),
+                const SizedBox(width: 6),
+                Expanded(child: Text(x.fromZoneName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+                Text('العربة #${x.cartId} · ${x.minutesWaiting} دقيقة', style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+              ]),
+              const SizedBox(height: 6),
+              const Text('الحاج تركها بالتسليم الذاتي. استلمها ورجّعها لأقرب منطقة.'),
+              const SizedBox(height: 10),
+              CustomButton(
+                text: 'أستلمها أنا',
+                icon: Icons.check,
+                loading: busy,
+                onPressed: (task != null || c != null) ? null : () => _act('collect_accept', {'collection_id': x.id}),
+              ),
+            ]),
+          ),
+      ],
+    ];
   }
 
   @override
@@ -119,6 +172,7 @@ class _DriverHomeState extends State<DriverHome> {
                         ]),
                       ),
                     ],
+                    ..._collectionSection(d, task),
                     SectionTitle('طلبات المساعدة${d.offers.isNotEmpty ? ' (${d.offers.length})' : ''}', icon: Icons.notifications_active_outlined),
                     if (d.offers.isEmpty)
                       EmptyState(icon: Icons.hourglass_empty, text: d.isOnline ? 'ما فيه طلبات حاليًا. الصفحة تتحدث تلقائيًا.' : 'فعّل «متاح للتطوع» عشان تستقبل الطلبات.'),
