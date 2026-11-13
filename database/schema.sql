@@ -96,7 +96,7 @@ CREATE TABLE IF NOT EXISTS `CART` (
 
 -- الحجوزات
 --   pending_pickup : محجوزة وتنتظر الاستلام (تنلغي تلقائيًا بعد 30 دقيقة → expired)
---   active         : مستلمة (لازم ترجع خلال 6 ساعات وإلا → overdue «لم تُسلَّم»)
+--   active         : مستلمة (لازم تتسلّم خلال 4 ساعات وإلا → overdue «لم تُسلَّم»)
 --   overdue        : لم تُسلَّم — تظهر للفريق مع بيانات آخر حاج استلمها
 --   completed | cancelled | expired | lost
 CREATE TABLE IF NOT EXISTS `BOOKING` (

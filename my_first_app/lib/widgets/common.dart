@@ -254,7 +254,7 @@ class Notice extends StatelessWidget {
   }
 }
 
-/// عدّاد تنازلي (مهلة الاستلام 30 دقيقة / مهلة الإرجاع 6 ساعات)
+/// عدّاد تنازلي (مهلة الاستلام 30 دقيقة / مهلة التسليم 4 ساعات)
 class Countdown extends StatefulWidget {
   final int seconds;
   final DateTime from;

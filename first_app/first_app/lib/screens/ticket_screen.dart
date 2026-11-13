@@ -230,7 +230,7 @@ class _TicketScreenState extends State<TicketScreen> {
           ]),
         ];
       case 'overdue':
-        return [const Notice('مرّت المهلة ولم تُسلَّم العربة. رجّعها لأقرب منطقة وامسح QR، وفريق خطوة حاج بيتواصل معك.', error: true)];
+        return [const Notice('مرّت المهلة ولم تُسلَّم العربة. سلّمها في مكانك بزر «أبي أسلّم العربة هنا» أو رجّعها لأي باب حرم، وفريق خطوة حاج بيتواصل معك.', error: true)];
       case 'expired':
         return [const Notice('انتهت مهلة الاستلام وانلغى الحجز، والعربة رجعت متاحة.', warning: true)];
       case 'completed':

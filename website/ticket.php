@@ -77,7 +77,7 @@ require_once 'includes/header.php';
                 </ol>
             </div>
         <?php elseif ($st === 'overdue'): ?>
-            <?php echo show_alert('مرّت أكثر من ' . RETURN_DUE_HOURS . ' ساعات على استلام العربة ولم تُسلَّم. رجّعها لأقرب منطقة وامسح QR، وفريق خطوة حاج بيتواصل معك.', 'error'); ?>
+            <?php echo show_alert('مرّت أكثر من ' . RETURN_DUE_HOURS . ' ساعات على استلام العربة ولم تُسلَّم. سلّمها في مكانك بزر «أبي أسلّم العربة هنا» أو رجّعها لأي باب حرم، وفريق خطوة حاج بيتواصل معك.', 'error'); ?>
         <?php elseif ($st === 'expired'): ?>
             <?php echo show_alert('انتهت مهلة الاستلام (' . PICKUP_TIMEOUT_MIN . ' دقيقة) وانلغى الحجز، والعربة رجعت متاحة.', 'warning'); ?>
         <?php endif; ?>

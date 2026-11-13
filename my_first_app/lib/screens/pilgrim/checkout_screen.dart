@@ -73,7 +73,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final pickup = info?.pickupTimeoutMin ?? 30, due = info?.returnDueHours ?? 6;
+    final pickup = info?.pickupTimeoutMin ?? 30, due = info?.returnDueHours ?? 4;
     return Scaffold(
       appBar: AppBar(title: const Text('تأكيد الحجز')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
