@@ -17,11 +17,14 @@ $schemaFile = null;
 foreach ([__DIR__ . '/../database/schema.sql', __DIR__ . '/database/schema.sql'] as $f) if (is_file($f)) $schemaFile = $f;
 $add((bool)$schemaFile, 'ملف قاعدة البيانات database/schema.sql', $schemaFile ? '' : 'ارفعي مجلد database بجانب مجلد website');
 $add(is_writable(__DIR__ . '/config'), 'مجلد config قابل للكتابة', 'لحفظ إعدادات الاتصال وسجل الأخطاء');
+// ربط التطبيق: التطبيق يكلّم مجلد api اللي جنب website، ويستخدم نفس قاعدة البيانات ونفس الاتصال
+$apiDir = is_dir(__DIR__ . '/../api') ? __DIR__ . '/../api' : null;
+$add($apiDir && is_file($apiDir . '/config.php') && is_file($apiDir . '/auth_login.php'), 'ملفات التطبيق (مجلد api)', $apiDir ? 'التطبيق يتصل على: ' . ((isset($_SERVER['HTTP_HOST']) ? (((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https://' : 'http://') . $_SERVER['HTTP_HOST'] . rtrim(dirname(dirname($_SERVER['SCRIPT_NAME'])), '/')) : '') . '/api/') : 'ارفعي مجلد api بجانب مجلد website');
 
 $conn = null; $source = '—';
 $s = kh_db_settings();
 try {
-    if ($s) { $conn = kh_db_open($s); $source = 'config/db.local.php'; }
+    if ($s) { $conn = kh_db_open($s); $source = is_file(__DIR__ . '/config/db.local.php') ? 'config/db.local.php' : 'متغيرات البيئة KH_DB'; }
     elseif (kh_legacy_db_file()) {
         $lg = kh_legacy_db_parse(kh_legacy_db_file());
         if ($lg) { $conn = kh_db_open($lg); $source = 'config/db.php'; }
@@ -33,11 +36,17 @@ if ($conn instanceof mysqli) {
     $tables = [];
     $r = $conn->query('SHOW TABLES');
     while ($r && ($row = $r->fetch_row())) $tables[] = $row[0];
-    foreach (['USER', 'ZONE', 'CART', 'BOOKING', 'DRIVER', 'STAFF', 'CART_RETURN', 'DRIVER_REQUEST', 'NOTIFICATION', 'API_TOKEN', 'SUPPORT_MESSAGE'] as $t) {
-        $add(in_array($t, $tables, true), 'جدول ' . $t, in_array($t, $tables, true) ? '' : 'يتسوّى تلقائيًا أول ما تفتحين أي صفحة');
-    }
+    // الجداول الـ 21 (نفس database/schema.sql والـ ERD)
+    $need = ['USER', 'ZONE', 'DRIVER', 'STAFF', 'CART', 'BOOKING', 'CART_RETURN', 'DRIVER_REQUEST', 'NOTIFICATION', 'API_TOKEN', 'RATING',
+             'SUPPORT_MESSAGE', 'LOGIN_ATTEMPT', 'CART_COLLECTION', 'EMERGENCY_CONTACT', 'APP_META', 'CAMPAIGN', 'HAJJ_VOLUNTEER', 'HAJJ_REQUEST', 'HAJJ_CART', 'HAJJ_CHECK'];
+    $missing = array_values(array_diff($need, $tables));
+    $add(!$missing, 'جداول قاعدة البيانات (' . (count($need) - count($missing)) . ' من ' . count($need) . ')', $missing ? 'ناقص: ' . implode('، ', $missing) . ' — تتسوّى تلقائيًا أول ما تفتحين أي صفحة' : '');
+    $extra = array_values(array_intersect(['COLLECTIONPOINT', 'PASSWORD_RESETS'], $tables));
+    $add(!$extra, 'ما فيه جداول زايدة', $extra ? 'موجود: ' . implode('، ', $extra) . ' — تنشال تلقائيًا أول ما تفتحين أي صفحة' : '');
     $v = null; try { $v = $conn->query("SELECT v FROM APP_META WHERE k='schema_version'")->fetch_row()[0] ?? null; } catch (Throwable $ex) {}
-    $add($v !== null, 'نسخة قاعدة البيانات', $v ?: 'لم تُحدّث بعد');
+    $want = preg_match("/SCHEMA_VERSION = '([^']+)'/", (string)@file_get_contents(__DIR__ . '/includes/schema.php'), $m) ? $m[1] : null;
+    $add($v !== null && $v === $want, 'نسخة قاعدة البيانات', ($v ?: 'لم تُحدّث بعد') . ($want && $v !== $want ? ' — المطلوب ' . $want . '، افتحي الصفحة الرئيسية مرة وارجعي هنا' : ''));
+    try { $carts = (int)$conn->query("SELECT COUNT(*) FROM CART")->fetch_row()[0]; $zones = (int)$conn->query("SELECT COUNT(*) FROM `ZONE` WHERE status <> 'closed'")->fetch_row()[0]; $add($carts > 0 && $zones > 0, 'العربات والمناطق', "$carts عربة · $zones منطقة مفتوحة"); } catch (Throwable $ex) {}
     try { $n = (int)$conn->query("SELECT COUNT(*) FROM STAFF WHERE staff_role='admin'")->fetch_row()[0]; $add($n > 0, 'حساب مدير النظام', $n > 0 ? "$n مدير" : 'سوّي حساب من register.php?type=staff'); } catch (Throwable $ex) {}
 } elseif (!$s && !kh_legacy_db_file()) {
     $add(false, 'إعدادات الاتصال', 'افتحي install.php واكتبي الهوست واليوزر والباس');
