@@ -50,35 +50,54 @@ document.querySelectorAll('[data-countdown]').forEach(function (el) {
     }
     tick();
 });
-// سهولة الوصول
+// سهولة الوصول (الزر الدائري في الزاوية)
 var khA11y = (function () {
-    var root = document.documentElement, panel = document.getElementById('a11yPanel');
+    var root = document.documentElement, panel = document.getElementById('a11yPanel'), fab = document.getElementById('a11yFab'), guide = document.getElementById('a11yGuide');
+    var TOOLS = ['contrast', 'font', 'spacing', 'links', 'still', 'cursor', 'guide', 'nopics'];
     function load() { try { return JSON.parse(localStorage.getItem('kh_a11y') || '{}'); } catch (e) { return {}; } }
     function save(a) { try { localStorage.setItem('kh_a11y', JSON.stringify(a)); } catch (e) {} }
-    function paint() {
+    function apply() {
         var a = load();
+        if (a.size) root.dataset.size = a.size; else delete root.dataset.size;
+        if (a.contrast) root.dataset.contrast = '1'; else delete root.dataset.contrast;
+        TOOLS.forEach(function (k) { if (a[k]) root.setAttribute('data-a11y-' + k, '1'); else root.removeAttribute('data-a11y-' + k); });
         panel.querySelectorAll('[data-size]').forEach(function (b) { b.setAttribute('aria-pressed', (a.size || '') === b.dataset.size); });
-        document.getElementById('a11yContrast').checked = !!a.contrast;
+        panel.querySelectorAll('[data-tool]').forEach(function (b) { b.setAttribute('aria-pressed', !!a[b.dataset.tool]); });
+        fab.classList.toggle('on', !!(a.size || TOOLS.some(function (k) { return a[k]; })));
     }
+    var reading = false;
     function speak(text) {
         if (!('speechSynthesis' in window)) { alert('المتصفح ما يدعم القراءة بصوت.'); return; }
         speechSynthesis.cancel();
-        var lang = root.lang === 'en' ? 'en-US' : 'ar-SA';
-        (text.match(/[^.!؟?\n]{1,220}[.!؟?\n]?/g) || []).forEach(function (part) {
+        var lang = root.lang === 'en' ? 'en-US' : 'ar-SA', parts = text.match(/[^.!؟?\n]{1,220}[.!؟?\n]?/g) || [];
+        parts.forEach(function (part, i) {
             var u = new SpeechSynthesisUtterance(part.trim()); u.lang = lang; u.rate = 0.95;
             var v = speechSynthesis.getVoices().find(function (x) { return x.lang && x.lang.indexOf(lang.slice(0, 2)) === 0; });
             if (v) u.voice = v;
+            if (i === parts.length - 1) u.onend = function () { setReading(false); };
             speechSynthesis.speak(u);
         });
+        setReading(true);
     }
-    paint();
+    function setReading(on) {
+        reading = on; var b = document.getElementById('a11yRead');
+        b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? 'إيقاف القراءة' : 'اقرأ الصفحة بصوت';
+    }
+    panel.querySelectorAll('[data-tool]').forEach(function (b) {
+        b.addEventListener('click', function () { var a = load(); a[b.dataset.tool] = !a[b.dataset.tool]; save(a); apply(); });
+    });
+    document.addEventListener('pointermove', function (e) { if (root.hasAttribute('data-a11y-guide')) guide.style.top = (e.clientY - 18) + 'px'; });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { panel.hidden = true; fab.focus(); } });
+    apply();
     return {
-        toggle: function (on) { panel.hidden = on === undefined ? !panel.hidden : !on; },
-        size: function (s) { var a = load(); a.size = s; save(a); if (s) root.dataset.size = s; else delete root.dataset.size; paint(); },
-        contrast: function (on) { var a = load(); a.contrast = on; save(a); if (on) root.dataset.contrast = '1'; else delete root.dataset.contrast; },
-        read: function (el) { var t = (el || document.getElementById('main')).innerText.replace(/\s+\n/g, '\n'); speak(t); },
+        toggle: function (on) { panel.hidden = on === undefined ? !panel.hidden : !on; fab.setAttribute('aria-expanded', !panel.hidden); },
+        size: function (s) { var a = load(); a.size = s; save(a); apply(); },
+        contrast: function (on) { var a = load(); a.contrast = on; save(a); apply(); },
+        read: function (el) { speak((el || document.getElementById('main')).innerText.replace(/\s+\n/g, '\n')); },
+        readToggle: function () { if (reading) { speechSynthesis.cancel(); setReading(false); } else this.read(); },
         speak: speak,
-        stop: function () { if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+        stop: function () { if ('speechSynthesis' in window) speechSynthesis.cancel(); setReading(false); },
+        reset: function () { save({}); this.stop(); apply(); }
     };
 })();
 </script>

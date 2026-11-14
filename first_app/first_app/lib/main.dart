@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'a11y.dart';
 import 'api.dart';
 import 'router.dart';
+import 'screens/accessibility_screen.dart';
 import 'theme.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
@@ -39,7 +40,31 @@ class KhotwatHajApp extends StatelessWidget {
               textScaler: TextScaler.linear(mq.textScaler.scale(1) * AppA11y.I.textScale),
               boldText: mq.boldText || AppA11y.I.boldText,
             ),
-            child: Directionality(textDirection: TextDirection.rtl, child: child!),
+            child: Directionality(
+            textDirection: TextDirection.rtl,
+            // زر سهولة الوصول الدائري في الزاوية (نفس الموقع)
+            child: Stack(children: [
+              child!,
+              Positioned(
+                right: 16,
+                bottom: mq.padding.bottom + 92,
+                child: Semantics(
+                  button: true,
+                  label: 'أدوات سهولة الوصول',
+                  child: Material(
+                    color: const Color(0xFFB49E7E),
+                    shape: const CircleBorder(),
+                    elevation: 6,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const AccessibilityScreen())),
+                      child: const SizedBox(width: 54, height: 54, child: Icon(Icons.accessibility_new, color: Colors.white, size: 30)),
+                    ),
+                  ),
+                ),
+              ),
+            ]),
+          ),
           );
         },
         home: const SplashScreen(),

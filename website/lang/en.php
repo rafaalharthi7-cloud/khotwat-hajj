@@ -447,6 +447,8 @@ return [
 'متطوع مرافق مجانًا' => 'A free volunteer companion', 'يصل طلبك إلى أقرب متطوع معتمد ومتاح.' => 'Your request reaches the nearest available certified volunteer.',
 'تسليم في مكانك' => 'Hand over where you are', 'سلّم العربة عند فندقك أو نقطة الحافلات، ويستلمها أقرب متطوع.' => 'Hand the cart over at your hotel or bus point, and the nearest volunteer collects it.',
 'سهولة الوصول' => 'Accessibility', 'تكبير الخط، والقراءة بصوت، وبطاقة تواصل للصم والبكم.' => 'Larger text, read aloud, and a communication card for deaf and mute users.',
+'أدوات سهولة الوصول' => 'Accessibility tools', 'خط أوضح للقراءة' => 'Easier-to-read font', 'تباعد الأسطر' => 'Line spacing', 'تمييز الروابط' => 'Highlight links', 'دليل القراءة' => 'Reading guide', 'مؤشر كبير' => 'Big cursor', 'إيقاف الحركة' => 'Stop animations', 'إخفاء الصور' => 'Hide images', 'إعادة الإعدادات' => 'Reset settings', 'تباين عالي' => 'High contrast',
+'يشتغل الموقع مع قارئ الشاشة في الجوال (TalkBack وVoiceOver). وللصم والبكم: اختاروا «احتياجات التواصل» من الحساب، والمتطوع يتواصل كتابة.' => 'The site works with phone screen readers (TalkBack and VoiceOver). For deaf or mute users: choose “Communication needs” in your account and the volunteer will contact you in writing.',
 '~' => [
     '/^تم تسليم العربة عند «(.+)»\. أرسلنا تنبيه لـ(\d+) من المتطوعين القريبين، وواحد منهم بيجي يستلمها\. تقدر تمشي الحين، رحلة سعيدة!$/u' => 'Cart handed over at “$1”. We alerted $2 nearby volunteers and one of them will come to collect it. You can go now, have a good trip!',
     '/^تم تسليم العربة عند «(.+)»\. فريق خطوة حاج بيرسل متطوع يستلمها\. تقدر تمشي الحين، رحلة سعيدة!$/u' => 'Cart handed over at “$1”. The Khatwa Hajj team will send a volunteer to collect it. You can go now, have a good trip!',
