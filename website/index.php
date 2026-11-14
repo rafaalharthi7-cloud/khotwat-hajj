@@ -1,55 +1,37 @@
 <?php
-require_once 'config/db.php';
+require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
+$stats = public_stats();
+$me = current_user();
+if ($me && $me['role'] !== 'pilgrim') redirect(home_for_role($me['role']));
 require_once 'includes/header.php';
-
-// أول 4 مناطق متاحة للحجز لعرضها بالصفحة الرئيسية
-ensure_zones($conn);
-$home_zones = array_slice(zone_overview($conn, true), 0, 4);
-
-// إحصائيات سريعة لعرضها بالصفحة الرئيسية (زي قسم "منجزات" بالمواقع الرسمية)
-function count_rows($conn, $sql) {
-    $r = $conn->query($sql);
-    return $r ? (int)$r->fetch_row()[0] : 0;
-}
-$stat_total_carts     = count_rows($conn, "SELECT COUNT(*) FROM CART");
-$stat_available_carts = count_rows($conn, "SELECT COUNT(*) FROM CART WHERE status='available'");
-$stat_collection_pts  = count_rows($conn, "SELECT COUNT(*) FROM COLLECTIONPOINT");
-$stat_users           = count_rows($conn, "SELECT COUNT(*) FROM USER");
 ?>
 
-<section class="hero">
+<section class="hero hero-solo">
     <div class="hero-content">
         <span class="badge"><?php echo t('hero_badge'); ?></span>
         <h1><?php echo t('hero_title'); ?></h1>
         <p><?php echo t('hero_desc'); ?></p>
-        <a href="carts.php" class="btn btn-primary btn-lg"><i class="fa-solid fa-magnifying-glass"></i> <?php echo t('hero_cta'); ?></a>
-    </div>
-    <div class="hero-visual">
-        <div class="hero-diamond">
-            <div class="hero-diamond-inner">
-                <img src="assets/images/logo.png" alt="خطوة حاج" class="logo-img hero-logo">
-            </div>
-        </div>
+        <div class="hero-actions"><a href="carts.php" class="btn btn-light btn-lg">ابدأ الحجز</a><a href="about.php" class="btn btn-line btn-lg">تفاصيل الخدمة</a></div>
     </div>
 </section>
 
 <!-- شريط إحصائيات سريعة -->
 <section class="stats-strip">
     <div class="stat-item">
-        <div class="stat-num"><?php echo $stat_available_carts; ?></div>
+        <div class="stat-num"><?php echo $stats['carts_available']; ?></div>
         <div class="stat-label"><?php echo t('stat_available'); ?></div>
     </div>
     <div class="stat-item">
-        <div class="stat-num"><?php echo $stat_total_carts; ?></div>
+        <div class="stat-num"><?php echo $stats['carts_total']; ?></div>
         <div class="stat-label"><?php echo t('stat_total'); ?></div>
     </div>
     <div class="stat-item">
-        <div class="stat-num"><?php echo $stat_collection_pts; ?></div>
+        <div class="stat-num"><?php echo $stats['zones']; ?></div>
         <div class="stat-label"><?php echo t('stat_points'); ?></div>
     </div>
     <div class="stat-item">
-        <div class="stat-num"><?php echo $stat_users; ?></div>
+        <div class="stat-num"><?php echo $stats['volunteers']; ?></div>
         <div class="stat-label"><?php echo t('stat_users'); ?></div>
     </div>
 </section>
@@ -69,35 +51,41 @@ $stat_users           = count_rows($conn, "SELECT COUNT(*) FROM USER");
     </div>
     <div class="step-card">
         <div class="step-num">٣</div>
-        <h3>استلمها من نقطة التجميع</h3>
-        <p>وصل لأقرب نقطة تجميع واستلم عربتك، ومع خيار "دفّاع" لو تحتاجين مساعدة.</p>
+        <h3>امسح QR واستلمها</h3>
+        <p>خلال 30 دقيقة امسح QR المنطقة واستلم عربتك، ومع خيار متطوع «دفّاع» لو تحتاج مساعدة.</p>
+    </div>
+    <div class="step-card">
+        <div class="step-num">٤</div>
+        <h3>سلّمها في مكانك</h3>
+        <p>خلال <?php echo RETURN_DUE_HOURS; ?> ساعات: اضغط «أبي أسلّم العربة هنا» في الفندق أو نقطة الحافلات، وأقرب متطوع يستلمها.</p>
     </div>
 </div>
 
 <!-- خدماتنا -->
-<h2 class="section-title"><i class="fa-solid fa-hand-holding-heart"></i> ليش خطوة حاج؟</h2>
+<h2 class="section-title"><i class="fa-solid fa-hand-holding-heart"></i> لماذا خطوة حاج؟</h2>
 <div class="services-grid">
     <div class="service-card">
         <i class="fa-solid fa-wheelchair"></i>
-        <h3>عربات لذوي الاحتياجات</h3>
-        <p>كل العربات ملك خطوة حاج، تفحصها الشركة قبل ما تنزل للاستخدام، وبعضها متبرَّع بها من أفراد أو جهات خيرية.</p>
+        <h3>عربات مجهّزة وآمنة</h3>
+        <p>جميع العربات مملوكة لخطوة حاج وتُفحص قبل كل استخدام.</p>
     </div>
     <div class="service-card">
         <i class="fa-solid fa-person-walking-luggage"></i>
-        <h3>دفّاع اختياري</h3>
-        <p>ممكن تطلب من يدفع لك العربة إذا احتجتِ مساعدة إضافية.</p>
+        <h3>متطوع مرافق مجانًا</h3>
+        <p>يصل طلبك إلى أقرب متطوع معتمد ومتاح.</p>
     </div>
     <div class="service-card">
-        <i class="fa-solid fa-location-dot"></i>
-        <h3>مناطق ونقاط تجميع منظمة</h3>
-        <p>سلّم واستلم العربة من نقاط محددة وقريبة منك.</p>
+        <i class="fa-solid fa-location-crosshairs"></i>
+        <h3>تسليم في مكانك</h3>
+        <p>سلّم العربة عند فندقك أو نقطة الحافلات، ويستلمها أقرب متطوع.</p>
     </div>
     <div class="service-card">
-        <i class="fa-solid fa-hand-holding-heart"></i>
-        <h3>تبرّع بعربة</h3>
-        <p>تقدر تتبرع بعربة تنقل، وخطوة حاج تفحصها وتديرها بدل عنك بالكامل.</p>
+        <i class="fa-solid fa-universal-access"></i>
+        <h3>سهولة الوصول</h3>
+        <p>تكبير الخط، والقراءة بصوت، وبطاقة تواصل لذوي الإعاقة السمعية وصعوبة النطق.</p>
     </div>
 </div>
+<p style="text-align:center;margin:-6px 0 18px;">تبي تتطوع معنا؟ <a href="register.php?type=driver">انضم كمتطوع دفّاع</a></p>
 
 <div style="text-align:center;margin:10px 0 36px;">
     <a href="about.php" class="btn btn-outline"><i class="fa-solid fa-circle-info"></i> <?php echo t('nav_about'); ?></a>

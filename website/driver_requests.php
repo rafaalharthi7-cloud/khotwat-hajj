@@ -1,0 +1,155 @@
+<?php
+require_once 'includes/db_connect.php';
+require_once 'includes/functions.php';
+$me = require_role('driver');
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    $a = $_POST['action'] ?? '';
+    if ($a === 'online')       [$ok, $msg] = driver_set_online($me['user_id'], true, (int)($_POST['zone_id'] ?? 0));
+    elseif ($a === 'offline')  [$ok, $msg] = driver_set_online($me['user_id'], false);
+    elseif ($a === 'accept')   [$ok, $msg] = driver_respond($me['user_id'], (int)$_POST['request_id'], true);
+    elseif ($a === 'reject')   [$ok, $msg] = driver_respond($me['user_id'], (int)$_POST['request_id'], false);
+    elseif ($a === 'collect_accept')  [$ok, $msg] = collection_accept($me['user_id'], (int)$_POST['collection_id']);
+    elseif ($a === 'collect_release') [$ok, $msg] = collection_release($me['user_id'], (int)$_POST['collection_id']);
+    elseif ($a === 'collect_finish')  [$ok, $msg] = collection_finish($me['user_id'], (int)$_POST['collection_id'], $_POST['code'] ?? '');
+    else { $ok = false; $msg = 'إجراء غير صحيح.'; }
+    flash($msg, $ok ? 'success' : 'error');
+    redirect('driver_requests.php');
+}
+$d = driver_dashboard($me['user_id']);
+// المتطوع يقف عند أبواب الحرم أو محطات تنزيل الحافلات (نقاط الحج للحملات فقط)
+$zones = array_filter(zone_overview(), function ($z) { return $z['status'] !== 'closed' && in_array($z['zone_type'] ?? 'gate', ['gate', 'bus', 'district'], true); });
+$task = $d['current_task'];
+$coll = $d['current_collection'];
+$page_title = 'لوحة المتطوع';
+require_once 'includes/header.php';
+?>
+<div class="kz-wrap">
+    <div class="profile-head">
+        <?php echo render_avatar($me['photo_url'], 64); ?>
+        <div><h2><?php echo e($me['full_name']); ?></h2>
+            <span class="muted">متطوع دفّاع · <?php echo (int)$d['completed_count']; ?> مهمة منجزة<?php echo $d['rating'] ? ' · ' . render_stars($d['rating']) . ' ' . $d['rating'] : ''; ?></span></div>
+    </div>
+
+    <form method="POST" class="form-card availability <?php echo $d['is_online'] ? 'on' : ''; ?>">
+        <?php echo csrf_field(); ?>
+        <?php if ($d['is_online']): ?>
+            <div class="avail-row"><span class="dot-live"></span><div><strong>أنت متاح لاستقبال الطلبات</strong>
+                <small>في منطقة <?php echo e(row("SELECT zone_name FROM `ZONE` WHERE zone_id = ?", 'i', [(int)$d['current_zone_id']])['zone_name'] ?? ''); ?></small></div></div>
+            <input type="hidden" name="action" value="offline">
+            <button class="btn btn-outline btn-block">إيقاف استقبال الطلبات</button>
+        <?php else: ?>
+            <div class="avail-row"><span class="dot-off"></span><div><strong>أنت غير متاح حاليًا</strong><small>حدد منطقتك وابدأ استقبال الطلبات</small></div></div>
+            <input type="hidden" name="action" value="online">
+            <select name="zone_id" class="form-control" required>
+                <option value="">أنا الآن في منطقة…</option>
+                <?php foreach ($zones as $z): ?><option value="<?php echo (int)$z['zone_id']; ?>" <?php echo (int)$d['current_zone_id'] === (int)$z['zone_id'] ? 'selected' : ''; ?>><?php echo e($z['zone_name']); ?></option><?php endforeach; ?>
+            </select>
+            <button class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-power-off"></i> متاح للتطوع</button>
+        <?php endif; ?>
+    </form>
+
+    <?php if ($task): ?>
+        <h3 class="section-title small">مهمتك الحالية</h3>
+        <div class="ticket">
+            <div class="ticket-head"><div><small>حجز #<?php echo $task['booking_id']; ?> · العربة <?php echo $task['cart_id']; ?></small><h2><?php echo e($task['renter']['full_name']); ?></h2></div><?php echo status_badge($task['status']); ?></div>
+            <div class="ticket-body">
+                <div class="summary-row"><span>المنطقة</span><strong><?php echo e($task['zone_name']); ?></strong></div>
+                <div class="summary-row"><span>جوال الحاج</span><strong dir="ltr"><a href="tel:<?php echo e(str_replace(' ', '', $task['renter']['phone'])); ?>"><?php echo e($task['renter']['phone']); ?></a></strong></div>
+                <?php echo access_row($task['renter']['access_text'] ?? null, $task['renter']['phone']); ?>
+                <?php if ($task['renter']['has_condition']): ?><div class="summary-row"><span>حالة صحية</span><strong class="text-red"><?php echo e($task['renter']['condition_text'] ?: 'نعم'); ?></strong></div><?php endif; ?>
+                <?php echo emergency_rows($task['renter']['emergency_contacts'] ?? []); ?>
+                <?php if ($task['renter']['blood_type']): ?><div class="summary-row"><span>فصيلة الدم</span><strong><?php echo e($task['renter']['blood_type']); ?></strong></div><?php endif; ?>
+            </div>
+            <a href="ticket.php?id=<?php echo $task['booking_id']; ?>" class="btn btn-primary btn-block"><i class="fa-solid fa-qrcode"></i> <?php echo $task['status'] === 'pending_pickup' ? 'استلام العربة (مسح QR)' : 'إرجاع العربة (مسح QR)'; ?></a>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($coll): ?>
+        <h3 class="section-title small"><i class="fa-solid fa-location-crosshairs"></i> مهمتك: استلام عربة سلّمها حاج</h3>
+        <div class="ticket">
+            <div class="ticket-head"><div><small>العربة #<?php echo $coll['cart_id']; ?></small><h2><?php echo e($coll['from_zone_name']); ?></h2></div></div>
+            <div class="ticket-body">
+                <div class="summary-row"><span>المطلوب</span><strong>روح لمكان الحاج، واستلم العربة منه، وامسح QR الملصق على العربة</strong></div>
+                <?php if (!empty($coll['note'])): ?><div class="summary-row"><span>ملاحظة الحاج</span><strong><?php echo e($coll['note']); ?></strong></div><?php endif; ?>
+                <?php if ($coll['cart_condition'] === 'damaged'): ?><div class="summary-row"><span>حالة العربة</span><strong class="text-red">بلّغ الحاج عن عطل</strong></div><?php endif; ?>
+                <?php if ($coll['lat'] !== null): ?><div class="summary-row"><span>موقع الحاج</span><strong><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<?php echo $coll['lat'] . ',' . $coll['lng']; ?>">افتح الطريق في الخرائط</a></strong></div><?php endif; ?>
+                <?php if (!empty($coll['hotel_name'])): ?><div class="summary-row"><span>فندقه (احتياط)</span><strong><?php echo e($coll['hotel_name']); ?><?php if ($coll['hotel_lat'] !== null): ?> · <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<?php echo $coll['hotel_lat'] . ',' . $coll['hotel_lng']; ?>">الطريق</a><?php endif; ?></strong></div><?php endif; ?>
+            </div>
+            <a href="scan.php" class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-qrcode"></i> امسح QR العربة #<?php echo $coll['cart_id']; ?> (استلمتها)</a>
+            <p class="muted small-text">الحاج ما يمشي لين تمسح QR العربة. أو اكتب الكود المطبوع تحت الـ QR على العربة:</p>
+            <form method="POST" class="manual-code"><?php echo csrf_field(); ?><input type="hidden" name="action" value="collect_finish"><input type="hidden" name="collection_id" value="<?php echo $coll['collection_id']; ?>">
+                <input name="code" class="form-control" placeholder="كود العربة (KC…)" required dir="ltr">
+                <button class="btn btn-outline">تأكيد</button>
+            </form>
+            <form method="POST" style="margin-top:8px"><?php echo csrf_field(); ?><input type="hidden" name="action" value="collect_release"><input type="hidden" name="collection_id" value="<?php echo $coll['collection_id']; ?>">
+                <button class="btn btn-ghost btn-block">اعتذار عن المهمة</button></form>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($d['collections']): ?>
+        <h3 class="section-title small"><i class="fa-solid fa-location-dot"></i> عربات بانتظار الاستلام <span class="count-pill"><?php echo count($d['collections']); ?></span></h3>
+        <?php foreach ($d['collections'] as $c): ?>
+            <div class="form-card offer">
+                <div class="offer-top"><strong><i class="fa-solid fa-location-dot"></i> <?php echo e($c['from_zone_name']); ?></strong>
+                    <span class="muted">العربة #<?php echo $c['cart_id']; ?> · من <?php echo (int)$c['minutes_waiting']; ?> دقيقة</span></div>
+                <p>حاج سلّم العربة هنا.<?php if ($c['distance_m'] !== null): ?> تبعد عنك تقريبًا <strong><?php echo $c['distance_m'] < 1000 ? $c['distance_m'] . ' م' : round($c['distance_m'] / 1000, 1) . ' كم'; ?></strong>.<?php endif; ?>
+                    <?php if ($c['lat'] !== null): ?><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<?php echo $c['lat'] . ',' . $c['lng']; ?>">الطريق</a><?php endif; ?></p>
+                <form method="POST"><?php echo csrf_field(); ?><input type="hidden" name="action" value="collect_accept"><input type="hidden" name="collection_id" value="<?php echo $c['collection_id']; ?>">
+                    <button class="btn btn-primary" <?php echo ($task || $coll) ? 'disabled title="أنهِ مهمتك الحالية أول"' : ''; ?>><i class="fa-solid fa-check"></i> أستلمها أنا</button></form>
+            </div>
+        <?php endforeach; ?>
+    <?php endif; ?>
+
+    <h3 class="section-title small">طلبات المساعدة <?php if ($d['offers']): ?><span class="count-pill"><?php echo count($d['offers']); ?></span><?php endif; ?></h3>
+    <?php if (!$d['offers']): ?>
+        <div class="form-card empty-state"><i class="fa-regular fa-hourglass"></i><p><?php echo $d['is_online'] ? 'ما فيه طلبات حاليًا. الصفحة تتحدث تلقائيًا.' : 'فعّل «متاح للتطوع» عشان تستقبل الطلبات.'; ?></p></div>
+    <?php endif; ?>
+    <?php foreach ($d['offers'] as $o): ?>
+        <div class="form-card offer">
+            <div class="offer-top"><strong><i class="fa-solid fa-location-dot"></i> <?php echo e($o['zone_name']); ?></strong>
+                <span class="muted">ينتهي خلال <b data-countdown="<?php echo $o['seconds_left']; ?>" data-reload="1"></b></span></div>
+            <p>الحاج: <?php echo e($o['renter_name']); ?><?php echo $o['has_condition'] ? ' · <span class="text-red">' . e($o['condition_text'] ?: 'حالة صحية') . '</span>' : ''; ?></p>
+            <?php if (!empty($o['access_text'])): ?><p class="access-note"><i class="fa-solid fa-universal-access"></i> <?php echo e($o['access_text']); ?></p><?php endif; ?>
+            <div class="btn-row">
+                <form method="POST"><?php echo csrf_field(); ?><input type="hidden" name="action" value="accept"><input type="hidden" name="request_id" value="<?php echo $o['request_id']; ?>"><button class="btn btn-primary" <?php echo $task ? 'disabled title="أنهِ مهمتك الحالية أول"' : ''; ?>><i class="fa-solid fa-check"></i> قبول</button></form>
+                <form method="POST"><?php echo csrf_field(); ?><input type="hidden" name="action" value="reject"><input type="hidden" name="request_id" value="<?php echo $o['request_id']; ?>"><button class="btn btn-outline">اعتذار</button></form>
+            </div>
+        </div>
+    <?php endforeach; ?>
+</div>
+<?php if ($d['is_online']):
+    $alerts = [];
+    foreach ($d['offers'] as $o) $alerts[] = ['k' => 'r' . $o['request_id'], 't' => 'طلب مساعدة جديد', 'b' => 'حاج يحتاج دفّاع في «' . $o['zone_name'] . '»' . ($o['has_condition'] ? ' · عنده حالة صحية' : '') . '.'];
+    foreach ($d['collections'] as $c) $alerts[] = ['k' => 'c' . $c['collection_id'], 't' => 'عربة بانتظار الاستلام', 'b' => 'حاج سلّم العربة #' . $c['cart_id'] . ' عند «' . $c['from_zone_name'] . '».']; ?>
+<div class="notify-bar" id="notifyBar" hidden>
+    <span><i class="fa-solid fa-bell"></i> فعّل التنبيهات عشان يوصلك طلب المساعدة حتى لو الصفحة بالخلفية.</span>
+    <button type="button" class="btn btn-primary btn-sm" id="notifyBtn">تفعيل التنبيهات</button>
+</div>
+<script>
+// تنبيهات المتصفح للدفّاع: طلب جديد أو عربة في نقطة حافلات (مع صوت الجهاز)
+(function () {
+    var alerts = <?php echo json_encode($alerts, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+    var seen = [];
+    try { seen = JSON.parse(localStorage.getItem('kh_seen_alerts') || '[]'); } catch (e) {}
+    var fresh = alerts.filter(function (a) { return seen.indexOf(a.k) === -1; });
+    if ('Notification' in window) {
+        if (Notification.permission === 'granted') {
+            fresh.forEach(function (a) { try { new Notification(a.t, { body: a.b, tag: a.k, icon: 'assets/images/logo.png', requireInteraction: true }); } catch (e) {} });
+        } else if (Notification.permission !== 'denied') {
+            var bar = document.getElementById('notifyBar'); bar.hidden = false;
+            document.getElementById('notifyBtn').onclick = function () { Notification.requestPermission().then(function (p) { if (p === 'granted') bar.hidden = true; }); };
+        }
+    }
+    if (fresh.length) {
+        var t = document.title, n = 0;
+        var iv = setInterval(function () { document.title = (n++ % 2) ? t : '🔔 (' + fresh.length + ') طلب جديد'; }, 1000);
+        setTimeout(function () { clearInterval(iv); document.title = t; }, 15000);
+    }
+    try { localStorage.setItem('kh_seen_alerts', JSON.stringify(seen.concat(fresh.map(function (a) { return a.k; })).slice(-200))); } catch (e) {}
+    setTimeout(function () { location.reload(); }, 20000);
+})();
+</script>
+<?php endif; ?>
+<?php require_once 'includes/footer.php'; ?>

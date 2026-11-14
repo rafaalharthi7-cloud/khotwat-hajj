@@ -1,91 +1,71 @@
 <?php
 // ===========================================================
-// seed.php — تعبئة بيانات وهمية للتجربة المحلية فقط
-// افتحيه مرة وحدة بالمتصفح: localhost/carts-project/website/seed.php
-// يتحقق أول شي إذا فيه بيانات موجودة، وما يكرر الإدخال.
-// احذفيه أو امنعي الوصول له قبل رفع الموقع فعليًا (مو للإنتاج).
+// seed.php — بيانات تجريبية للتجربة المحلية فقط (localhost)
+//   عربات لكل منطقة مفتوحة + 5 متطوعين معتمدين + طلب تطوع جديد
+//   + مدير نظام + مشرف منطقة + موظف دعم + حاج تجريبي. كلمة المرور لكل الحسابات: Khatwa@2026
+// آمن يتكرر (ما يكرر الحسابات). احذفه قبل الرفع على الاستضافة.
 // ===========================================================
-require_once 'config/db.php';
+require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
 
+$local = PHP_SAPI === 'cli' || in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
+if (!$local) { http_response_code(403); exit('seed.php يعمل على الجهاز المحلي فقط.'); }
+
+const DEMO_PASS = 'Khatwa@2026';
 $log = [];
-
-// دالة تبني INSERT لجدول COLLECTIONPOINT بأي أعمدة موجودة فعليًا،
-// بدون افتراض أسماء أعمدة معينة (كل مشروع ممكن تكون تسميته مختلفة شوي).
-function seed_collection_point($conn, $name, $area) {
-    $cols = [];
-    $res = $conn->query("DESCRIBE COLLECTIONPOINT");
-    while ($c = $res->fetch_assoc()) { $cols[$c['Field']] = $c['Type']; }
-
-    $fields = []; $placeholders = []; $values = []; $types = '';
-    foreach ($cols as $field => $type) {
-        if (stripos($field, '_id') !== false || stripos($field, 'id') === 0) continue; // نتجاهل المفتاح الأساسي (auto increment)
-        if (stripos($field, 'name') !== false || stripos($field, 'اسم') !== false) {
-            $fields[] = $field; $placeholders[] = '?'; $values[] = $name; $types .= 's';
-        } elseif (stripos($field, 'area') !== false || stripos($field, 'location') !== false || stripos($field, 'address') !== false) {
-            $fields[] = $field; $placeholders[] = '?'; $values[] = $area; $types .= 's';
-        }
-    }
-    if (empty($fields)) return null; // ما لقينا أعمدة نصية نعبيها، نتجاوز
-
-    $sql = "INSERT INTO COLLECTIONPOINT (" . implode(',', $fields) . ") VALUES (" . implode(',', $placeholders) . ")";
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param($types, ...$values);
-    $stmt->execute();
-    return $conn->insert_id;
+function demo_user($email, $name, $type, $extra = []) {
+    global $conn;
+    $u = row("SELECT user_id FROM `USER` WHERE email = ?", 's', [$email]);
+    if ($u) return [(int)$u['user_id'], false];
+    q("INSERT INTO `USER` (full_name, email, password, phone, country_code, user_type, nationality, gender, has_condition, condition_type, blood_type)
+       VALUES (?,?,?,?, '+966', ?, ?, ?, ?, ?, ?)", 'sssssssiss',
+      [$name, $email, password_hash(DEMO_PASS, PASSWORD_DEFAULT), $extra['phone'] ?? '5' . random_int(10000000, 99999999), $type,
+       $extra['nationality'] ?? 'السعودية', $extra['gender'] ?? 'male', $extra['has_condition'] ?? 0, $extra['condition_type'] ?? null, $extra['blood_type'] ?? null]);
+    return [(int)$conn->insert_id, true];
 }
 
-// 1) نقاط تجميع (لو ما فيه ولا وحدة)
-$cp_ids = [];
-$has_cp = $conn->query("SELECT COUNT(*) c FROM COLLECTIONPOINT")->fetch_assoc()['c'];
-if ($has_cp == 0) {
-    $cp1 = seed_collection_point($conn, 'باب الملك عبدالعزيز - الحرم', 'مكة المكرمة');
-    $cp2 = seed_collection_point($conn, 'موقف أجياد', 'مكة المكرمة');
-    if ($cp1) $cp_ids[] = $cp1;
-    if ($cp2) $cp_ids[] = $cp2;
-    $log[] = "تمت إضافة " . count($cp_ids) . " نقطة تجميع تجريبية.";
-} else {
-    $r = $conn->query("SELECT * FROM COLLECTIONPOINT LIMIT 5");
-    while ($row = $r->fetch_assoc()) {
-        $pk = array_key_first($row);
-        $cp_ids[] = $row[$pk];
-    }
-    $log[] = "نقاط التجميع موجودة مسبقًا (" . count($cp_ids) . ")، ما تمت إضافة شي جديد.";
-}
-if (empty($cp_ids)) { $cp_ids[] = 1; } // fallback لو ما قدرنا نحدد أعمدة الجدول
-
-// 2) عربات تجريبية (5 متاحة + 2 محجوزة + 1 صيانة) — كلها ملك الشركة مباشرة، لو الجدول فاضي
-$existing_carts = $conn->query("SELECT COUNT(*) c FROM CART")->fetch_assoc()['c'];
-if ($existing_carts == 0) {
-    $statuses = ['available','available','available','available','available','booked','booked','maintenance'];
-    $added = 0;
-    foreach ($statuses as $i => $status) {
-        $cp = $cp_ids[$i % count($cp_ids)];
-        $light = $status === 'available' ? 'green' : ($status === 'booked' ? 'red' : 'yellow');
-        $stmt = $conn->prepare(
-            "INSERT INTO CART (collection_point_id, status, light_status) VALUES (?, ?, ?)"
-        );
-        $stmt->bind_param("iss", $cp, $status, $light);
-        if ($stmt->execute()) $added++;
-    }
-    $log[] = "تمت إضافة {$added} عربة تجريبية (متاحة / محجوزة / صيانة)، كلها ملك خطوة حاج مباشرة.";
-    ensure_zones($conn, true); // نعمل المناطق ونربط العربات الجديدة بها
-    $log[] = "تم ربط العربات التجريبية بالمناطق.";
-} else {
-    $log[] = "فيه عربات مسجّلة مسبقًا ({$existing_carts})، ما تمت إضافة شي جديد.";
+foreach (zone_overview() as $z) {
+    if ($z['status'] === 'available') foreach (seed_demo_carts($conn, (int)$z['zone_id']) as $n) $log[] = $z['zone_name'] . ': ' . $n;
 }
 
+[$aid, $new] = demo_user('admin@khatwa-hajj.sa', 'مديرة النظام', 'staff', ['gender' => 'female']);
+if ($new) q("INSERT INTO STAFF (staff_id, staff_role, job_title) VALUES (?, 'admin', 'مدير النظام')", 'i', [$aid]);
+$log[] = 'مدير النظام: admin@khatwa-hajj.sa';
+
+$gate = row("SELECT zone_id, zone_name FROM `ZONE` WHERE zone_name = 'باب الملك عبدالعزيز'");
+[$sid, $new] = demo_user('supervisor@khatwa-hajj.sa', 'مشرفة باب الملك عبدالعزيز', 'staff', ['gender' => 'female']);
+if ($new) q("INSERT INTO STAFF (staff_id, staff_role, zone_id, job_title, created_by) VALUES (?, 'supervisor', ?, 'مشرف منطقة', ?)", 'iii', [$sid, (int)$gate['zone_id'], $aid]);
+$log[] = 'مشرف منطقة (' . $gate['zone_name'] . '): supervisor@khatwa-hajj.sa';
+
+[$spid, $new] = demo_user('support@khatwa-hajj.sa', 'موظفة الدعم', 'staff', ['gender' => 'female']);
+if ($new) q("INSERT INTO STAFF (staff_id, staff_role, job_title, created_by) VALUES (?, 'support', 'موظف دعم', ?)", 'ii', [$spid, $aid]);
+$log[] = 'موظف الدعم: support@khatwa-hajj.sa';
+
+$zones = rows("SELECT zone_id FROM `ZONE` WHERE status = 'available' ORDER BY zone_id");
+$vols = ['عبدالله الحربي', 'محمد القرشي', 'سعد الزهراني', 'خالد العتيبي', 'فيصل الشهري'];
+foreach ($vols as $i => $name) {
+    [$did, $new] = demo_user('volunteer' . ($i + 1) . '@khatwa-hajj.sa', $name, 'driver', ['gender' => 'male']);
+    if ($new) q("INSERT INTO DRIVER (driver_id, national_id, organization_name, status, is_online, current_zone_id, approved_by, approved_at)
+                 VALUES (?, ?, 'جمعية خطوة حاج التطوعية', 'approved', 1, ?, ?, NOW())", 'isii',
+                [$did, '10' . random_int(10000000, 99999999), (int)$zones[$i % count($zones)]['zone_id'], $aid]);
+}
+$log[] = '5 متطوعين معتمدين ومتاحين: volunteer1..5@khatwa-hajj.sa';
+
+[$pid, $new] = demo_user('volunteer.new@khatwa-hajj.sa', 'فهد المالكي', 'driver');
+if ($new) q("INSERT INTO DRIVER (driver_id, national_id, status) VALUES (?, '1098765432', 'pending')", 'i', [$pid]);
+$log[] = 'طلب تطوع بانتظار الاعتماد: volunteer.new@khatwa-hajj.sa';
+
+demo_user('pilgrim@khatwa-hajj.sa', 'أحمد عبدالرحمن', 'renter', ['nationality' => 'إندونيسيا', 'has_condition' => 1, 'condition_type' => 'سكري', 'blood_type' => 'O+']);
+$log[] = 'حاج تجريبي: pilgrim@khatwa-hajj.sa';
+$log[] = 'كلمة المرور لكل الحسابات التجريبية: ' . DEMO_PASS;
+
+if (PHP_SAPI === 'cli') { echo implode("\n", $log), "\n"; exit; }
+$page_title = 'بيانات تجريبية';
 require_once 'includes/header.php';
 ?>
-<h2 class="section-title"><i class="fa-solid fa-flask"></i> نتيجة تعبئة البيانات التجريبية</h2>
+<h2 class="section-title"><i class="fa-solid fa-flask"></i> البيانات التجريبية جاهزة</h2>
 <div class="form-card" style="max-width:640px;margin:0 auto;">
-    <?php foreach ($log as $line): ?>
-        <?php echo show_alert($line, 'success'); ?>
-    <?php endforeach; ?>
-    <p style="margin-top:14px;"><a href="index.php" class="btn btn-primary">الرجوع للرئيسية</a></p>
-    <p style="margin-top:14px;color:var(--red);font-size:.85rem;">
-        <i class="fa-solid fa-triangle-exclamation"></i>
-        ملف seed.php لهذه المرحلة فقط — احذفيه قبل تسليم/رفع المشروع بشكل نهائي.
-    </p>
+    <?php foreach ($log as $line) echo show_alert(e($line), 'success'); ?>
+    <p class="text-red" style="margin-top:14px;"><i class="fa-solid fa-triangle-exclamation"></i> احذف seed.php قبل الرفع على الاستضافة.</p>
 </div>
 <?php require_once 'includes/footer.php'; ?>

@@ -1,163 +1,103 @@
 <?php
-require_once 'config/db.php';
+require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
-ensure_phase3($conn);
+$me = require_role('pilgrim');
 
-if (!is_logged_in()) { header("Location: login.php"); exit; }
-ensure_zones($conn);
+$open = open_booking_for_renter($me['user_id']);
+if ($open) { flash('عندك حجز مفتوح، هذي تذكرتك.', 'info'); redirect('ticket.php?id=' . $open['booking_id']); }
+
 $zone_id = (int)($_SESSION['booking_zone'] ?? 0);
-$qty = 1; // حجز عربة واحدة فقط؛ النظام يخصصها تلقائيًا
-$zone_row = $zone_id ? row("SELECT zone_name FROM `ZONE` WHERE zone_id = ?", 'i', [$zone_id]) : null;
-if (!$zone_row) { header("Location: cart.php"); exit; }
-
-// قائمة الدفّاعين (المُسيّرين) المسجّلين، لعرضهم كخيار وقت الحجز
-$drivers = [];
-$dr = $conn->query(
-    "SELECT u.user_id, u.full_name, u.phone, u.photo_url
-     FROM USER u JOIN DRIVER d ON u.user_id = d.driver_id
-     ORDER BY u.full_name"
-);
-if ($dr) $drivers = $dr->fetch_all(MYSQLI_ASSOC);
-
-$done = false;
+$zone = $zone_id ? row("SELECT zone_name FROM `ZONE` WHERE zone_id = ?", 'i', [$zone_id]) : null;
+if (!$zone) redirect('carts.php');
+$dz = zones_for_dropoff();
+$pv = function ($k, $d = '') { return $_POST[$k] ?? $d; };
+$online = (int)scalar("SELECT COUNT(*) FROM DRIVER WHERE status='approved' AND is_online=1");
 $error = '';
-$assigned_driver = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $renter_id = $_SESSION['user_id'];
-    $success_count = 0;
-
-    // هل طلبت الحاجة دفّاع؟ سؤال صريح نعم/لا، ولو "نعم" لازم تختار دفّاع بالذات
-    $wants_driver = ($_POST['want_driver'] ?? 'no') === 'yes';
-    $driver_id = null;
-
-    if ($wants_driver) {
-        if (empty($_POST['driver_id'])) {
-            $error = 'اخترتِ إنك تبين دفّاع، الرجاء اختيار واحد من القائمة.';
-        } else {
-            $candidate = (int)$_POST['driver_id'];
-            foreach ($drivers as $d) {
-                if ((int)$d['user_id'] === $candidate) { $driver_id = $candidate; break; }
-            }
-            if (!$driver_id) $error = 'الدفّاع المختار غير موجود، حاولي مرة ثانية.';
-        }
-    }
-
-    if (!$error) {
-        // النظام يختار العربة: أول عربة سليمة ومتاحة في المنطقة (داخل transaction لتفادي حجزين لنفس العربة)
-        for ($i = 0; $i < 1; $i++) {
-            try {
-                $conn->begin_transaction();
-                $cid = pick_cart_in_zone($zone_id);
-                if (!$cid) { $conn->rollback(); break; }
-                $token = bin2hex(random_bytes(12));
-                $ins = $conn->prepare(
-                    "INSERT INTO BOOKING (cart_id, renter_id, driver_id, status, qr_token) VALUES (?, ?, ?, 'pending_pickup', ?)"
-                );
-                $ins->bind_param("iiis", $cid, $renter_id, $driver_id, $token);
-                $ins->execute();
-                $last_booking_id = $conn->insert_id;
-
-                $upd = $conn->prepare("UPDATE CART SET status='booked', light_status='red' WHERE cart_id=? AND status='available'");
-                $upd->bind_param("i", $cid);
-                $upd->execute();
-                if ($upd->affected_rows !== 1) { $conn->rollback(); break; } // العربة انحجزت قبلك: ما نكمل
-                $conn->commit();
-                $success_count++;
-            } catch (Throwable $ex) {
-                $conn->rollback();
-                break;
-            }
-        }
-
-        if ($success_count > 0) {
-            unset($_SESSION['booking_zone'], $_SESSION['booking_qty']);
-            if ($success_count === 1 && !empty($last_booking_id) && file_exists(__DIR__ . '/ticket.php')) { header('Location: ticket.php?id=' . $last_booking_id); exit; }
-            $done = true;
-            if ($driver_id) {
-                foreach ($drivers as $d) {
-                    if ((int)$d['user_id'] === $driver_id) { $assigned_driver = $d; break; }
-                }
-            }
-        } else {
-            $error = 'ما بقي عربات متاحة في هذه المنطقة، اختر منطقة ثانية.';
-        }
+    csrf_check();
+    if (empty($_POST['accept_terms'])) {
+        $error = 'الرجاء الموافقة على الشروط والأحكام';
+    } else {
+        $dt = $_POST['dropoff_type'] ?? 'zone';
+        $drop = ['dropoff_type' => $dt, 'dropoff_zone_id' => (int)($dt === 'bus' ? ($_POST['dropoff_bus'] ?? 0) : ($dt === 'hotel' ? ($_POST['dropoff_hotel_zone'] ?? 0) : ($_POST['dropoff_zone'] ?? 0))),
+                 'dropoff_place' => $dt === 'hotel' ? ($_POST['dropoff_hotel'] ?? '') : ($_POST['dropoff_other'] ?? '')];
+        [$ok, $msg, $b] = create_booking($me['user_id'], $zone_id, ($_POST['want_driver'] ?? 'no') === 'yes', $drop);
+        if ($ok) { unset($_SESSION['booking_zone']); flash($msg); redirect('ticket.php?id=' . $b['booking_id']); }
+        $error = $msg;
     }
 }
-
+$page_title = 'تأكيد الحجز';
 require_once 'includes/header.php';
 ?>
+<div class="kz-wrap">
+    <div class="stepper"><div class="step done"><b><i class="fa-solid fa-check"></i></b>بيانات الحجز</div><div class="step on"><b>2</b>تأكيد الحجز</div><div class="step"><b>3</b>التذكرة</div></div>
+    <h2 class="section-title">اختر الخدمة المناسبة</h2>
+    <?php if ($error) echo modal_alert([$error]); ?>
+    <div class="form-card">
+        <div class="summary-row"><span>نقطة الاستلام</span><strong><?php echo e($zone['zone_name']); ?></strong></div>
+        <div class="summary-row"><span>العربة</span><strong>النظام يختارها لك تلقائيًا</strong></div>
+        <div class="summary-row"><span>التكلفة</span><strong class="text-green">مجانًا</strong></div>
 
-<h2 class="section-title"><i class="fa-solid fa-credit-card"></i> إتمام الحجز</h2>
-
-<?php if ($done): ?>
-    <div class="form-card" style="max-width:480px;margin:0 auto;text-align:center;">
-        <div style="font-size:50px;color:var(--green);margin-bottom:14px;"><i class="fa-solid fa-circle-check"></i></div>
-        <h3 style="margin-bottom:10px;">تم تأكيد حجزك بنجاح!</h3>
-        <p style="color:var(--muted);margin-bottom:12px;">لكل عربة تذكرة فيها QR تلقاها في حجوزاتي.</p>
-        <?php if ($assigned_driver): ?>
-            <p style="color:var(--muted);margin-bottom:12px;">تم تعيين دفّاع لمساعدتك، بيعرف إنه مطلوب منه يوصلك بمجرد ما يدخل حسابه:</p>
-            <div style="display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:20px;">
-                <?php echo render_avatar($assigned_driver['photo_url'], 56); ?>
-                <div style="text-align:right;">
-                    <div style="font-weight:bold;"><?php echo htmlspecialchars($assigned_driver['full_name']); ?></div>
-                    <div style="color:var(--muted);font-size:.9rem;"><?php echo htmlspecialchars($assigned_driver['phone'] ?: 'غير مسجّل'); ?></div>
-                </div>
-            </div>
-        <?php else: ?>
-            <p style="color:var(--muted);margin-bottom:20px;">راح يوصلك تنبيه المالك بعد الاستخدام.</p>
-        <?php endif; ?>
-        <a href="profile.php" class="btn btn-primary">حجوزاتي وتذاكري</a>
-    </div>
-<?php else: ?>
-    <?php if ($error): ?><?php echo show_alert($error, 'error'); ?><?php endif; ?>
-    <div class="form-card" style="max-width:560px;margin:0 auto;">
-        <p style="margin-bottom:20px;color:var(--muted);text-align:center;">حجز عربة واحدة من منطقة <strong><?php echo e($zone_row['zone_name']); ?></strong> — النظام يختار لك العربة.</p>
-        <form method="POST">
+        <form method="POST" style="margin-top:18px;">
+            <?php echo csrf_field(); ?>
             <div class="form-group">
-                <label style="margin-bottom:10px;">هل تحتاجين شخص يدفع لك العربة (دفّاع)؟</label>
-                <div style="display:flex;gap:16px;">
-                    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:normal;">
-                        <input type="radio" name="want_driver" value="no" checked
-                            onchange="document.getElementById('driver_pick_wrap').style.display='none';">
-                        لا، بدفعها بنفسي
-                    </label>
-                    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:normal;">
-                        <input type="radio" name="want_driver" value="yes"
-                            onchange="document.getElementById('driver_pick_wrap').style.display='block';">
-                        نعم، أبي دفّاع يساعدني
-                    </label>
+                <label>نوع الخدمة</label>
+                <label class="choice"><span class="choice-icon"><i class="fa-solid fa-wheelchair"></i></span>
+                    <span><strong>عربة بدون دفّاع</strong><small>تدفع العربة بنفسك أو مع مرافقك</small><small class="gold">خدمة مجانية</small></span>
+                    <input type="radio" name="want_driver" value="no" checked></label>
+                <label class="choice"><span class="choice-icon"><i class="fa-solid fa-person-walking-luggage"></i></span>
+                    <span><strong>عربة مع متطوع دفّاع</strong><small>نرسل طلبك لأقرب متطوع متاح (<?php echo $online; ?> متاح الآن)</small><small class="gold">خدمة مجانية</small></span>
+                    <input type="radio" name="want_driver" value="yes"></label>
+            </div>
+
+            <div class="form-group dropoff-box">
+                <label>وين بتسلّم العربة لما تخلص؟</label>
+                <small class="muted">لما توصل تضغط «أبي أسلّم العربة هنا» في تذكرتك، ونرسل موقعك لأقرب المتطوعين يجون يستلمونها.</small>
+                <?php $dt = $pv('dropoff_type', 'zone'); foreach (['zone' => ['fa-mosque', 'نفس منطقة الاستلام أو أي باب حرم'], 'bus' => ['fa-bus', 'نقطة حافلات (توديك لمواقف السيارات)'], 'hotel' => ['fa-hotel', 'فندقي (الفنادق حول الحرم)'], 'other' => ['fa-location-dot', 'مكان آخر']] as $k => $v): ?>
+                    <label class="choice choice-sm"><span class="choice-icon"><i class="fa-solid <?php echo $v[0]; ?>"></i></span>
+                        <span><strong><?php echo $v[1]; ?></strong></span>
+                        <input type="radio" name="dropoff_type" value="<?php echo $k; ?>" <?php echo $dt === $k ? 'checked' : ''; ?>></label>
+                <?php endforeach; ?>
+                <div class="drop-more" data-for="zone"><select name="dropoff_zone" class="form-control">
+                    <?php foreach ($dz as $z) if (!in_array($z['zone_type'], ['bus', 'hotel'], true)) echo '<option value="' . (int)$z['zone_id'] . '"' . ((int)$pv('dropoff_zone', $zone_id) === (int)$z['zone_id'] ? ' selected' : '') . '>' . e($z['zone_name']) . '</option>'; ?>
+                </select></div>
+                <div class="drop-more" data-for="bus"><select name="dropoff_bus" class="form-control">
+                    <?php foreach ($dz as $z) if ($z['zone_type'] === 'bus') echo '<option value="' . (int)$z['zone_id'] . '"' . ((int)$pv('dropoff_bus') === (int)$z['zone_id'] ? ' selected' : '') . '>' . e($z['zone_name']) . '</option>'; ?>
+                </select></div>
+                <div class="drop-more" data-for="hotel">
+                    <select name="dropoff_hotel_zone" class="form-control" id="hotelPick">
+                        <?php foreach ($dz as $z) if ($z['zone_type'] === 'hotel') echo '<option value="' . (int)$z['zone_id'] . '"' . ((int)$pv('dropoff_hotel_zone') === (int)$z['zone_id'] ? ' selected' : '') . '>' . e($z['zone_name']) . '</option>'; ?>
+                        <option value="0" <?php echo $pv('dropoff_hotel_zone') === '0' ? 'selected' : ''; ?>>فندق ثاني (اكتب اسمه)</option>
+                    </select>
+                    <input type="text" name="dropoff_hotel" id="hotelName" class="form-control" maxlength="150" placeholder="اسم الفندق" value="<?php echo e($pv('dropoff_hotel')); ?>" style="margin-top:8px">
+                    <script>(function () { var s = document.getElementById('hotelPick'), t = document.getElementById('hotelName'); function f() { t.style.display = s.value === '0' ? '' : 'none'; } s.addEventListener('change', f); f(); })();</script>
                 </div>
+                <div class="drop-more" data-for="other"><input type="text" name="dropoff_other" class="form-control" maxlength="150" placeholder="مثال: سكن الحملة، مدخل العمارة…" value="<?php echo e($pv('dropoff_other')); ?>"></div>
             </div>
+            <script>
+            (function () {
+                function sync() {
+                    var v = (document.querySelector('input[name=dropoff_type]:checked') || {}).value;
+                    document.querySelectorAll('.drop-more').forEach(function (d) { d.style.display = d.dataset.for === v ? '' : 'none'; });
+                }
+                document.querySelectorAll('input[name=dropoff_type]').forEach(function (r) { r.addEventListener('change', sync); });
+                sync();
+            })();
+            </script>
 
-            <div id="driver_pick_wrap" class="form-group" style="display:none;">
-                <label>اختاري الدفّاع</label>
-                <?php if (empty($drivers)): ?>
-                    <?php echo show_alert('ما فيه دفّاعين مسجّلين حاليًا بالموقع.', 'info'); ?>
-                <?php else: ?>
-                    <div style="display:flex;flex-direction:column;gap:10px;">
-                        <?php foreach ($drivers as $d): ?>
-                            <label style="display:flex;align-items:center;gap:12px;padding:10px 14px;
-                                border:1.5px solid #e5ded0;border-radius:8px;cursor:pointer;font-weight:normal;">
-                                <input type="radio" name="driver_id" value="<?php echo $d['user_id']; ?>">
-                                <?php echo render_avatar($d['photo_url'], 40); ?>
-                                <span>
-                                    <span style="display:block;font-weight:bold;"><?php echo htmlspecialchars($d['full_name']); ?></span>
-                                    <span style="display:block;color:var(--muted);font-size:.85rem;">
-                                        <?php echo htmlspecialchars($d['phone'] ?: 'بدون رقم'); ?>
-                                    </span>
-                                </span>
-                            </label>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endif; ?>
+            <div class="rules-box">
+                <div><i class="fa-solid fa-stopwatch"></i> استلم العربة خلال <strong><?php echo PICKUP_TIMEOUT_MIN; ?> دقيقة</strong> بمسح QR المنطقة، وإلا ينلغي الحجز تلقائيًا.</div>
+                <div><i class="fa-solid fa-rotate-left"></i> سلّم العربة خلال <strong><?php echo RETURN_DUE_HOURS; ?> ساعات</strong>: في أي منطقة بمسح QR، أو في مكانك بزر «أبي أسلّم العربة هنا».</div>
+                <div><i class="fa-solid fa-triangle-exclamation"></i> لو ما رجعت العربة، تُسجَّل «لم تُسلَّم» ويتواصل معك فريق خطوة حاج.</div>
             </div>
-
-            <button type="submit" class="btn btn-primary btn-lg" style="width:100%;margin-top:16px;">
-                <i class="fa-solid fa-check"></i> تأكيد الحجز
-            </button>
+            <label class="terms-check"><input type="checkbox" name="accept_terms" value="1">
+                <span>قرأت وأوافق على <a href="terms.php" target="_blank">الشروط والأحكام</a> وسياسة خصوصية البيانات</span></label>
+            <div class="nav-buttons">
+                <a href="carts.php" class="btn btn-ghost"><i class="fa-solid fa-arrow-right"></i> السابق</a>
+                <button class="btn btn-primary btn-lg">تأكيد الحجز <i class="fa-solid fa-arrow-left"></i></button>
+            </div>
         </form>
     </div>
-<?php endif; ?>
-
+</div>
 <?php require_once 'includes/footer.php'; ?>

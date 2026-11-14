@@ -1,0 +1,4 @@
+website/config/db.local.php
+website/config/errors.log
+website/assets/uploads/*
+!website/assets/uploads/.htaccess
