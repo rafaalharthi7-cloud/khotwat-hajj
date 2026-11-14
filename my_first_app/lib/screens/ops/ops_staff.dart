@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../../api.dart';
 import '../../models.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../i18n.dart';
 
 /// فريق العمل (مدير النظام) — نفس ops_staff.php: اعتماد طلبات الانضمام، تغيير الدور، إضافة موظف
 class OpsStaffView extends StatefulWidget {
@@ -86,7 +87,7 @@ class _OpsStaffViewState extends State<OpsStaffView> {
           padding: const EdgeInsets.only(bottom: 12),
           child: DropdownButtonFormField<String>(
             initialValue: role,
-            decoration: const InputDecoration(labelText: 'الدور'),
+            decoration: InputDecoration(labelText: tr('الدور')),
             items: roleLabels.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
             onChanged: (v) => onRole(v!),
           ),
@@ -96,7 +97,7 @@ class _OpsStaffViewState extends State<OpsStaffView> {
             padding: const EdgeInsets.only(bottom: 12),
             child: DropdownButtonFormField<int?>(
               initialValue: zone,
-              decoration: const InputDecoration(labelText: 'المنطقة'),
+              decoration: InputDecoration(labelText: tr('المنطقة')),
               items: [const DropdownMenuItem<int?>(value: null, child: Text('كل المناطق')), ...zones.map((z) => DropdownMenuItem<int?>(value: z.id, child: Text(z.name)))],
               onChanged: onZone,
             ),
@@ -146,12 +147,12 @@ class _OpsStaffViewState extends State<OpsStaffView> {
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Text('إضافة موظف', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
-              CustomTextField(label: 'الاسم الكامل', controller: name),
-              CustomTextField(label: 'البريد الوظيفي', controller: email, keyboardType: TextInputType.emailAddress),
-              CustomTextField(label: 'الجوال', controller: phone, keyboardType: TextInputType.phone),
-              CustomTextField(label: 'المسمى الوظيفي', controller: title),
+              CustomTextField(label: tr('الاسم الكامل'), controller: name),
+              CustomTextField(label: tr('البريد الوظيفي'), controller: email, keyboardType: TextInputType.emailAddress),
+              CustomTextField(label: tr('الجوال'), controller: phone, keyboardType: TextInputType.phone),
+              CustomTextField(label: tr('المسمى الوظيفي'), controller: title),
               _roleZone(role, zone, zones, (v) => set(() => role = v), (v) => set(() => zone = v)),
-              PasswordField(controller: pass, label: 'كلمة مرور مؤقتة (8 أحرف على الأقل)'),
+              PasswordField(controller: pass, label: tr('كلمة مرور مؤقتة (8 أحرف على الأقل)')),
               CustomButton(text: 'إنشاء الحساب', onPressed: () => Navigator.pop(c, true)),
             ]),
           ),

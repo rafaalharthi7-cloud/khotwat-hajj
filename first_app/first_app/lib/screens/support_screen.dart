@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../api.dart';
 import '../config.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../i18n.dart';
 
 /// الدعم والأسئلة الشائعة — نفس contact.php (نفس الأسئلة من السيرفر)
 class SupportScreen extends StatefulWidget {
@@ -53,18 +54,18 @@ class _SupportScreenState extends State<SupportScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Text('راسلنا', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
               const SizedBox(height: 10),
-              CustomTextField(label: 'الاسم *', controller: name),
-              CustomTextField(label: 'البريد الإلكتروني', controller: email, keyboardType: TextInputType.emailAddress),
+              CustomTextField(label: tr('الاسم *'), controller: name),
+              CustomTextField(label: tr('البريد الإلكتروني'), controller: email, keyboardType: TextInputType.emailAddress),
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: DropdownButtonFormField<String>(
                   initialValue: subject,
-                  decoration: const InputDecoration(labelText: 'الموضوع'),
+                  decoration: InputDecoration(labelText: tr('الموضوع')),
                   items: const ['استفسار', 'مشكلة في الحجز', 'مشكلة في عربة', 'شكوى أو شكر لمتطوع', 'اقتراح'].map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
                   onChanged: (v) => subject = v!,
                 ),
               ),
-              CustomTextField(label: 'رسالتك *', controller: message, maxLines: 4),
+              CustomTextField(label: tr('رسالتك *'), controller: message, maxLines: 4),
               CustomButton(text: 'إرسال', icon: Icons.send, loading: sending, onPressed: _send),
             ]),
           ),

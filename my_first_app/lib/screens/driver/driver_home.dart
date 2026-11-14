@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../../api.dart';
 import '../../models.dart';
@@ -11,6 +11,7 @@ import '../account_screen.dart';
 import '../notifications_screen.dart';
 import '../scan_screen.dart';
 import '../ticket_screen.dart';
+import '../../i18n.dart';
 
 /// صفحة المتطوع الدفّاع — نفس driver_requests.php:
 /// متاح/غير متاح + منطقته · طلبات المساعدة (قبول/اعتذار) · المهمة الحالية مع بيانات الحاج
@@ -104,7 +105,7 @@ class _DriverHomeState extends State<DriverHome> {
 
   /// رجّعها لباب ثاني: مسح QR المنطقة
   Future<void> _finishCollectionQr(CartCollection c) async {
-    final code = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const ScanScreen(title: 'إرجاع العربة لمنطقة')));
+    final code = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => ScanScreen(title: tr('إرجاع العربة لمنطقة'))));
     if (code == null || !mounted) return;
     _act('collect_finish', {'collection_id': c.id, 'code': code});
   }
@@ -261,7 +262,7 @@ class _DriverHomeState extends State<DriverHome> {
                             const SizedBox(width: 8),
                             Expanded(child: CustomButton(text: 'اعتذار', outlined: true, onPressed: busy ? null : () => _act('reject', {'request_id': o.requestId}))),
                           ]),
-                          if (task != null) const Padding(padding: EdgeInsets.only(top: 6), child: Text('أنهِ مهمتك الحالية أول.', style: TextStyle(color: AppTheme.muted, fontSize: 12))),
+                          if (task != null) Padding(padding: EdgeInsets.only(top: 6), child: Text('أنهِ مهمتك الحالية أول.', style: TextStyle(color: AppTheme.muted, fontSize: 12))),
                         ]),
                       ),
                   ]);
@@ -270,9 +271,9 @@ class _DriverHomeState extends State<DriverHome> {
         bottomNavigationBar: NavigationBar(
           selectedIndex: tab,
           onDestinationSelected: (i) => setState(() => tab = i),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.volunteer_activism_outlined), selectedIcon: Icon(Icons.volunteer_activism), label: 'الطلبات'),
-            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),
+          destinations: [
+            NavigationDestination(icon: Icon(Icons.volunteer_activism_outlined), selectedIcon: Icon(Icons.volunteer_activism), label: tr('الطلبات')),
+            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: tr('حسابي')),
           ],
         ),
       );
@@ -309,7 +310,7 @@ class _DriverHomeState extends State<DriverHome> {
         DropdownButtonFormField<int>(
           initialValue: zones.any((z) => z.id == zoneChoice) ? zoneChoice : null,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'أنا الآن في منطقة…'),
+          decoration: InputDecoration(labelText: tr('أنا الآن في منطقة…')),
           items: zones.map((z) => DropdownMenuItem(value: z.id, child: Text(z.name))).toList(),
           onChanged: (v) => setState(() => zoneChoice = v),
         ),

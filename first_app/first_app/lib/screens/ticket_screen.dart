@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:geolocator/geolocator.dart';
 
 import '../a11y.dart';
@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'scan_screen.dart';
 import 'talk_card_screen.dart';
+import '../i18n.dart';
 
 /// تذكرة الحجز — نفس ticket.php + scan.php في الموقع (للحاج وللمتطوع المعيّن)
 class TicketScreen extends StatefulWidget {
@@ -407,7 +408,7 @@ class _TicketScreenState extends State<TicketScreen> {
               if (b.driver!.signLanguage)
                 const Text('🤟 يعرف لغة الإشارة', style: TextStyle(color: AppTheme.olive, fontWeight: FontWeight.w600)),
             ]),
-            trailing: IconButton.filledTonal(tooltip: 'اتصال', icon: const Icon(Icons.call), onPressed: () => callPhone(b.driver!.phone)),
+            trailing: IconButton.filledTonal(tooltip: tr('اتصال'), icon: const Icon(Icons.call), onPressed: () => callPhone(b.driver!.phone)),
           )
         else if (b.driverStatus == 'searching')
           const Row(children: [
@@ -432,7 +433,7 @@ class _TicketScreenState extends State<TicketScreen> {
           Text('تقييم المتطوع ${b.driver!.fullName}', style: const TextStyle(color: AppTheme.muted)),
           _stars(driverStars, (v) => setState(() => driverStars = v)),
         ],
-        CustomTextField(label: 'ملاحظاتك (اختياري)', controller: comment, maxLines: 2),
+        CustomTextField(label: tr('ملاحظاتك (اختياري)'), controller: comment, maxLines: 2),
         CustomButton(
           text: 'إرسال التقييم',
           loading: busy,
@@ -487,8 +488,8 @@ class _ReturnSheetState extends State<_ReturnSheet> {
               ),
             ]),
           ),
-          if (condition == 'damaged') CustomTextField(label: 'وش العطل؟ (مثال: عجلة مكسورة)', controller: note),
-          if (widget.handover && condition == 'good') CustomTextField(label: 'ملاحظة للمتطوع (اختياري): مثال عند بوابة الفندق', controller: note),
+          if (condition == 'damaged') CustomTextField(label: tr('وش العطل؟ (مثال: عجلة مكسورة)'), controller: note),
+          if (widget.handover && condition == 'good') CustomTextField(label: tr('ملاحظة للمتطوع (اختياري): مثال عند بوابة الفندق'), controller: note),
           CustomButton(
             text: widget.handover ? 'أبي أسلّم العربة هنا' : 'تأكيد الإرجاع',
             icon: widget.handover ? Icons.touch_app_outlined : Icons.flag,

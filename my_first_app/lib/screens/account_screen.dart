@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../api.dart';
 import '../router.dart';
@@ -8,6 +8,7 @@ import 'accessibility_screen.dart';
 import 'edit_profile_screen.dart';
 import 'emergency_contacts_screen.dart';
 import 'support_screen.dart';
+import '../i18n.dart';
 
 /// حسابي (لكل الأدوار)
 class AccountScreen extends StatefulWidget {
@@ -72,6 +73,13 @@ class _AccountScreenState extends State<AccountScreen> {
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportScreen())),
           ),
           const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.language, color: AppTheme.primaryColor),
+            title: const Text('اللغة'),
+            subtitle: Text(L.I.en ? 'English' : 'العربية'),
+            trailing: TextButton(onPressed: () => L.I.toggle(), child: Text(L.I.en ? 'العربية' : 'English')),
+            onTap: () => L.I.toggle(),
+          ),
           ListTile(
             leading: const Icon(Icons.accessibility_new, color: AppTheme.primaryColor),
             title: const Text('سهولة الوصول'),

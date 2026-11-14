@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../api.dart';
 import '../config.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../i18n.dart';
 
 /// أرقام الطوارئ + جهات اتصال الحاج (حتى 3) — نفس قسم «جهات اتصال الطوارئ» في account.php
 /// جهات الاتصال تظهر للدفّاع المعيّن ولفريق العمليات فقط.
@@ -49,8 +50,8 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Text('إضافة جهة اتصال', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
-              CustomTextField(label: 'الاسم', controller: name, icon: Icons.person_outline),
-              CustomTextField(label: 'صلة القرابة (اختياري)', controller: relation, icon: Icons.family_restroom),
+              CustomTextField(label: tr('الاسم'), controller: name, icon: Icons.person_outline),
+              CustomTextField(label: tr('صلة القرابة (اختياري)'), controller: relation, icon: Icons.family_restroom),
               Row(children: [
                 SizedBox(
                   width: 120,
@@ -59,14 +60,14 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
                     child: DropdownButtonFormField<String>(
                       initialValue: cc,
                       isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'المفتاح'),
+                      decoration: InputDecoration(labelText: tr('المفتاح')),
                       items: countryCodes.map((x) => DropdownMenuItem(value: x, child: Text(x, textDirection: TextDirection.ltr))).toList(),
                       onChanged: (v) => set(() => cc = v ?? '+966'),
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
-                Expanded(child: CustomTextField(label: 'رقم الجوال', controller: phone, keyboardType: TextInputType.phone, icon: Icons.phone_outlined)),
+                Expanded(child: CustomTextField(label: tr('رقم الجوال'), controller: phone, keyboardType: TextInputType.phone, icon: Icons.phone_outlined)),
               ]),
               CustomButton(text: 'إضافة', icon: Icons.add, onPressed: () => Navigator.pop(c, true)),
             ]),
@@ -118,7 +119,7 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
               subtitle: Text(c.phone, textDirection: TextDirection.ltr, textAlign: TextAlign.right),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 IconButton(icon: const Icon(Icons.call, color: AppTheme.primaryColor), onPressed: () => callPhone(c.phone)),
-                IconButton(icon: const Icon(Icons.delete_outline, color: AppTheme.red), tooltip: 'حذف', onPressed: () => _delete(c)),
+                IconButton(icon: const Icon(Icons.delete_outline, color: AppTheme.red), tooltip: tr('حذف'), onPressed: () => _delete(c)),
               ]),
             ),
           ),

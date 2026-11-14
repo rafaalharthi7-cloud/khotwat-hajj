@@ -113,12 +113,8 @@ try { var a = JSON.parse(localStorage.getItem('kh_a11y') || 'null'), r = documen
 <div class="talk-big" id="talkCardBig" hidden role="dialog" aria-label="بطاقة التواصل">
     <div class="talk-wrap">
         <div class="talk-top"><strong>بطاقة التواصل</strong><button type="button" class="drawer-close" aria-label="إغلاق" onclick="khA11y.talk(false)"><i class="fa-solid fa-xmark"></i></button></div>
-        <p class="muted">اضغط الجملة وتطلع كبيرة، ورّها للمتطوع.</p>
-        <div class="talk-card">
-            <?php foreach (['ما أسمع، تكلّم معي بالكتابة', 'أنا ما أقدر أتكلم', 'أحتاج مساعدة', 'أبي أسلّم العربة هنا', 'أحتاج أرتاح شوي', 'وين أقرب دورة مياه؟', 'وين أقرب نقطة حافلات؟', 'شكرًا لك، الله يجزاك خير'] as $ph): ?>
-                <button type="button" onclick="khA11y.showPhrase(this.textContent)"><?php echo e($ph); ?></button>
-            <?php endforeach; ?>
-        </div>
+        <p class="muted">اضغط الصورة وتطلع كبيرة على الشاشة مع الجملة، ورّها للمتطوع.</p>
+        <?php echo talk_cards(); ?>
         <div class="talk-phrase" id="talkPhrase" hidden onclick="this.hidden=true"></div>
     </div>
 </div>

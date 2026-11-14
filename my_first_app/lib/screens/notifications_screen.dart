@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../api.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'ticket_screen.dart';
+import '../i18n.dart';
 
 /// التنبيهات — نفس notifications.php (تنبيه الإلغاء التلقائي، «لم تُسلَّم»، تعيين المتطوع، طلبات المساعدة...)
 class NotificationsScreen extends StatefulWidget {

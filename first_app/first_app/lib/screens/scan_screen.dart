@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../i18n.dart';
 
 /// مسح QR المنطقة (الثابت في نقطة الاستلام والإرجاع). يرجّع كود المنطقة مثل KZ1A2B3C.
 /// الـ QR نفسه رابط للموقع (scan.php?code=...)، فيشتغل كذلك من كاميرا الجوال العادية.
@@ -82,7 +83,7 @@ class _ScanScreenState extends State<ScanScreen> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Row(children: [
-              Expanded(child: TextField(controller: manual, decoration: const InputDecoration(labelText: 'أو اكتب كود المنطقة المطبوع تحت QR'))),
+              Expanded(child: TextField(controller: manual, decoration: InputDecoration(labelText: tr('أو اكتب كود المنطقة المطبوع تحت QR')))),
               const SizedBox(width: 8),
               SizedBox(
                 width: 96,

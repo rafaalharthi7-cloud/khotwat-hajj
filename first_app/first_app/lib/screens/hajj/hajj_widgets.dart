@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../../hajj.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../i18n.dart';
 
 /// بطاقة عربة في عهدة حملة: الحاج والمتطوع وحالة التفقّد اليوم + أزرار التفقّد
 class HajjCartCard extends StatelessWidget {

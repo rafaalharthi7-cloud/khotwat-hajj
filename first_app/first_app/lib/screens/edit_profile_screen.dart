@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../api.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../i18n.dart';
 
 /// تعديل بيانات الحساب — نفس account.php في الموقع
 class EditProfileScreen extends StatefulWidget {
@@ -65,13 +66,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('تعديل بياناتي')),
         body: ListView(padding: const EdgeInsets.all(18), children: [
-          CustomTextField(label: 'الاسم الكامل', controller: name, icon: Icons.person_outline),
+          CustomTextField(label: tr('الاسم الكامل'), controller: name, icon: Icons.person_outline),
           InfoRow('البريد الإلكتروني', u.email),
           const SizedBox(height: 8),
           Row(children: [
             SizedBox(width: 120, child: _dd<String>(countryCode, info?.countryCodes ?? [countryCode], 'المفتاح', (v) => setState(() => countryCode = v!))),
             const SizedBox(width: 8),
-            Expanded(child: CustomTextField(label: 'رقم الجوال', controller: phone, keyboardType: TextInputType.phone, icon: Icons.phone_outlined)),
+            Expanded(child: CustomTextField(label: tr('رقم الجوال'), controller: phone, keyboardType: TextInputType.phone, icon: Icons.phone_outlined)),
           ]),
           if (!u.isStaff) ...[
             _dd<String>(nationality, info?.nationalities ?? kNationalities, 'الجنسية', (v) => setState(() => nationality = v)),
@@ -88,7 +89,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ],
           if (u.role == 'driver') ...[
             InfoRow('رقم الهوية / الإقامة', u.nationalId ?? '—'),
-            CustomTextField(label: 'الجهة التطوعية', controller: org, icon: Icons.apartment),
+            CustomTextField(label: tr('الجهة التطوعية'), controller: org, icon: Icons.apartment),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               value: signLanguage,
@@ -105,7 +106,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               secondary: const Icon(Icons.medical_services_outlined),
               title: const Text('عندي خبرة بالإسعافات الأولية'),
             ),
-          if (u.isStaff) CustomTextField(label: 'المسمى الوظيفي', controller: jobTitle, icon: Icons.badge_outlined),
+          if (u.isStaff) CustomTextField(label: tr('المسمى الوظيفي'), controller: jobTitle, icon: Icons.badge_outlined),
           const SizedBox(height: 8),
           CustomButton(text: 'حفظ التعديلات', icon: Icons.save_outlined, loading: saving, onPressed: info == null ? null : _save),
         ]),
@@ -116,7 +117,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         child: DropdownButtonFormField<T>(
           initialValue: items.contains(value) ? value : null,
           isExpanded: true,
-          decoration: InputDecoration(labelText: label),
+          decoration: InputDecoration(labelText: tr(label)),
           items: items.map((i) => DropdownMenuItem<T>(value: i, child: Text(labels?[i] ?? i.toString(), overflow: TextOverflow.ellipsis))).toList(),
           onChanged: onChanged,
           dropdownColor: AppTheme.card,
@@ -153,9 +154,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('تغيير كلمة المرور')),
         body: ListView(padding: const EdgeInsets.all(18), children: [
-          PasswordField(controller: current, label: 'كلمة المرور الحالية'),
-          PasswordField(controller: next, label: 'الجديدة (8 أحرف على الأقل)'),
-          PasswordField(controller: next2, label: 'تأكيد الجديدة'),
+          PasswordField(controller: current, label: tr('كلمة المرور الحالية')),
+          PasswordField(controller: next, label: tr('الجديدة (8 أحرف على الأقل)')),
+          PasswordField(controller: next2, label: tr('تأكيد الجديدة')),
           CustomButton(text: 'تغيير كلمة المرور', icon: Icons.key, loading: saving, onPressed: _save),
         ]),
       );

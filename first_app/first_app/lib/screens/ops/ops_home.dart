@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../../api.dart';
 import '../../models.dart';
@@ -10,6 +10,7 @@ import '../notifications_screen.dart';
 import 'ops_staff.dart';
 import 'ops_support.dart';
 import 'ops_volunteers.dart';
+import '../../i18n.dart';
 
 /// مركز العمليات — نفس ops.php. المدير يشوف كل المناطق، والمشرف منطقته فقط (من حسابه).
 class OpsHome extends StatefulWidget {
@@ -25,11 +26,11 @@ class _OpsHomeState extends State<OpsHome> {
   @override
   Widget build(BuildContext context) {
     final pages = <(String, NavigationDestination, Widget)>[
-      ('لوحة العمليات', const NavigationDestination(icon: Icon(Icons.space_dashboard_outlined), selectedIcon: Icon(Icons.space_dashboard), label: 'العمليات'), const OpsDashboardView()),
-      if (can('support')) ('رسائل الدعم', const NavigationDestination(icon: Icon(Icons.support_agent_outlined), label: 'الدعم'), const OpsSupportView()),
-      if (can('volunteers')) ('المتطوعين', const NavigationDestination(icon: Icon(Icons.volunteer_activism_outlined), label: 'المتطوعين'), const OpsVolunteersView()),
-      if (can('staff')) ('فريق العمل', const NavigationDestination(icon: Icon(Icons.badge_outlined), label: 'الفريق'), const OpsStaffView()),
-      ('حسابي', const NavigationDestination(icon: Icon(Icons.person_outline), label: 'حسابي'), const AccountScreen()),
+      ('لوحة العمليات', NavigationDestination(icon: Icon(Icons.space_dashboard_outlined), selectedIcon: Icon(Icons.space_dashboard), label: tr('العمليات')), const OpsDashboardView()),
+      if (can('support')) ('رسائل الدعم', NavigationDestination(icon: Icon(Icons.support_agent_outlined), label: tr('الدعم')), const OpsSupportView()),
+      if (can('volunteers')) ('المتطوعين', NavigationDestination(icon: Icon(Icons.volunteer_activism_outlined), label: tr('المتطوعين')), const OpsVolunteersView()),
+      if (can('staff')) ('فريق العمل', NavigationDestination(icon: Icon(Icons.badge_outlined), label: tr('الفريق')), const OpsStaffView()),
+      ('حسابي', NavigationDestination(icon: Icon(Icons.person_outline), label: tr('حسابي')), const AccountScreen()),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -39,7 +40,7 @@ class _OpsHomeState extends State<OpsHome> {
         ]),
         actions: [
           if (can('fleet'))
-            IconButton(tooltip: 'موسم الحج', icon: const Icon(Icons.mosque_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OpsHajjScreen()))),
+            IconButton(tooltip: tr('موسم الحج'), icon: const Icon(Icons.mosque_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OpsHajjScreen()))),
           IconButton(icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()))),
         ],
       ),
@@ -226,7 +227,7 @@ class _OpsDashboardViewState extends State<OpsDashboardView> {
                 padding: const EdgeInsets.only(bottom: 12),
                 child: DropdownButtonFormField<int>(
                   initialValue: open.any((z) => z.id == zone) ? zone : null,
-                  decoration: const InputDecoration(labelText: 'رجعت إلى منطقة'),
+                  decoration: InputDecoration(labelText: tr('رجعت إلى منطقة')),
                   items: open.map((z) => DropdownMenuItem(value: z.id, child: Text(z.name))).toList(),
                   onChanged: (v) => zone = v,
                 ),
@@ -237,7 +238,7 @@ class _OpsDashboardViewState extends State<OpsDashboardView> {
               onSelectionChanged: (s) => set(() => condition = s.first),
             ),
             const SizedBox(height: 12),
-            CustomTextField(label: 'ملاحظة (اختياري)', controller: note),
+            CustomTextField(label: tr('ملاحظة (اختياري)'), controller: note),
             CustomButton(text: 'تم استلام العربة', icon: Icons.check, onPressed: () => Navigator.pop(c, 'recovered')),
             TextButton(onPressed: () => Navigator.pop(c, 'lost'), child: const Text('تسجيلها كمفقودة', style: TextStyle(color: AppTheme.red))),
           ]),
@@ -254,8 +255,8 @@ class _OpsDashboardViewState extends State<OpsDashboardView> {
       builder: (c) => AlertDialog(
         title: const Text('تحويل عربة للصيانة'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          CustomTextField(label: 'رقم العربة', controller: cart, keyboardType: TextInputType.number),
-          CustomTextField(label: 'سبب الصيانة', controller: note),
+          CustomTextField(label: tr('رقم العربة'), controller: cart, keyboardType: TextInputType.number),
+          CustomTextField(label: tr('سبب الصيانة'), controller: note),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),

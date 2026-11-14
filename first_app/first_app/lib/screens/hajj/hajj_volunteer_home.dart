@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../../api.dart';
 import '../../hajj.dart';
@@ -7,6 +7,7 @@ import '../../widgets/common.dart';
 import '../account_screen.dart';
 import '../notifications_screen.dart';
 import 'hajj_widgets.dart';
+import '../../i18n.dart';
 
 /// متطوع الحج — نفس hajj_volunteer.php: العربات والحجاج اللي معه + التفقّد اليومي
 class HajjVolunteerHome extends StatefulWidget {
@@ -47,7 +48,7 @@ class _HajjVolunteerHomeState extends State<HajjVolunteerHome> {
     return Scaffold(
       appBar: AppBar(
         title: Text(tab == 0 ? 'عرباتي' : 'حسابي'),
-        actions: [IconButton(tooltip: 'التنبيهات', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())))],
+        actions: [IconButton(tooltip: tr('التنبيهات'), icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())))],
       ),
       body: tab == 1
           ? const AccountScreen()
@@ -64,7 +65,7 @@ class _HajjVolunteerHomeState extends State<HajjVolunteerHome> {
                 ),
                 if (d.uncheckedToday > 0) Notice('باقي ${d.uncheckedToday} عربة ما تفقّدتها اليوم. التفقّد اليومي إجباري.', warning: true),
                 SectionTitle('العربات اللي معك (${d.carts.length})', icon: Icons.accessible),
-                if (d.carts.isEmpty) const EmptyState(icon: Icons.accessible, text: 'ما فيه عربات معك حاليًا.\nالحملة تربطك بالعربة والحاج.'),
+                if (d.carts.isEmpty) EmptyState(icon: Icons.accessible, text: 'ما فيه عربات معك حاليًا.\nالحملة تربطك بالعربة والحاج.'),
                 for (final c in d.carts)
                   HajjCartCard(cart: c, busy: busy, onCheck: (s) => _check(c, s), extra: [
                     if (c.zoneName != null) InfoRow('نقطة الإرجاع', '${c.zoneName} · ${c.returnDate ?? ''}', valueColor: AppTheme.muted),
@@ -74,9 +75,9 @@ class _HajjVolunteerHomeState extends State<HajjVolunteerHome> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.accessible_outlined), label: 'عرباتي'),
-          NavigationDestination(icon: Icon(Icons.person_outline), label: 'حسابي'),
+        destinations: [
+          NavigationDestination(icon: Icon(Icons.accessible_outlined), label: tr('عرباتي')),
+          NavigationDestination(icon: Icon(Icons.person_outline), label: tr('حسابي')),
         ],
       ),
     );

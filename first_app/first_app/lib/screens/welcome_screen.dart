@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../api.dart';
 import '../models.dart';
@@ -8,6 +8,8 @@ import 'accessibility_screen.dart';
 import 'login_screen.dart';
 import 'signup_screen.dart';
 import 'support_screen.dart';
+import 'terms_screen.dart';
+import '../i18n.dart';
 
 /// الصفحة الرئيسية للزائر — نفس محتوى website/index.php
 class WelcomeScreen extends StatefulWidget {
@@ -48,8 +50,14 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 const SizedBox(width: 10),
                 const Text('خطوة حاج', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
                 const Spacer(),
+                TextButton.icon(
+                  onPressed: () => L.I.toggle(),
+                  style: TextButton.styleFrom(foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 8)),
+                  icon: const Icon(Icons.language, size: 18),
+                  label: const LangToggleLabel(),
+                ),
                 IconButton(
-                  tooltip: 'سهولة الوصول',
+                  tooltip: tr('سهولة الوصول'),
                   onPressed: () => _open(const AccessibilityScreen()),
                   icon: const Icon(Icons.accessibility_new, color: Colors.white),
                 ),
@@ -125,7 +133,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('تبي تتطوع معنا؟', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                   const SizedBox(height: 4),
-                  const Text('سجّل كمتطوع دفّاع، وبعد اعتماد الإدارة تستقبل طلبات المساعدة في منطقتك.', style: TextStyle(color: AppTheme.muted)),
+                  const Text('للعمرة طوال السنة، أو مع حملة في موسم الحج.', style: TextStyle(color: AppTheme.muted)),
                   const SizedBox(height: 12),
                   OutlinedButton(onPressed: () => _open(const SignupScreen(type: 'driver')), child: const Text('انضم كمتطوع')),
                 ]),
@@ -146,8 +154,46 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               ),
             ]),
           ),
+          _footer(),
         ]),
       ),
+    );
+  }
+
+  // الفوتر: نفس فوتر الموقع (اللون الزيتي والوصف والروابط)
+  Widget _footer() {
+    const fg = Color(0xFFE9E4D6), head = Color(0xFFE8C9A6);
+    Widget link(String t, VoidCallback onTap) => InkWell(
+          onTap: onTap,
+          child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(t, style: const TextStyle(color: fg))),
+        );
+    return Container(
+      width: double.infinity,
+      color: AppTheme.olive,
+      padding: EdgeInsets.fromLTRB(18, 24, 18, MediaQuery.of(context).padding.bottom + 90),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Image.asset('assets/logo.png', width: 38, height: 38),
+          const SizedBox(width: 8),
+          const Text('خطوة حاج', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+        ]),
+        const SizedBox(height: 10),
+        const Text('عربات مجهّزة ومتطوعون معتمدون عند أبواب المسجد الحرام، نرافق كبار السن وذوي الإعاقة في عمرتهم طوال العام، ونخدم حجاج الحملات في موسم الحج. الخدمة مجانية بالكامل.',
+            style: TextStyle(color: fg, height: 1.7)),
+        const SizedBox(height: 16),
+        const Text('روابط سريعة', style: TextStyle(color: head, fontWeight: FontWeight.bold)),
+        link('احجز عربة', () => _open(const LoginScreen(type: 'pilgrim'))),
+        link('انضم كمتطوع', () => _open(const SignupScreen(type: 'driver'))),
+        link('حملة حج', () => _open(const LoginScreen(type: 'campaign'))),
+        const SizedBox(height: 12),
+        const Text('تواصل معنا', style: TextStyle(color: head, fontWeight: FontWeight.bold)),
+        link('الدعم والأسئلة الشائعة', () => _open(const SupportScreen())),
+        link('الشروط والأحكام', () => _open(const TermsScreen())),
+        link('الطوارئ: 911', () => callPhone('911')),
+        const SizedBox(height: 14),
+        const Divider(color: Colors.white24),
+        Text('© ${DateTime.now().year} ${tr('خطوة حاج')} — ${tr('جميع الحقوق محفوظة')}', style: const TextStyle(color: fg, fontSize: 12)),
+      ]),
     );
   }
 

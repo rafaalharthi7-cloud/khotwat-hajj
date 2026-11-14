@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../api.dart';
 import '../models.dart';
 import '../router.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../i18n.dart';
 
 /// تسجيل حساب جديد — نفس register.php في الموقع
 ///   حاج: يدخل مباشرة · متطوع: ينتظر اعتماد الإدارة · فريق العمل: أول حساب = مدير النظام، والباقي ينتظر اعتماد المدير
@@ -129,18 +130,18 @@ class _SignupScreenState extends State<SignupScreen> {
               Row(children: [
                 SizedBox(
                   width: 120,
-                  child: _dropdown<String>(value: countryCode, items: info?.countryCodes ?? kCountryCodes, label: 'المفتاح', onChanged: (v) => setState(() => countryCode = v!), textDir: TextDirection.ltr),
+                  child: _dropdown<String>(value: countryCode, items: info?.countryCodes ?? kCountryCodes, label: tr('المفتاح'), onChanged: (v) => setState(() => countryCode = v!), textDir: TextDirection.ltr),
                 ),
                 const SizedBox(width: 8),
-                Expanded(child: CustomTextField(label: 'رقم الجوال *', controller: phone, keyboardType: TextInputType.phone, icon: Icons.phone_outlined)),
+                Expanded(child: CustomTextField(label: tr('رقم الجوال *'), controller: phone, keyboardType: TextInputType.phone, icon: Icons.phone_outlined)),
               ]),
               if (type == 'campaign') ...[
-                CustomTextField(label: 'اسم الحملة *', controller: campaignName, icon: Icons.groups_outlined),
-                CustomTextField(label: 'رقم الحملة / الترخيص *', controller: licenseNo, icon: Icons.confirmation_number_outlined),
-                CustomTextField(label: 'عدد حجاج الحملة (تقريبًا)', controller: pilgrimsCount, keyboardType: TextInputType.number, icon: Icons.people_outline),
+                CustomTextField(label: tr('اسم الحملة *'), controller: campaignName, icon: Icons.groups_outlined),
+                CustomTextField(label: tr('رقم الحملة / الترخيص *'), controller: licenseNo, icon: Icons.confirmation_number_outlined),
+                CustomTextField(label: tr('عدد حجاج الحملة (تقريبًا)'), controller: pilgrimsCount, keyboardType: TextInputType.number, icon: Icons.people_outline),
               ] else if (isHajjVol) ...[
-                CustomTextField(label: 'رقم التصريح *', controller: permitNo, icon: Icons.badge_outlined),
-                CustomTextField(label: 'رقم الحملة اللي تخدم معها *', controller: licenseNo, icon: Icons.confirmation_number_outlined),
+                CustomTextField(label: tr('رقم التصريح *'), controller: permitNo, icon: Icons.badge_outlined),
+                CustomTextField(label: tr('رقم الحملة اللي تخدم معها *'), controller: licenseNo, icon: Icons.confirmation_number_outlined),
                 RadioGroup<String>(
                   groupValue: permitType,
                   onChanged: (v) => setState(() => permitType = v!),
@@ -151,10 +152,10 @@ class _SignupScreenState extends State<SignupScreen> {
                 ),
                 CheckboxListTile(contentPadding: EdgeInsets.zero, value: fromOutside, onChanged: (v) => setState(() => fromOutside = v ?? false), title: const Text('أنا من خارج الحملة (متطوع معهم بس)')),
               ] else if (type == 'staff') ...[
-                _dropdown<String>(value: staffRole, items: const ['support', 'supervisor', 'admin'], labels: roleLabels, label: 'الدور المطلوب', onChanged: (v) => setState(() => staffRole = v!)),
+                _dropdown<String>(value: staffRole, items: const ['support', 'supervisor', 'admin'], labels: roleLabels, label: tr('الدور المطلوب'), onChanged: (v) => setState(() => staffRole = v!)),
               ] else ...[
                 _dropdown<String>(value: nationality, items: info?.nationalities ?? kNationalities, label: type == 'pilgrim' ? 'الجنسية *' : 'الجنسية', onChanged: (v) => setState(() => nationality = v)),
-                if (type == 'pilgrim') _dropdown<String>(value: gender, items: const ['male', 'female'], labels: const {'male': 'ذكر', 'female': 'أنثى'}, label: 'الجنس', onChanged: (v) => setState(() => gender = v!)),
+                if (type == 'pilgrim') _dropdown<String>(value: gender, items: const ['male', 'female'], labels: const {'male': 'ذكر', 'female': 'أنثى'}, label: tr('الجنس'), onChanged: (v) => setState(() => gender = v!)),
               ],
               if (type == 'pilgrim') ...[
                 SwitchListTile(
@@ -165,15 +166,15 @@ class _SignupScreenState extends State<SignupScreen> {
                   subtitle: const Text('تظهر للمتطوع اللي يساعدك ولفريق العمليات فقط', style: TextStyle(fontSize: 12)),
                 ),
                 if (hasCondition) ...[
-                  _dropdown<String>(value: condition, items: info?.conditions ?? kConditions, label: 'نوع الحالة', onChanged: (v) => setState(() => condition = v)),
+                  _dropdown<String>(value: condition, items: info?.conditions ?? kConditions, label: tr('نوع الحالة'), onChanged: (v) => setState(() => condition = v)),
                   CustomTextField(label: condition == 'أخرى' ? 'اشرح الحالة الصحية *' : 'شرح الحالة (اختياري)', controller: conditionNote, maxLines: 2),
-                  _dropdown<String>(value: blood, items: info?.bloodTypes ?? kBloodTypes, label: 'فصيلة الدم', onChanged: (v) => setState(() => blood = v), textDir: TextDirection.ltr),
+                  _dropdown<String>(value: blood, items: info?.bloodTypes ?? kBloodTypes, label: tr('فصيلة الدم'), onChanged: (v) => setState(() => blood = v), textDir: TextDirection.ltr),
                 ],
                 AccessNeedsPicker(value: accessNeeds, onChanged: (v) => setState(() => accessNeeds = v)),
               ],
               if (type == 'driver' && !isHajjVol) ...[
-                CustomTextField(label: 'رقم الهوية / الإقامة * (10 أرقام)', controller: nationalId, keyboardType: TextInputType.number, icon: Icons.badge_outlined),
-                CustomTextField(label: 'الجهة التطوعية (اختياري)', controller: org, icon: Icons.apartment),
+                CustomTextField(label: tr('رقم الهوية / الإقامة * (10 أرقام)'), controller: nationalId, keyboardType: TextInputType.number, icon: Icons.badge_outlined),
+                CustomTextField(label: tr('الجهة التطوعية (اختياري)'), controller: org, icon: Icons.apartment),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: signLanguage,
@@ -191,8 +192,8 @@ class _SignupScreenState extends State<SignupScreen> {
                   title: const Text('عندي خبرة بالإسعافات الأولية'),
                   subtitle: const Text('توصلك طلبات الحجاج اللي عندهم حالة صحية أول', style: TextStyle(fontSize: 12)),
                 ),
-              PasswordField(controller: password, label: 'كلمة المرور * (8 أحرف على الأقل)'),
-              PasswordField(controller: password2, label: 'تأكيد كلمة المرور *'),
+              PasswordField(controller: password, label: tr('كلمة المرور * (8 أحرف على الأقل)')),
+              PasswordField(controller: password2, label: tr('تأكيد كلمة المرور *')),
               const SizedBox(height: 6),
               CustomButton(
                 text: {'pilgrim': 'إنشاء الحساب', 'driver': 'إرسال طلب التطوع', 'staff': 'إرسال طلب الانضمام', 'campaign': 'إرسال طلب التسجيل', 'hajj_volunteer': 'إرسال طلب التطوع'}[type]!,
@@ -210,7 +211,7 @@ class _SignupScreenState extends State<SignupScreen> {
       child: DropdownButtonFormField<T>(
         initialValue: items.contains(value) ? value : null,
         isExpanded: true,
-        decoration: InputDecoration(labelText: label),
+        decoration: InputDecoration(labelText: tr(label)),
         items: items.map((i) => DropdownMenuItem<T>(value: i, child: Text(labels?[i] ?? i.toString(), textDirection: textDir, overflow: TextOverflow.ellipsis))).toList(),
         onChanged: onChanged,
         dropdownColor: AppTheme.card,

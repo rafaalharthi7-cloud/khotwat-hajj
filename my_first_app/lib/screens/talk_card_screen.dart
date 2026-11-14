@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 
 import '../a11y.dart';
 import '../theme.dart';
+import '../i18n.dart';
 
 /// بطاقة التواصل بالصور لذوي الإعاقة السمعية وصعوبة النطق:
 /// يضغط الصورة، وتطلع كبيرة على الشاشة مع الجملة واهتزاز، ويورّيها للمتطوع.
@@ -42,7 +43,7 @@ class TalkCardScreen extends StatelessWidget {
                 child: Column(children: [
                   Align(
                     alignment: AlignmentDirectional.centerEnd,
-                    child: IconButton(tooltip: 'إغلاق', icon: const Icon(Icons.close, size: 32), onPressed: () => Navigator.pop(ctx)),
+                    child: IconButton(tooltip: tr('إغلاق'), icon: const Icon(Icons.close, size: 32), onPressed: () => Navigator.pop(ctx)),
                   ),
                   Expanded(
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [

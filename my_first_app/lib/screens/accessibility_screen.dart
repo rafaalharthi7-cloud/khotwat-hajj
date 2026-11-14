@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../a11y.dart';
 import '../api.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'talk_card_screen.dart';
+import '../i18n.dart';
 
 /// سهولة الوصول — حجم الخط، الخط العريض، القراءة بصوت، بطاقة التواصل، واحتياجات التواصل للحاج
 class AccessibilityScreen extends StatefulWidget {

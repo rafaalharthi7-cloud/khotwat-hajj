@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../api.dart';
 import '../router.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'signup_screen.dart';
+import '../i18n.dart';
 
 /// تسجيل الدخول — نفس login.php في الموقع: اختيار نوع الحساب أول
 ///   pilgrim: حاج · driver: متطوع دفّاع · staff: فريق خطوة حاج (الدور يتحدد من الحساب)
@@ -59,7 +60,7 @@ class _LoginScreenState extends State<LoginScreen> {
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           const Text('اكتب بريدك المسجّل، وفريق الدعم بيتواصل معك بكلمة مرور مؤقتة.', style: TextStyle(color: AppTheme.muted)),
           const SizedBox(height: 12),
-          CustomTextField(label: 'البريد الإلكتروني', controller: c, keyboardType: TextInputType.emailAddress),
+          CustomTextField(label: tr('البريد الإلكتروني'), controller: c, keyboardType: TextInputType.emailAddress),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')),
@@ -77,6 +78,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final t = type == null ? null : accountTypes[type]!;
     return Scaffold(
       appBar: AppBar(
+        actions: [TextButton.icon(onPressed: () => L.I.toggle(), icon: const Icon(Icons.language, size: 18), label: const LangToggleLabel())],
         title: Text(t == null ? 'تسجيل الدخول' : 'دخول ${t.$2}'),
         leading: type != null && widget.type == null ? IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => setState(() => type = null)) : null,
       ),

@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../../api.dart';
 import '../../hajj.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import 'hajj_widgets.dart';
+import '../../i18n.dart';
 
 /// فريق خطوة حاج: موسم الحج — نفس ops_hajj.php
 class OpsHajjScreen extends StatefulWidget {
@@ -93,9 +94,9 @@ class _OpsHajjScreenState extends State<OpsHajjScreen> {
           AppCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
-                Expanded(child: CustomTextField(label: 'رقم العربة', controller: cartNo, keyboardType: TextInputType.number, icon: Icons.tag)),
+                Expanded(child: CustomTextField(label: tr('رقم العربة'), controller: cartNo, keyboardType: TextInputType.number, icon: Icons.tag)),
                 const SizedBox(width: 8),
-                IconButton.filled(tooltip: 'بحث', onPressed: _search, icon: const Icon(Icons.search)),
+                IconButton.filled(tooltip: tr('بحث'), onPressed: _search, icon: const Icon(Icons.search)),
               ]),
               if (searched && found == null) const Text('العربة مو في عهدة أي حملة.', style: TextStyle(color: AppTheme.muted)),
               if (found != null) HajjCartCard(cart: found!, showCampaign: true),

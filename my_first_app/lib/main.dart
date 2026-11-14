@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'a11y.dart';
 import 'api.dart';
@@ -6,12 +6,14 @@ import 'router.dart';
 import 'screens/accessibility_screen.dart';
 import 'screens/talk_card_screen.dart';
 import 'theme.dart';
+import 'i18n.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppA11y.I.load(); // حجم الخط المحفوظ
+  await L.I.load(); // اللغة المحفوظة (عربي / English)
   runApp(const KhotwatHajApp());
 }
 
@@ -26,13 +28,13 @@ class KhotwatHajApp extends StatelessWidget {
           (_) => false,
         );
     return ListenableBuilder(
-      listenable: AppA11y.I,
+      listenable: Listenable.merge([AppA11y.I, L.I]),
       builder: (context, _) => MaterialApp(
-        title: 'خطوة حاج',
+        title: tr('خطوة حاج'),
         navigatorKey: navigatorKey,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.theme,
-        locale: const Locale('ar'),
+        locale: Locale(L.I.lang),
         // سهولة الوصول: تكبير الخط والخط العريض لكل الشاشات
         builder: (context, child) {
           final mq = MediaQuery.of(context);
@@ -41,18 +43,20 @@ class KhotwatHajApp extends StatelessWidget {
               textScaler: TextScaler.linear(mq.textScaler.scale(1) * AppA11y.I.textScale),
               boldText: mq.boldText || AppA11y.I.boldText,
             ),
-            child: Directionality(
-            textDirection: TextDirection.rtl,
+            child: LangScope(lang: L.I.lang, child: Directionality(
+            textDirection: L.I.en ? TextDirection.ltr : TextDirection.rtl,
             // زر سهولة الوصول الدائري في الزاوية (نفس الموقع)
             child: Stack(children: [
+              // تغيير اللغة يعيد بناء الشاشات كلها بالنصوص الجديدة
               child!,
               Positioned(
-                right: 12,
+                right: L.I.en ? null : 12,
+                left: L.I.en ? 12 : null,
                 bottom: mq.padding.bottom + 92,
                 child: const RahatakButton(),
               ),
             ]),
-          ),
+          ),)
           );
         },
         home: const SplashScreen(),
@@ -169,7 +173,7 @@ class RahatakButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
-        label: 'راحتك: تسهيلات لذوي الاحتياجات',
+        label: tr('راحتك: تسهيلات لذوي الاحتياجات'),
         child: Material(
           color: AppTheme.card,
           elevation: 6,

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'a11y.dart';
 import 'config.dart';
+import 'i18n.dart';
 import 'models.dart';
 
 /// خطأ راجع من السيرفر برسالة عربية جاهزة للعرض
@@ -73,6 +74,7 @@ class Api {
   // ---------------- HTTP ----------------
   Map<String, String> get _headers => {
         'Content-Type': 'application/json',
+        'X-Lang': L.I.lang, // السيرفر يرد بالإنجليزي لو اختار English
         'Accept': 'application/json',
         if (_token != null) 'Authorization': 'Bearer $_token',
       };

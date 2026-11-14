@@ -31,6 +31,13 @@
 </footer>
 
 <script>
+// بطاقة التواصل: صورة كبيرة + الجملة + اهتزاز (لو الجوال يدعمه)
+function khTalkFill(box, el) {
+    var t = typeof el === 'string' ? el : el.dataset.phrase, ic = typeof el === 'string' ? '' : el.dataset.icon, c = typeof el === 'string' ? '' : el.style.getPropertyValue('--c');
+    box.innerHTML = (ic ? '<span class="talk-ic" style="background:' + c + '"><i class="fa-solid fa-' + ic + '"></i></span>' : '') + '<span class="talk-txt"></span>';
+    box.querySelector('.talk-txt').textContent = t; box.hidden = false;
+    try { navigator.vibrate && navigator.vibrate(200); } catch (e) {}
+}
 document.querySelectorAll('.pw-toggle').forEach(function (b) {
     b.addEventListener('click', function () {
         var i = document.getElementById(b.dataset.target);
@@ -93,7 +100,7 @@ var khA11y = (function () {
         read: function (el) { speak((el || document.getElementById('main')).innerText.replace(/\s+\n/g, '\n')); },
         readToggle: function () { if (reading) { speechSynthesis.cancel(); setReading(false); } else this.read(); },
         talk: function (on) { document.getElementById('talkCardBig').hidden = on === false; if (on !== false) panel.hidden = true; },
-        showPhrase: function (t) { var p = document.getElementById('talkPhrase'); p.textContent = t; p.hidden = false; },
+        showPhrase: function (el) { var p = document.getElementById('talkPhrase'); khTalkFill(p, el); },
         speak: speak,
         stop: function () { if ('speechSynthesis' in window) speechSynthesis.cancel(); setReading(false); },
         reset: function () { save({}); this.stop(); apply(); }

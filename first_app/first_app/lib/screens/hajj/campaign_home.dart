@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../../api.dart';
 import '../../hajj.dart';
@@ -8,6 +8,7 @@ import '../../widgets/common.dart';
 import '../account_screen.dart';
 import '../notifications_screen.dart';
 import 'hajj_widgets.dart';
+import '../../i18n.dart';
 
 /// لوحة حملة الحج — نفس campaign.php: العربات (ربط بحاج + تفقّد يومي)، طلب عربات، المتطوعين
 class CampaignHome extends StatefulWidget {
@@ -65,24 +66,24 @@ class _CampaignHomeState extends State<CampaignHome> {
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text('العربة #${c.cartId}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
-              CustomTextField(label: 'اسم الحاج *', controller: name, icon: Icons.person_outline),
-              CustomTextField(label: 'جوال الحاج', controller: phone, keyboardType: TextInputType.phone, icon: Icons.phone_outlined),
-              CustomTextField(label: 'رقم المخيم', controller: camp, icon: Icons.holiday_village_outlined),
+              CustomTextField(label: tr('اسم الحاج *'), controller: name, icon: Icons.person_outline),
+              CustomTextField(label: tr('جوال الحاج'), controller: phone, keyboardType: TextInputType.phone, icon: Icons.phone_outlined),
+              CustomTextField(label: tr('رقم المخيم'), controller: camp, icon: Icons.holiday_village_outlined),
               _drop<String>('الجنسية', nat, kNationalities, (v) => set(() => nat = v)),
               Row(children: [
                 Expanded(child: _drop<String>('الجنس', gender, const ['male', 'female'], (v) => set(() => gender = v), labels: const {'male': 'ذكر', 'female': 'أنثى'})),
                 const SizedBox(width: 8),
-                Expanded(child: CustomTextField(label: 'العمر (تقريبًا)', controller: age, keyboardType: TextInputType.number)),
+                Expanded(child: CustomTextField(label: tr('العمر (تقريبًا)'), controller: age, keyboardType: TextInputType.number)),
               ]),
               _drop<String>('الحالة الصحية', cond, kConditions, (v) => set(() => cond = v), noneLabel: 'لا يوجد'),
               AccessNeedsPicker(value: access, onChanged: (v) => set(() => access = v)),
-              CustomTextField(label: 'ملاحظة إضافية (اختياري)', controller: note, icon: Icons.notes),
+              CustomTextField(label: tr('ملاحظة إضافية (اختياري)'), controller: note, icon: Icons.notes),
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: DropdownButtonFormField<int?>(
                   initialValue: vols.any((v) => v.id == vol) ? vol : null,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'المتطوع (اختياري)'),
+                  decoration: InputDecoration(labelText: tr('المتطوع (اختياري)')),
                   items: [const DropdownMenuItem<int?>(value: null, child: Text('بدون')), for (final v in vols) DropdownMenuItem<int?>(value: v.id, child: Text(v.fullName + (v.firstAid ? ' (إسعافات أولية)' : '')))],
                   onChanged: (v) => set(() => vol = v),
                 ),
@@ -103,7 +104,7 @@ class _CampaignHomeState extends State<CampaignHome> {
         child: DropdownButtonFormField<T?>(
           initialValue: items.contains(value) ? value : null,
           isExpanded: true,
-          decoration: InputDecoration(labelText: label),
+          decoration: InputDecoration(labelText: tr(label)),
           items: [
             DropdownMenuItem<T?>(value: null, child: Text(noneLabel ?? 'اختر')),
             for (final i in items) DropdownMenuItem<T?>(value: i, child: Text(labels?[i] ?? '$i', overflow: TextOverflow.ellipsis)),
@@ -130,12 +131,12 @@ class _CampaignHomeState extends State<CampaignHome> {
               const SizedBox(height: 4),
               const Text('يصير معتمد مباشرة، ويدخل بالبريد وكلمة المرور اللي تكتبونها.', style: TextStyle(color: AppTheme.muted)),
               const SizedBox(height: 12),
-              CustomTextField(label: 'اسم المتطوع *', controller: name, icon: Icons.person_outline),
-              CustomTextField(label: 'رقم التصريح *', controller: permit, icon: Icons.badge_outlined),
-              CustomTextField(label: 'البريد (للدخول) *', controller: email, keyboardType: TextInputType.emailAddress, icon: Icons.email_outlined),
-              CustomTextField(label: 'الجوال *', controller: phone, keyboardType: TextInputType.phone, icon: Icons.phone_outlined),
+              CustomTextField(label: tr('اسم المتطوع *'), controller: name, icon: Icons.person_outline),
+              CustomTextField(label: tr('رقم التصريح *'), controller: permit, icon: Icons.badge_outlined),
+              CustomTextField(label: tr('البريد (للدخول) *'), controller: email, keyboardType: TextInputType.emailAddress, icon: Icons.email_outlined),
+              CustomTextField(label: tr('الجوال *'), controller: phone, keyboardType: TextInputType.phone, icon: Icons.phone_outlined),
               _drop<String>('نوع التصريح', ptype, const ['work', 'hajj'], (v) => set(() => ptype = v ?? 'work'), labels: const {'work': 'تصريح عمل / تطوع', 'hajj': 'حاج بتصريح نسك'}),
-              CustomTextField(label: 'كلمة مرور له (8 أحرف) *', controller: pass, icon: Icons.lock_outline),
+              CustomTextField(label: tr('كلمة مرور له (8 أحرف) *'), controller: pass, icon: Icons.lock_outline),
               CheckboxListTile(contentPadding: EdgeInsets.zero, value: aid, onChanged: (v) => set(() => aid = v ?? false), secondary: const Icon(Icons.medical_services_outlined), title: const Text('عنده خبرة بالإسعافات الأولية')),
               CustomButton(text: 'إضافة المتطوع', icon: Icons.person_add_alt, onPressed: () => Navigator.pop(ctx, true)),
             ]),
@@ -183,19 +184,19 @@ class _CampaignHomeState extends State<CampaignHome> {
             DropdownButtonFormField<int>(
               initialValue: zone,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'نقطة الاستلام والإرجاع'),
+              decoration: InputDecoration(labelText: tr('نقطة الاستلام والإرجاع')),
               items: [for (final p in d.points) DropdownMenuItem(value: p.id, child: Text('${p.name} (متاح ${p.available})', overflow: TextOverflow.ellipsis))],
               onChanged: (v) => set(() => zone = v),
             ),
             const SizedBox(height: 12),
-            CustomTextField(label: 'عدد العربات', controller: count, keyboardType: TextInputType.number, icon: Icons.numbers),
+            CustomTextField(label: tr('عدد العربات'), controller: count, keyboardType: TextInputType.number, icon: Icons.numbers),
             Row(children: [
               Expanded(child: _dateBtn(ctx, 'الاستلام', pickup, (v) => set(() => pickup = v))),
               const SizedBox(width: 8),
               Expanded(child: _dateBtn(ctx, 'الإرجاع', ret, (v) => set(() => ret = v))),
             ]),
             const SizedBox(height: 12),
-            CustomTextField(label: 'ملاحظة (اختياري)', controller: note, icon: Icons.notes),
+            CustomTextField(label: tr('ملاحظة (اختياري)'), controller: note, icon: Icons.notes),
             CustomButton(
               text: 'إرسال الطلب',
               icon: Icons.send,
@@ -260,10 +261,10 @@ class _CampaignHomeState extends State<CampaignHome> {
     return Scaffold(
       appBar: AppBar(
         title: Text(titles[tab]),
-        actions: [IconButton(tooltip: 'التنبيهات', icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())))],
+        actions: [IconButton(tooltip: tr('التنبيهات'), icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())))],
       ),
       body: tab == 3
-          ? const AccountScreen()
+          ? AccountScreen()
           : AsyncBody<CampaignDashboard>(
               future: future,
               onRefresh: _load,
@@ -272,11 +273,11 @@ class _CampaignHomeState extends State<CampaignHome> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.accessible_outlined), label: 'العربات'),
-          NavigationDestination(icon: Icon(Icons.add_shopping_cart_outlined), label: 'الطلبات'),
-          NavigationDestination(icon: Icon(Icons.badge_outlined), label: 'المتطوعين'),
-          NavigationDestination(icon: Icon(Icons.person_outline), label: 'حسابي'),
+        destinations: [
+          NavigationDestination(icon: Icon(Icons.accessible_outlined), label: tr('العربات')),
+          NavigationDestination(icon: Icon(Icons.add_shopping_cart_outlined), label: tr('الطلبات')),
+          NavigationDestination(icon: Icon(Icons.badge_outlined), label: tr('المتطوعين')),
+          NavigationDestination(icon: Icon(Icons.person_outline), label: tr('حسابي')),
         ],
       ),
     );

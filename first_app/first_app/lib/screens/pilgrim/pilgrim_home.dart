@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../../api.dart';
 import '../../theme.dart';
@@ -7,6 +7,7 @@ import '../notifications_screen.dart';
 import '../ticket_screen.dart';
 import 'history_screen.dart';
 import 'zones_screen.dart';
+import '../../i18n.dart';
 
 /// صفحة الحاج: احجز · تذكرتي · حجوزاتي · حسابي (نفس روابط الموقع للحاج)
 class PilgrimHome extends StatefulWidget {
@@ -68,11 +69,11 @@ class _PilgrimHomeState extends State<PilgrimHome> {
           tab = i;
           _refreshUnread();
         }),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.location_on_outlined), selectedIcon: Icon(Icons.location_on), label: 'احجز'),
-          NavigationDestination(icon: Icon(Icons.confirmation_number_outlined), selectedIcon: Icon(Icons.confirmation_number), label: 'تذكرتي'),
-          NavigationDestination(icon: Icon(Icons.history), label: 'حجوزاتي'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),
+        destinations: [
+          NavigationDestination(icon: Icon(Icons.location_on_outlined), selectedIcon: Icon(Icons.location_on), label: tr('احجز')),
+          NavigationDestination(icon: Icon(Icons.confirmation_number_outlined), selectedIcon: Icon(Icons.confirmation_number), label: tr('تذكرتي')),
+          NavigationDestination(icon: Icon(Icons.history), label: tr('حجوزاتي')),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: tr('حسابي')),
         ],
       ),
     );

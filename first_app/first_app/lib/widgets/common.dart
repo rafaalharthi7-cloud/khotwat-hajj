@@ -1,12 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../a11y.dart';
 import '../api.dart';
 import '../config.dart';
 import '../theme.dart';
+import '../i18n.dart';
 
 /// رسالة سريعة أسفل الشاشة (نجاح أو خطأ)
 /// نافذة تنبيه في نص الشاشة (نفس modal_alert في الموقع)
@@ -100,7 +101,7 @@ class CustomTextField extends StatelessWidget {
         obscureText: obscureText,
         keyboardType: keyboardType,
         maxLines: maxLines,
-        decoration: InputDecoration(labelText: label, prefixIcon: icon == null ? null : Icon(icon)),
+        decoration: InputDecoration(labelText: tr(label), prefixIcon: icon == null ? null : Icon(icon)),
       ),
     );
   }

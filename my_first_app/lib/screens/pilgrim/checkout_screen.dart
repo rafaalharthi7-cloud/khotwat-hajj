@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../../api.dart';
 import '../../models.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../terms_screen.dart';
+import '../../i18n.dart';
 
 /// تأكيد الحجز — نفس checkout.php
 class CheckoutScreen extends StatefulWidget {

@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../../api.dart';
 import '../../models.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../i18n.dart';
 
 /// اعتماد المتطوعين (المدير فقط) — نفس ops_volunteers.php
 class OpsVolunteersView extends StatefulWidget {

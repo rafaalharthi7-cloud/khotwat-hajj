@@ -9,7 +9,7 @@
 define('KH_API', true);
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Lang, Accept');
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') { http_response_code(204); exit; }
 
@@ -17,6 +17,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') { http_response_code(204);
 $KH_SITE = is_dir(__DIR__ . '/../website/includes') ? __DIR__ . '/../website' : __DIR__ . '/..';
 require_once $KH_SITE . '/includes/db_connect.php';
 require_once $KH_SITE . '/includes/core.php';
+require_once $KH_SITE . '/includes/i18n.php';
 
 set_exception_handler(function ($ex) {
     error_log('khatwa api: ' . $ex->getMessage());
@@ -27,6 +28,8 @@ run_housekeeping();
 
 function api_out($ok, $message = '', array $data = [], $code = null) {
     http_response_code($code ?? ($ok ? 200 : 400));
+    // التطبيق يرسل X-Lang: en لو اختار English → نترجم الرسالة بنفس قاموس الموقع
+    if (strtolower($_SERVER['HTTP_X_LANG'] ?? '') === 'en' && is_string($message) && function_exists('kh_tr')) $message = kh_tr($message);
     echo json_encode(array_merge(['success' => (bool)$ok, 'message' => $message], $data), JSON_UNESCAPED_UNICODE);
     exit;
 }

@@ -166,15 +166,11 @@ require_once 'includes/header.php';
         });
         </script>
         <details class="driver-box" <?php echo $deafMe ? 'open' : ''; ?>>
-            <summary><strong><i class="fa-solid fa-hands"></i> بطاقة التواصل</strong> <small class="muted">لذوي الإعاقة السمعية وصعوبة النطق: اضغط جملة وتطلع كبيرة على الشاشة، ورّها للمتطوع</small></summary>
-            <div class="talk-card" style="margin-top:10px">
-                <?php foreach (['ما أسمع، تكلّم معي بالكتابة', 'أنا ما أقدر أتكلم', 'أحتاج مساعدة', 'وين العربة رقم ' . (int)$b['cart_id'] . '؟', 'أبي أسلّم العربة هنا', 'أحتاج أرتاح شوي', 'وين أقرب دورة مياه؟', 'وين أقرب نقطة حافلات؟', 'شكرًا لك، الله يجزاك خير'] as $ph): ?>
-                    <button type="button" onclick="khTalk(this.textContent)"><?php echo e($ph); ?></button>
-                <?php endforeach; ?>
-            </div>
+            <summary><strong><i class="fa-solid fa-hands"></i> بطاقة التواصل</strong> <small class="muted">لذوي الإعاقة السمعية وصعوبة النطق: اضغط الصورة وتطلع كبيرة على الشاشة، ورّها للمتطوع</small></summary>
+            <div style="margin-top:10px"><?php echo talk_cards((int)$b['cart_id'], 'khTalk'); ?></div>
         </details>
         <div class="talk-big" id="talkBig" hidden onclick="this.hidden=true" role="dialog" aria-label="بطاقة التواصل"></div>
-        <script>function khTalk(t) { var b = document.getElementById('talkBig'); b.textContent = t; b.hidden = false; }</script>
+        <script>function khTalk(el) { khTalkFill(document.getElementById('talkBig'), el); }</script>
         <?php endif; ?>
 
         <?php if ($is_renter): ?>

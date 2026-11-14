@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../../api.dart';
 import '../../models.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../i18n.dart';
 
 /// رسائل الدعم (موظف الدعم ومدير النظام) — نفس ops_support.php
 class OpsSupportView extends StatefulWidget {
@@ -34,7 +35,7 @@ class _OpsSupportViewState extends State<OpsSupportView> {
         context: context,
         builder: (d) => AlertDialog(
           title: Text('الرد على ${m.name}'),
-          content: CustomTextField(label: 'الرد', controller: c, maxLines: 4),
+          content: CustomTextField(label: tr('الرد'), controller: c, maxLines: 4),
           actions: [
             TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')),
             FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('إرسال')),

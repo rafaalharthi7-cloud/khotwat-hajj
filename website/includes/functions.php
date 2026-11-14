@@ -232,3 +232,28 @@ function access_row($text, $phone = null) {
     $sms = $phone && preg_match('/إعاقة سمعية|صعوبة في النطق/u', $text) ? ' <a class="btn btn-outline btn-sm" href="sms:' . e(preg_replace('/\s/', '', $phone)) . '"><i class="fa-solid fa-comment-sms"></i> رسالة نصية</a>' : '';
     return '<div class="summary-row access-row"><span><i class="fa-solid fa-universal-access"></i> طريقة التواصل</span><strong>' . e($text) . $sms . '</strong></div>';
 }
+
+// بطاقة التواصل بالصور (لذوي الإعاقة السمعية وصعوبة النطق): صورة + كلمة، والضغط يكبّر الجملة على الشاشة
+function talk_cards($cart_id = null, $handler = 'khA11y.showPhrase') {
+    $cards = [
+        ['ear-deaf', 'ما أسمع', 'ما أسمع، تكلّم معي بالكتابة', '#3F4935'],
+        ['hand', 'ساعدني', 'أحتاج مساعدة', '#B5483D'],
+        ['droplet', 'ماء', 'أبي ماء لو سمحت', '#3B6E8F'],
+        ['restroom', 'دورة مياه', 'وين أقرب دورة مياه؟', '#655D54'],
+        ['couch', 'تعبت', 'أحتاج أرتاح شوي', '#A8742A'],
+        ['pills', 'دواء', 'لازم آخذ دوائي الحين', '#8A4F7D'],
+        ['location-crosshairs', 'ضعت', 'ضعت، ساعدني أرجع لمكاني', '#B5483D'],
+        ['circle-stop', 'وقّف', 'وقّف هنا لو سمحت', '#292A27'],
+    ];
+    if ($cart_id) $cards[] = ['wheelchair', 'العربة', 'وين العربة رقم ' . (int)$cart_id . '؟', '#A87552'];
+    $cards[] = ['right-left', 'أسلّم العربة', 'أبي أسلّم العربة هنا', '#4E4740'];
+    $cards[] = ['bus', 'الحافلات', 'وين أقرب نقطة حافلات؟', '#3F4935'];
+    $cards[] = ['heart', 'شكرًا', 'شكرًا لك، الله يجزاك خير', '#A87552'];
+    $o = '<div class="talk-grid">';
+    foreach ($cards as [$ic, $short, $phrase, $color]) {
+        $o .= '<button type="button" style="--c:' . $color . '" data-icon="' . $ic . '" data-phrase="' . e($phrase) . '" aria-label="' . e($phrase) . '" onclick="' . $handler . '(this)">'
+            . '<i class="fa-solid fa-' . $ic . '"></i><span>' . e($short) . '</span></button>';
+    }
+    return $o . '</div>';
+}
+

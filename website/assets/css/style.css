@@ -525,3 +525,11 @@ html[data-contrast] .btn, html[data-contrast] .form-control { border-width: 2px;
 /* بيانات الحاج عند الحملة */
 .access-pick { display: flex; flex-wrap: wrap; gap: 6px; }
 .access-pick .chip-check { font-size: .85rem; padding: 4px 10px; }
+
+/* بطاقة التواصل بالصور */
+.talk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.talk-grid button { font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 100px; padding: 10px 6px; border: 0; border-radius: 18px; background: var(--c, var(--primary)); color: #fff; font-weight: 700; cursor: pointer; }
+.talk-grid button i { font-size: 2rem; }
+.talk-grid button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.talk-big, .talk-phrase { flex-direction: column; gap: 24px; }
+.talk-ic { display: inline-flex; align-items: center; justify-content: center; width: 180px; height: 180px; border-radius: 50%; color: #fff; font-size: 96px; }
