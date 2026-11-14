@@ -13,6 +13,8 @@ class AppUser {
   final String fullName, email, fullPhone, role, roleLabel;
   final String? nationality, gender, countryCode, phone, conditionType, conditionNote, conditionText, bloodType, photoUrl, staffZoneName, jobTitle, driverStatus, nationalId, organization;
   final List<String> permissions;
+  /// حملة حج / متطوع حج
+  final String? campaignName, licenseNo, permitNo;
   /// احتياجات التواصل: deaf | mute | blind | low_vision
   final List<String> accessNeeds;
   final String? accessText;
@@ -38,6 +40,9 @@ class AppUser {
         permissions = ((j['permissions'] as List?) ?? const []).map((e) => e.toString()).toList(),
         accessNeeds = ((j['access_needs'] as List?) ?? const []).map((e) => e.toString()).toList(),
         accessText = _sn(j['access_text']),
+        campaignName = _sn(j['campaign_name']),
+        licenseNo = _sn(j['license_no']),
+        permitNo = _sn(j['permit_no']),
         bloodType = _sn(j['blood_type']),
         photoUrl = _sn(j['photo_url']),
         staffZoneName = _sn(j['staff_zone_name']),
@@ -78,6 +83,8 @@ class Zone {
 
   /// نقطة حافلات: للتسليم الذاتي فقط (ما ينحجز منها)
   bool get isBusPoint => type == 'bus';
+  /// نقطة استلام عربات حملات الحج (ما تنحجز فرديًا)
+  bool get isHajjPoint => type == 'hajj';
 }
 
 /// جهة اتصال طوارئ للحاج (حتى 3) — تظهر للدفّاع المعيّن وفريق العمليات

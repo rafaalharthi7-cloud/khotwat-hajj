@@ -5,6 +5,7 @@ import '../../models.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../account_screen.dart';
+import '../hajj/ops_hajj_screen.dart';
 import '../notifications_screen.dart';
 import 'ops_staff.dart';
 import 'ops_support.dart';
@@ -37,6 +38,8 @@ class _OpsHomeState extends State<OpsHome> {
           const Text('مركز العمليات', style: TextStyle(fontSize: 11, color: AppTheme.secondaryColor)),
         ]),
         actions: [
+          if (can('fleet'))
+            IconButton(tooltip: 'موسم الحج', icon: const Icon(Icons.mosque_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OpsHajjScreen()))),
           IconButton(icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()))),
         ],
       ),

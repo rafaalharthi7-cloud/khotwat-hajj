@@ -18,6 +18,8 @@ class LoginScreen extends StatefulWidget {
 const accountTypes = {
   'pilgrim': (Icons.elderly, 'حاج / معتمر', 'احجز عربة واستلمها بمسح QR'),
   'driver': (Icons.volunteer_activism, 'متطوع دفّاع', 'استقبل طلبات المساعدة وساعد الحجاج'),
+  'campaign': (Icons.groups, 'حملة حج', 'عربات حجاج حملتك في موسم الحج'),
+  'hajj_volunteer': (Icons.badge, 'متطوع حج', 'العربات والحجاج اللي معك'),
   'staff': (Icons.admin_panel_settings, 'فريق خطوة حاج', 'مدير النظام · مشرف العربات · موظف الدعم'),
 };
 
@@ -114,7 +116,13 @@ class _LoginScreenState extends State<LoginScreen> {
           TextButton(onPressed: _forgot, child: const Text('نسيت كلمة المرور؟')),
           TextButton(
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SignupScreen(type: type!))),
-            child: Text(type == 'driver' ? 'تبي تتطوع معنا؟ قدّم طلب تطوع' : type == 'staff' ? 'موظف جديد؟ اطلب الانضمام لفريق العمل' : 'ما عندك حساب؟ سجّل كحاج'),
+            child: Text({
+                  'driver': 'تبي تتطوع معنا؟ قدّم طلب تطوع',
+                  'staff': 'موظف جديد؟ اطلب الانضمام لفريق العمل',
+                  'campaign': 'حملة جديدة؟ سجّل حملتك',
+                  'hajj_volunteer': 'متطوع حج جديد؟ سجّل برقم تصريحك',
+                }[type] ??
+                'ما عندك حساب؟ سجّل كحاج'),
           ),
         ],
       ]),

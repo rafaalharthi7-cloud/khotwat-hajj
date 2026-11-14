@@ -32,7 +32,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     Api.I.zones().then((z) {
       if (!mounted) return;
       setState(() {
-        zones = z.where((x) => x.status != 'closed').toList();
+        zones = z.where((x) => x.status != 'closed' && !x.isHajjPoint).toList();
         final bus = zones.where((x) => x.isBusPoint);
         if (bus.isNotEmpty) dropBusId = bus.first.id;
       });
@@ -138,7 +138,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   /// «وين بتسلّم العربة لما تخلص؟» — نفس checkout.php
   Widget _dropoffCard() {
-    final gates = zones.where((z) => !z.isBusPoint).toList();
+    final gates = zones.where((z) => !z.isBusPoint && !z.isHajjPoint).toList();
     final buses = zones.where((z) => z.isBusPoint).toList();
     Widget opt(String v, String title, IconData icon) {
       final sel = dropType == v;
