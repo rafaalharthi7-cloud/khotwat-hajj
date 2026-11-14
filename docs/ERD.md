@@ -63,6 +63,7 @@ erDiagram
         varchar condition_note "شرح الحالة (إلزامي مع «أخرى»)"
         varchar blood_type
         varchar access_needs "deaf,mute,blind,low_vision,elderly,cognitive"
+        tinyint first_aid "خبرة بالإسعافات الأولية (المتطوع)"
         varchar photo_url
         timestamp created_at
     }
@@ -225,6 +226,7 @@ erDiagram
         varchar permit_no "رقم التصريح"
         varchar permit_type "work | hajj"
         tinyint from_outside
+        tinyint added_by_campaign "الحملة أضافته بنفسها"
         varchar status "pending | approved | rejected"
     }
     HAJJ_REQUEST {
@@ -244,6 +246,11 @@ erDiagram
         varchar pilgrim_name
         varchar pilgrim_phone
         varchar camp_no "رقم المخيم"
+        varchar pilgrim_nationality "الجنسية"
+        varchar pilgrim_gender "الجنس"
+        tinyint pilgrim_age "العمر"
+        varchar pilgrim_condition "الحالة الصحية"
+        varchar pilgrim_access "احتياج التواصل"
         int volunteer_id FK
         varchar status "active | returned | replaced | lost"
         date last_check_date

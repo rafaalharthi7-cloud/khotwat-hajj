@@ -11,7 +11,7 @@ void main() {
   testWidgets('شاشة الدخول تعرض أنواع الحسابات الثلاثة', (tester) async {
     await tester.pumpWidget(wrap(const LoginScreen()));
     expect(find.text('حاج / معتمر'), findsOneWidget);
-    expect(find.text('متطوع دفّاع'), findsOneWidget);
+    expect(find.text('متطوع'), findsOneWidget);
     expect(find.text('فريق خطوة حاج'), findsOneWidget);
     await tester.tap(find.text('فريق خطوة حاج'));
     await tester.pumpAndSettle();

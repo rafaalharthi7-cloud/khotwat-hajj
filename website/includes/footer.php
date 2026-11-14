@@ -4,7 +4,7 @@
     <div class="footer-inner">
         <div>
             <div class="footer-logo"><img src="<?php echo asset('assets/images/logo.png'); ?>" alt="" class="logo-img"> خطوة حاج</div>
-            <p>هدفنا نساعد الحجاج والمعتمرين يحصلون على تجربة أفضل وأسهل خلال رحلتهم، بأقل وقت انتظار وأكثر راحة. الخدمة مجانية بالكامل.</p>
+            <p>عربات مجهّزة ومتطوعون معتمدون عند أبواب المسجد الحرام، نرافق كبار السن وذوي الإعاقة في عمرتهم طوال العام، ونخدم حجاج الحملات في موسم الحج. الخدمة مجانية بالكامل.</p>
         </div>
         <div>
             <h4>روابط سريعة</h4>
@@ -16,7 +16,7 @@
         <div>
             <h4>الحساب</h4>
             <a href="login.php?portal=users">دخول الحجاج والمتطوعين</a>
-            <a href="register.php?type=driver">انضم كمتطوع دفّاع</a>
+            <a href="register.php?type=driver">انضم كمتطوع</a>
             <a href="login.php?portal=staff">مركز العمليات</a>
         </div>
         <div>

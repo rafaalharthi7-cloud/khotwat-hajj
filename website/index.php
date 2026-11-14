@@ -82,7 +82,7 @@ require_once 'includes/header.php';
     <div class="service-card">
         <i class="fa-solid fa-universal-access"></i>
         <h3>سهولة الوصول</h3>
-        <p>تكبير الخط، والقراءة بصوت، وبطاقة تواصل للصم والبكم.</p>
+        <p>تكبير الخط، والقراءة بصوت، وبطاقة تواصل لذوي الإعاقة السمعية وصعوبة النطق.</p>
     </div>
 </div>
 <p style="text-align:center;margin:-6px 0 18px;">تبي تتطوع معنا؟ <a href="register.php?type=driver">انضم كمتطوع دفّاع</a></p>

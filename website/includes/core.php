@@ -95,7 +95,7 @@ function condition_types() {
 }
 // احتياجات التواصل (سهولة الوصول): يختارها الحاج، وتظهر للمتطوع وفريق العمليات عشان يتواصلون معه بالطريقة المناسبة
 function access_needs_list() {
-    return ['deaf' => 'أصم (ما يسمع)', 'mute' => 'أبكم (ما يتكلم)', 'blind' => 'كفيف', 'low_vision' => 'ضعف نظر',
+    return ['deaf' => 'إعاقة سمعية (لا يسمع)', 'mute' => 'صعوبة في النطق', 'blind' => 'كفيف', 'low_vision' => 'ضعف نظر',
             'elderly' => 'كبير سن', 'cognitive' => 'صعوبة إدراك أو تذكّر'];
 }
 function parse_access_needs($v) {
@@ -104,7 +104,7 @@ function parse_access_needs($v) {
     return $ok ? implode(',', $ok) : null;
 }
 function access_needs_array($csv) { return $csv ? array_values(array_filter(explode(',', $csv))) : []; }
-// نص للمتطوع: «أصم (ما يسمع)، كفيف — تواصل معه بالكتابة / عرّفه بنفسك بصوت واضح»
+// نص للمتطوع: «إعاقة سمعية، كفيف — تواصل معه بالكتابة / عرّفه بنفسك بصوت واضح»
 function access_needs_text($csv) {
     $a = access_needs_array($csv);
     if (!$a) return null;
@@ -203,6 +203,7 @@ function user_public(array $u) {
         'campaign_name' => $u['campaign_name'] ?? ($u['hv_campaign_name'] ?? null), 'license_no' => $u['license_no'] ?? ($u['hv_license_no'] ?? null),
         'campaign_status' => $u['campaign_status'] ?? null, 'permit_no' => $u['permit_no'] ?? null, 'permit_type' => $u['permit_type'] ?? null,
         'hajj_volunteer_status' => $u['hv_status'] ?? null, 'sign_language' => (bool)($u['sign_language'] ?? 0),
+        'first_aid' => (bool)($u['first_aid'] ?? 0),
         'permissions' => is_staff_role($u['role']) ? array_values(array_filter(['dashboard', 'resolve', 'maintenance', 'fleet', 'qr', 'support', 'volunteers', 'staff'], function ($p) use ($u) { return staff_can($u['role'], $p); })) : [],
     ];
 }
@@ -242,13 +243,13 @@ function auth_login($email, $password, $portal, $account_type = null) {
     $u = load_user($raw['user_id']);
     $role = $u['role'];
     if ($portal === 'staff') {
-        if (!is_staff_role($role)) return [false, 'هذا الحساب مو من فريق العمل. اختر «حاج» أو «متطوع دفّاع».', null];
+        if (!is_staff_role($role)) return [false, 'هذا الحساب مو من فريق العمل. اختر «حاج» أو «متطوع».', null];
         if (($u['staff_status'] ?? 'approved') === 'pending') return [false, 'طلب انضمامك لفريق العمل قيد المراجعة من مدير النظام.', null];
         if (($u['staff_status'] ?? 'approved') === 'rejected') return [false, 'لم يتم اعتماد طلب الانضمام لفريق العمل.', null];
     } else {
         if (is_staff_role($role)) return [false, 'هذا الحساب من فريق العمل. اختر «فريق خطوة حاج» وادخل.', null];
-        $want = ['pilgrim' => 'pilgrim', 'driver' => 'driver', 'campaign' => 'campaign', 'hajj_volunteer' => 'hajj_volunteer'][$account_type] ?? null;
-        if ($want && $role !== $want) return [false, 'هذا الحساب مسجّل كـ«' . role_label($role) . '». اختر نوع الحساب الصحيح وادخل.', null];
+        $want = is_array($account_type) ? $account_type : (['pilgrim' => 'pilgrim', 'driver' => 'driver', 'campaign' => 'campaign', 'hajj_volunteer' => 'hajj_volunteer'][$account_type] ?? null);
+        if ($want && !in_array($role, (array)$want, true)) return [false, 'هذا الحساب مسجّل كـ«' . role_label($role) . '». اختر نوع الحساب الصحيح وادخل.', null];
     }
     if ($role === 'driver') {
         $ds = $u['driver_account_status'] ?? 'pending';
@@ -279,7 +280,16 @@ function parse_condition(array $d) {
 }
 
 // تسجيل حساب جديد: $type = pilgrim | driver | staff
+// التسجيل + خبرة الإسعافات الأولية (للمتطوعين: عمرة أو حج)
 function register_user(array $d, $type) {
+    $r = register_user_core($d, $type);
+    if ($r[0] && in_array($type, ['driver', 'hajjvol'], true) && !empty($d['first_aid']) && $d['first_aid'] !== '0' && $d['first_aid'] !== 'false') {
+        q("UPDATE `USER` SET first_aid = 1 WHERE LOWER(email) = ?", 's', [mb_strtolower(trim($d['email'] ?? ''))]);
+        if ($r[2]) $r[2] = load_user((int)$r[2]['user_id']);
+    }
+    return $r;
+}
+function register_user_core(array $d, $type) {
     $type = in_array($type, ['pilgrim', 'driver', 'staff', 'campaign', 'hajjvol'], true) ? $type : 'pilgrim';
     $name  = mb_substr(trim(strip_tags($d['full_name'] ?? '')), 0, 100);
     $email = mb_strtolower(trim($d['email'] ?? ''));
@@ -382,7 +392,11 @@ function update_profile($user_id, array $d) {
         $org = mb_substr(trim(strip_tags($d['organization_name'] ?? '')), 0, 150) ?: null;
         q("UPDATE DRIVER SET organization_name=? WHERE driver_id=?", 'si', [$org, (int)$user_id]);
         if (array_key_exists('sign_language', $d)) q("UPDATE DRIVER SET sign_language=? WHERE driver_id=?", 'ii', [!empty($d['sign_language']) && $d['sign_language'] !== '0' && $d['sign_language'] !== 'false' ? 1 : 0, (int)$user_id]);
-    } elseif (is_staff_role($u['role'])) {
+    }
+    if (in_array($u['role'], ['driver', 'hajj_volunteer'], true) && array_key_exists('first_aid', $d)) {
+        q("UPDATE `USER` SET first_aid=? WHERE user_id=?", 'ii', [!empty($d['first_aid']) && $d['first_aid'] !== '0' && $d['first_aid'] !== 'false' ? 1 : 0, (int)$user_id]);
+    }
+    if (is_staff_role($u['role'])) {
         $title = mb_substr(trim(strip_tags($d['job_title'] ?? '')), 0, 100) ?: $u['job_title'];
         q("UPDATE STAFF SET job_title=? WHERE staff_id=?", 'si', [$title, (int)$user_id]);
     }
@@ -1022,16 +1036,19 @@ function dispatch_driver($booking_id) {
     if (!$b || !in_array($b['status'], ['pending_pickup', 'active'], true) || $b['driver_id']) return false;
     $bz = row("SELECT * FROM `ZONE` WHERE zone_id = ?", 'i', [(int)$b['zone_id']]);
     $deaf = (bool)array_intersect(['deaf', 'mute'], access_needs_array($b['renter_access'] ?? null));
-    $cands = rows("SELECT d.driver_id, d.current_zone_id, d.sign_language, z.lat, z.lng FROM DRIVER d
+    $sick = (int)(row("SELECT u.has_condition FROM BOOKING b JOIN `USER` u ON u.user_id = b.renter_id WHERE b.booking_id = ?", 'i', [(int)$booking_id])['has_condition'] ?? 0) === 1;
+    $cands = rows("SELECT d.driver_id, d.current_zone_id, d.sign_language, u.first_aid, z.lat, z.lng FROM DRIVER d
                    JOIN `USER` u ON u.user_id = d.driver_id
                    LEFT JOIN `ZONE` z ON z.zone_id = d.current_zone_id
                    WHERE d.status = 'approved' AND d.is_online = 1
                      AND d.driver_id NOT IN (SELECT driver_id FROM BOOKING WHERE driver_id IS NOT NULL AND status IN (" . OPEN_STATUSES . "))
                      AND d.driver_id NOT IN (SELECT driver_id FROM CART_COLLECTION WHERE driver_id IS NOT NULL AND status = 'assigned')
                      AND d.driver_id NOT IN (SELECT driver_id FROM DRIVER_REQUEST WHERE booking_id = ?)", 'i', [(int)$booking_id]);
-    usort($cands, function ($x, $y) use ($bz, $deaf) {
-        // الحاج الأصم أو الأبكم: المتطوع اللي يعرف لغة الإشارة أول
+    usort($cands, function ($x, $y) use ($bz, $deaf, $sick) {
+        // الحاج ذو الإعاقة السمعية أو صعوبة النطق: المتطوع اللي يعرف لغة الإشارة أول
         if ($deaf && (int)$x['sign_language'] !== (int)$y['sign_language']) return (int)$y['sign_language'] <=> (int)$x['sign_language'];
+        // الحاج اللي عنده حالة صحية: المتطوع اللي عنده خبرة بالإسعافات الأولية أول
+        if ($sick && (int)$x['first_aid'] !== (int)$y['first_aid']) return (int)$y['first_aid'] <=> (int)$x['first_aid'];
         $dx = (int)$x['current_zone_id'] === (int)$bz['zone_id'] ? -1 : zone_distance2($bz, $x);
         $dy = (int)$y['current_zone_id'] === (int)$bz['zone_id'] ? -1 : zone_distance2($bz, $y);
         return $dx <=> $dy;
@@ -1244,12 +1261,12 @@ function staff_cart_maintenance(array $staff, $cart_id, $on, $note = null) {
     return [$ok, $ok ? ($on ? 'العربة الآن تحت الصيانة.' : 'رجعت العربة للخدمة.') : 'ما تغيّرت الحالة (العربة محجوزة أو الحالة نفسها).', null];
 }
 function list_volunteers() {
-    $out = rows("SELECT u.user_id, u.full_name, u.email, u.phone, u.country_code, u.nationality, u.photo_url, u.created_at,
+    $out = rows("SELECT u.user_id, u.full_name, u.email, u.phone, u.country_code, u.nationality, u.photo_url, u.created_at, u.first_aid, d.sign_language,
                         d.national_id, d.organization_name, d.status, d.is_online, d.approved_at, z.zone_name AS current_zone,
                         (SELECT COUNT(*) FROM BOOKING b WHERE b.driver_id = u.user_id AND b.status='completed') AS completed_count
                  FROM DRIVER d JOIN `USER` u ON u.user_id = d.driver_id LEFT JOIN `ZONE` z ON z.zone_id = d.current_zone_id
                  ORDER BY FIELD(d.status,'pending','approved','suspended','rejected'), u.created_at DESC");
-    foreach ($out as &$v) { $v['full_phone'] = full_phone($v); $v['status_label'] = translate_status($v['status']); $v['is_online'] = (bool)$v['is_online']; }
+    foreach ($out as &$v) { $v['full_phone'] = full_phone($v); $v['status_label'] = translate_status($v['status']); $v['is_online'] = (bool)$v['is_online']; $v['first_aid'] = (bool)$v['first_aid']; $v['sign_language'] = (bool)$v['sign_language']; }
     return $out;
 }
 function admin_set_volunteer_status(array $admin, $driver_id, $status) {

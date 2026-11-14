@@ -215,7 +215,7 @@ function condition_fields(array $v) {
        . 'document.getElementById("condNoteLabel").textContent=o?"اشرح الحالة الصحية *":"شرح الحالة (اختياري)";document.getElementById("condNote").required=o;}khCondType();</script>';
     return $o . access_fields($v);
 }
-// احتياجات التواصل: أصم، أبكم، كفيف، ضعف نظر (اختياري)
+// احتياجات التواصل: إعاقة سمعية، صعوبة نطق، كفيف، ضعف نظر (اختياري)
 function access_fields(array $v) {
     $cur = $v['access_needs'] ?? [];
     $cur = is_array($cur) ? $cur : access_needs_array($cur);
@@ -226,9 +226,9 @@ function access_fields(array $v) {
     }
     return $o . '</div><small class="muted">نبلّغ المتطوع عشان يتواصل معك بالطريقة اللي تريحك: كتابة بدل الاتصال، أو يعرّفك بنفسه بصوت واضح.</small></div>';
 }
-// صف «طريقة التواصل» للمتطوع والفريق + زر رسالة نصية للأصم/الأبكم
+// صف «طريقة التواصل» للمتطوع والفريق + زر رسالة نصية لذوي الإعاقة السمعية
 function access_row($text, $phone = null) {
     if (!$text) return '';
-    $sms = $phone && preg_match('/أصم|أبكم/u', $text) ? ' <a class="btn btn-outline btn-sm" href="sms:' . e(preg_replace('/\s/', '', $phone)) . '"><i class="fa-solid fa-comment-sms"></i> رسالة نصية</a>' : '';
+    $sms = $phone && preg_match('/إعاقة سمعية|صعوبة في النطق/u', $text) ? ' <a class="btn btn-outline btn-sm" href="sms:' . e(preg_replace('/\s/', '', $phone)) . '"><i class="fa-solid fa-comment-sms"></i> رسالة نصية</a>' : '';
     return '<div class="summary-row access-row"><span><i class="fa-solid fa-universal-access"></i> طريقة التواصل</span><strong>' . e($text) . $sms . '</strong></div>';
 }

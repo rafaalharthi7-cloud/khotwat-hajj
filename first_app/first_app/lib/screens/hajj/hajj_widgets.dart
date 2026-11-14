@@ -36,8 +36,12 @@ class HajjCartCard extends StatelessWidget {
         InfoRow('الحاج', c.pilgrimName ?? 'ما انربطت بحاج', valueColor: c.pilgrimName == null ? AppTheme.red : null),
         if (c.campNo != null) InfoRow('المخيم', c.campNo!),
         if (c.pilgrimPhone != null) InfoRow('جواله', c.pilgrimPhone!, onTap: () => callPhone(c.pilgrimPhone!)),
+        if ([c.pilgrimNationality, c.pilgrimGender, c.pilgrimAge].any((x) => x != null))
+          InfoRow('بياناته', [c.pilgrimNationality, c.pilgrimGender == null ? null : (c.pilgrimGender == 'male' ? 'ذكر' : 'أنثى'), c.pilgrimAge == null ? null : '${c.pilgrimAge} سنة'].whereType<String>().join(' · ')),
+        if (c.pilgrimCondition != null) InfoRow('الحالة الصحية', c.pilgrimCondition!, valueColor: AppTheme.red),
+        if (c.pilgrimAccessText != null) InfoRow('التواصل', c.pilgrimAccessText!),
         if (c.pilgrimNote != null) InfoRow('ملاحظة', c.pilgrimNote!, valueColor: AppTheme.primaryDark),
-        InfoRow('المتطوع', c.volunteerName ?? '—'),
+        InfoRow('المتطوع', (c.volunteerName ?? '—') + (c.volunteerFirstAid ? ' (إسعافات أولية)' : '')),
         if (c.needsReplacement)
           Padding(
             padding: const EdgeInsets.only(top: 6),

@@ -33,7 +33,11 @@ class HajjCart {
   final int? volunteerId;
   final String status;
   final String? campaignName, campaignPhone, pilgrimName, pilgrimPhone, campNo, pilgrimNote, volunteerName, volunteerPhone, zoneName, returnDate, lastCheckDate, lastCheckStatus;
-  final bool checkedToday, needsReplacement;
+  // بيانات الحاج المختصرة من الحملة
+  final String? pilgrimNationality, pilgrimGender, pilgrimCondition, pilgrimAccessText;
+  final int? pilgrimAge;
+  final List<String> pilgrimAccess;
+  final bool checkedToday, needsReplacement, volunteerFirstAid;
   HajjCart.fromJson(Map<String, dynamic> j)
       : hcId = _i(j['hc_id']),
         cartId = _i(j['cart_id']),
@@ -47,6 +51,13 @@ class HajjCart {
         pilgrimPhone = _sn(j['pilgrim_phone']),
         campNo = _sn(j['camp_no']),
         pilgrimNote = _sn(j['pilgrim_note']),
+        pilgrimNationality = _sn(j['pilgrim_nationality']),
+        pilgrimGender = _sn(j['pilgrim_gender']),
+        pilgrimCondition = _sn(j['pilgrim_condition']),
+        pilgrimAccessText = _sn(j['pilgrim_access_text']),
+        pilgrimAge = _in(j['pilgrim_age']),
+        pilgrimAccess = ((j['pilgrim_access'] as List?) ?? const []).map((e) => '$e').toList(),
+        volunteerFirstAid = _b(j['volunteer_first_aid']),
         volunteerName = _sn(j['volunteer_name']),
         volunteerPhone = _sn(j['volunteer_phone']),
         zoneName = _sn(j['zone_name']),
@@ -87,7 +98,8 @@ class HajjPoint {
 class HajjVolunteerRow {
   final int id, carts;
   final String fullName, phone, permitNo, permitLabel, status;
-  final bool fromOutside;
+  final String? email;
+  final bool fromOutside, firstAid, addedByCampaign;
   HajjVolunteerRow.fromJson(Map<String, dynamic> j)
       : id = _i(j['volunteer_id']),
         carts = _i(j['carts']),
@@ -96,7 +108,10 @@ class HajjVolunteerRow {
         permitNo = _s(j['permit_no']),
         permitLabel = _s(j['permit_label']),
         status = _s(j['status']),
-        fromOutside = _b(j['from_outside']);
+        email = _sn(j['email']),
+        fromOutside = _b(j['from_outside']),
+        firstAid = _b(j['first_aid']),
+        addedByCampaign = _b(j['added_by_campaign']);
 }
 
 class CampaignDashboard {

@@ -1,7 +1,7 @@
-import 'package:first_app/screens/login_screen.dart';
-import 'package:first_app/screens/scan_screen.dart';
-import 'package:first_app/models.dart';
-import 'package:first_app/theme.dart';
+import 'package:my_first_app/screens/login_screen.dart';
+import 'package:my_first_app/screens/scan_screen.dart';
+import 'package:my_first_app/models.dart';
+import 'package:my_first_app/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,7 +11,7 @@ void main() {
   testWidgets('شاشة الدخول تعرض أنواع الحسابات الثلاثة', (tester) async {
     await tester.pumpWidget(wrap(const LoginScreen()));
     expect(find.text('حاج / معتمر'), findsOneWidget);
-    expect(find.text('متطوع دفّاع'), findsOneWidget);
+    expect(find.text('متطوع'), findsOneWidget);
     expect(find.text('فريق خطوة حاج'), findsOneWidget);
     await tester.tap(find.text('فريق خطوة حاج'));
     await tester.pumpAndSettle();

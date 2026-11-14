@@ -17,9 +17,8 @@ class LoginScreen extends StatefulWidget {
 
 const accountTypes = {
   'pilgrim': (Icons.elderly, 'حاج / معتمر', 'احجز عربة واستلمها بمسح QR'),
-  'driver': (Icons.volunteer_activism, 'متطوع دفّاع', 'استقبل طلبات المساعدة وساعد الحجاج'),
+  'driver': (Icons.volunteer_activism, 'متطوع', 'متطوعو العمرة، ومتطوعو الحج مع الحملات'),
   'campaign': (Icons.groups, 'حملة حج', 'عربات حجاج حملتك في موسم الحج'),
-  'hajj_volunteer': (Icons.badge, 'متطوع حج', 'العربات والحجاج اللي معك'),
   'staff': (Icons.admin_panel_settings, 'فريق خطوة حاج', 'مدير النظام · مشرف العربات · موظف الدعم'),
 };
 
@@ -120,7 +119,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   'driver': 'تبي تتطوع معنا؟ قدّم طلب تطوع',
                   'staff': 'موظف جديد؟ اطلب الانضمام لفريق العمل',
                   'campaign': 'حملة جديدة؟ سجّل حملتك',
-                  'hajj_volunteer': 'متطوع حج جديد؟ سجّل برقم تصريحك',
                 }[type] ??
                 'ما عندك حساب؟ سجّل كحاج'),
           ),

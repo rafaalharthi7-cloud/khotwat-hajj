@@ -29,6 +29,7 @@ require_once 'includes/header.php';
             <div><span>البريد</span><strong><?php echo e($v['email']); ?></strong></div>
             <div><span>الجنسية</span><strong><?php echo e($v['nationality'] ?: '—'); ?></strong></div>
             <div><span>الجهة</span><strong><?php echo e($v['organization_name'] ?: '—'); ?></strong></div>
+            <div><span>مهارات</span><strong><?php echo e(implode('، ', array_filter([$v['first_aid'] ? 'إسعافات أولية' : null, $v['sign_language'] ? 'لغة الإشارة' : null])) ?: '—'); ?></strong></div>
         </div>
         <form method="POST" class="btn-row"><?php echo csrf_field(); ?><input type="hidden" name="driver_id" value="<?php echo (int)$v['user_id']; ?>">
             <button name="status" value="approved" class="btn btn-primary"><i class="fa-solid fa-check"></i> اعتماد</button>

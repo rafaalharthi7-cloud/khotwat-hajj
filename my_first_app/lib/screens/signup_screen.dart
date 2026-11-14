@@ -16,7 +16,12 @@ class SignupScreen extends StatefulWidget {
 }
 
 class _SignupScreenState extends State<SignupScreen> {
-  late String type = widget.type;
+  // «متطوع» واحد: العمرة طوال السنة، أو الحج مع حملة
+  late String type = widget.type == 'hajj_volunteer' ? 'driver' : widget.type;
+  late String volKind = widget.type == 'hajj_volunteer' ? 'hajj' : 'umrah';
+  bool get isHajjVol => type == 'driver' && volKind == 'hajj';
+  String get apiType => isHajjVol ? 'hajj_volunteer' : type;
+  bool firstAid = false;
   AppInfo? info;
   final name = TextEditingController(), email = TextEditingController(), phone = TextEditingController();
   final password = TextEditingController(), password2 = TextEditingController();
@@ -25,7 +30,7 @@ class _SignupScreenState extends State<SignupScreen> {
   final campaignName = TextEditingController(), licenseNo = TextEditingController(), pilgrimsCount = TextEditingController(), permitNo = TextEditingController();
   String permitType = 'work';
   bool fromOutside = false, signLanguage = false;
-  bool get isHajj => type == 'campaign' || type == 'hajj_volunteer';
+  bool get isHajj => type == 'campaign';
   String countryCode = '+966', gender = 'male', staffRole = 'support';
   String? nationality, condition, blood;
   bool hasCondition = false, loading = false;
@@ -38,7 +43,8 @@ class _SignupScreenState extends State<SignupScreen> {
     Api.I.info().then((i) {
       if (mounted) setState(() => info = i);
     }).catchError((e) {
-      if (mounted) showMsg(context, e.toString(), error: true);
+      // السيرفر ما رد: نكمل بالقوائم المحلية عشان النموذج يشتغل
+      if (mounted) setState(() => info = AppInfo.fallback());
     });
   }
 
@@ -50,17 +56,18 @@ class _SignupScreenState extends State<SignupScreen> {
     setState(() => loading = true);
     try {
       final r = await Api.I.register({
-        'type': type,
+        'type': apiType,
         'full_name': name.text.trim(),
         'email': email.text.trim(),
         'password': password.text,
         'phone': phone.text.trim(),
         'country_code': countryCode,
-        if (type != 'staff' && !isHajj) ...{'nationality': nationality, 'gender': type == 'driver' ? 'male' : gender},
+        if (type != 'staff' && !isHajj && !isHajjVol) ...{'nationality': nationality, 'gender': type == 'driver' ? 'male' : gender},
         if (type == 'campaign') ...{'campaign_name': campaignName.text.trim(), 'license_no': licenseNo.text.trim(), 'pilgrims_count': int.tryParse(pilgrimsCount.text.trim())},
-        if (type == 'hajj_volunteer') ...{'permit_no': permitNo.text.trim(), 'permit_type': permitType, 'license_no': licenseNo.text.trim(), 'from_outside': fromOutside},
+        if (isHajjVol) ...{'permit_no': permitNo.text.trim(), 'permit_type': permitType, 'license_no': licenseNo.text.trim(), 'from_outside': fromOutside},
         if (type == 'pilgrim') ...{'has_condition': hasCondition, 'condition_type': condition, 'condition_note': conditionNote.text.trim(), 'blood_type': blood, 'access_needs': accessNeeds.toList()},
-        if (type == 'driver') ...{'national_id': nationalId.text.trim(), 'organization_name': org.text.trim(), 'sign_language': signLanguage},
+        if (type == 'driver' && !isHajjVol) ...{'national_id': nationalId.text.trim(), 'organization_name': org.text.trim(), 'sign_language': signLanguage},
+        if (type == 'driver') 'first_aid': firstAid,
         if (type == 'staff') ...{'staff_role': staffRole, 'job_title': jobTitle.text.trim()},
       });
       if (!mounted) return;
@@ -99,16 +106,30 @@ class _SignupScreenState extends State<SignupScreen> {
                 onSelectionChanged: (s) => setState(() => type = s.first),
               ),
               const SizedBox(height: 14),
-              if (type == 'driver') const Notice('التطوع مجاني بالكامل. بعد إرسال الطلب يراجعه فريق خطوة حاج ويعتمده، وبعدها تدخل وتستقبل طلبات المساعدة.'),
+              if (type == 'driver') ...[
+                const Notice('التطوع مجاني بالكامل. اختر وين تبي تتطوع: في العمرة يعتمدك فريق خطوة حاج، وفي الحج تعتمدك حملتك.'),
+                const Text('وين تبي تتطوع؟', style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: 'umrah', label: Text('العمرة طوال السنة'), icon: Icon(Icons.mosque_outlined)),
+                    ButtonSegment(value: 'hajj', label: Text('الحج مع حملة'), icon: Icon(Icons.holiday_village_outlined)),
+                  ],
+                  selected: {volKind},
+                  onSelectionChanged: (s) => setState(() => volKind = s.first),
+                ),
+                const SizedBox(height: 12),
+              ],
               if (type == 'staff') const Notice('أول حساب في فريق العمل يصير «مدير النظام» مباشرة. بعدها أي موظف جديد يعتمده المدير ويحدد دوره.'),
               if (type == 'campaign') const Notice('في موسم الحج خدمة خطوة حاج للحملات فقط: تستلمون العربات عهدة من نقطة الحج، وتربطون كل عربة بحاج، وتتفقّدونها يوميًا. بعد التسجيل تعتمد إدارة خطوة حاج حملتكم.'),
-              if (type == 'hajj_volunteer') const Notice('للتطوع في المشاعر لازم يكون معك تصريح (تصريح عمل/تطوع من منصة «تصريح»، أو تصريح حج من نسك). اكتب رقمه ورقم الحملة اللي تخدم معها، والحملة تعتمدك.'),
+              if (isHajjVol) const Notice('للتطوع في المشاعر لازم يكون معك تصريح (تصريح عمل/تطوع من منصة «تصريح»، أو تصريح حج من نسك). اكتب رقمه ورقم الحملة اللي تخدم معها، والحملة تعتمدك.'),
               CustomTextField(label: type == 'campaign' ? 'اسم مشرف الحملة *' : 'الاسم الكامل *', controller: name, icon: Icons.person_outline),
               CustomTextField(label: type == 'staff' ? 'البريد الوظيفي *' : 'البريد الإلكتروني *', controller: email, keyboardType: TextInputType.emailAddress, icon: Icons.email_outlined),
               Row(children: [
                 SizedBox(
                   width: 120,
-                  child: _dropdown<String>(value: countryCode, items: info?.countryCodes ?? const ['+966'], label: 'المفتاح', onChanged: (v) => setState(() => countryCode = v!), textDir: TextDirection.ltr),
+                  child: _dropdown<String>(value: countryCode, items: info?.countryCodes ?? kCountryCodes, label: 'المفتاح', onChanged: (v) => setState(() => countryCode = v!), textDir: TextDirection.ltr),
                 ),
                 const SizedBox(width: 8),
                 Expanded(child: CustomTextField(label: 'رقم الجوال *', controller: phone, keyboardType: TextInputType.phone, icon: Icons.phone_outlined)),
@@ -117,7 +138,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 CustomTextField(label: 'اسم الحملة *', controller: campaignName, icon: Icons.groups_outlined),
                 CustomTextField(label: 'رقم الحملة / الترخيص *', controller: licenseNo, icon: Icons.confirmation_number_outlined),
                 CustomTextField(label: 'عدد حجاج الحملة (تقريبًا)', controller: pilgrimsCount, keyboardType: TextInputType.number, icon: Icons.people_outline),
-              ] else if (type == 'hajj_volunteer') ...[
+              ] else if (isHajjVol) ...[
                 CustomTextField(label: 'رقم التصريح *', controller: permitNo, icon: Icons.badge_outlined),
                 CustomTextField(label: 'رقم الحملة اللي تخدم معها *', controller: licenseNo, icon: Icons.confirmation_number_outlined),
                 RadioGroup<String>(
@@ -132,7 +153,7 @@ class _SignupScreenState extends State<SignupScreen> {
               ] else if (type == 'staff') ...[
                 _dropdown<String>(value: staffRole, items: const ['support', 'supervisor', 'admin'], labels: roleLabels, label: 'الدور المطلوب', onChanged: (v) => setState(() => staffRole = v!)),
               ] else ...[
-                _dropdown<String>(value: nationality, items: info?.nationalities ?? const [], label: type == 'pilgrim' ? 'الجنسية *' : 'الجنسية', onChanged: (v) => setState(() => nationality = v)),
+                _dropdown<String>(value: nationality, items: info?.nationalities ?? kNationalities, label: type == 'pilgrim' ? 'الجنسية *' : 'الجنسية', onChanged: (v) => setState(() => nationality = v)),
                 if (type == 'pilgrim') _dropdown<String>(value: gender, items: const ['male', 'female'], labels: const {'male': 'ذكر', 'female': 'أنثى'}, label: 'الجنس', onChanged: (v) => setState(() => gender = v!)),
               ],
               if (type == 'pilgrim') ...[
@@ -144,13 +165,13 @@ class _SignupScreenState extends State<SignupScreen> {
                   subtitle: const Text('تظهر للمتطوع اللي يساعدك ولفريق العمليات فقط', style: TextStyle(fontSize: 12)),
                 ),
                 if (hasCondition) ...[
-                  _dropdown<String>(value: condition, items: info?.conditions ?? const [], label: 'نوع الحالة', onChanged: (v) => setState(() => condition = v)),
+                  _dropdown<String>(value: condition, items: info?.conditions ?? kConditions, label: 'نوع الحالة', onChanged: (v) => setState(() => condition = v)),
                   CustomTextField(label: condition == 'أخرى' ? 'اشرح الحالة الصحية *' : 'شرح الحالة (اختياري)', controller: conditionNote, maxLines: 2),
-                  _dropdown<String>(value: blood, items: info?.bloodTypes ?? const [], label: 'فصيلة الدم', onChanged: (v) => setState(() => blood = v), textDir: TextDirection.ltr),
+                  _dropdown<String>(value: blood, items: info?.bloodTypes ?? kBloodTypes, label: 'فصيلة الدم', onChanged: (v) => setState(() => blood = v), textDir: TextDirection.ltr),
                 ],
                 AccessNeedsPicker(value: accessNeeds, onChanged: (v) => setState(() => accessNeeds = v)),
               ],
-              if (type == 'driver') ...[
+              if (type == 'driver' && !isHajjVol) ...[
                 CustomTextField(label: 'رقم الهوية / الإقامة * (10 أرقام)', controller: nationalId, keyboardType: TextInputType.number, icon: Icons.badge_outlined),
                 CustomTextField(label: 'الجهة التطوعية (اختياري)', controller: org, icon: Icons.apartment),
                 CheckboxListTile(
@@ -158,9 +179,18 @@ class _SignupScreenState extends State<SignupScreen> {
                   value: signLanguage,
                   onChanged: (v) => setState(() => signLanguage = v ?? false),
                   title: const Text('أعرف لغة الإشارة'),
-                  subtitle: const Text('توصلك طلبات الحجاج الصم أول', style: TextStyle(fontSize: 12)),
+                  subtitle: const Text('توصلك طلبات الحجاج ذوي الإعاقة السمعية أول', style: TextStyle(fontSize: 12)),
                 ),
               ],
+              if (type == 'driver')
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: firstAid,
+                  onChanged: (v) => setState(() => firstAid = v ?? false),
+                  secondary: const Icon(Icons.medical_services_outlined),
+                  title: const Text('عندي خبرة بالإسعافات الأولية'),
+                  subtitle: const Text('توصلك طلبات الحجاج اللي عندهم حالة صحية أول', style: TextStyle(fontSize: 12)),
+                ),
               PasswordField(controller: password, label: 'كلمة المرور * (8 أحرف على الأقل)'),
               PasswordField(controller: password2, label: 'تأكيد كلمة المرور *'),
               const SizedBox(height: 6),
@@ -168,7 +198,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 text: {'pilgrim': 'إنشاء الحساب', 'driver': 'إرسال طلب التطوع', 'staff': 'إرسال طلب الانضمام', 'campaign': 'إرسال طلب التسجيل', 'hajj_volunteer': 'إرسال طلب التطوع'}[type]!,
                 icon: Icons.person_add_alt,
                 loading: loading,
-                onPressed: info == null ? null : _submit,
+                onPressed: _submit,
               ),
             ]),
     );

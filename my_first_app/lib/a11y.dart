@@ -61,7 +61,7 @@ class AppA11y extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// يقرأ النص بصوت (للكفيف، أو للأبكم يخلي الجوال يتكلم عنه)
+  /// يقرأ النص بصوت (للكفيف، أو لمن عنده صعوبة نطق يخلي الجوال يتكلم عنه)
   Future<void> speak(String text) async {
     try {
       if (!_ttsReady) {
@@ -85,8 +85,8 @@ class AppA11y extends ChangeNotifier {
 
 /// احتياجات التواصل (نفس الموقع)
 const accessNeedsLabels = {
-  'deaf': 'أصم (ما يسمع)',
-  'mute': 'أبكم (ما يتكلم)',
+  'deaf': 'إعاقة سمعية (لا يسمع)',
+  'mute': 'صعوبة في النطق',
   'blind': 'كفيف',
   'low_vision': 'ضعف نظر',
   'elderly': 'كبير سن',

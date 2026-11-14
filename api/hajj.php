@@ -4,6 +4,8 @@
 // POST {action}:
 //   الحملة: request{zone_id, carts_count, pickup_date, return_date, note} · cancel{request_id} · assign{hc_id, pilgrim_name, pilgrim_phone, camp_no, pilgrim_note, volunteer_id}
 //           check{hc_id, status: good|damaged|lost, note} · check_all · vol_approve{volunteer_id} · vol_reject{volunteer_id}
+//           vol_add{full_name, email, phone, country_code, password, permit_no, permit_type, first_aid}
+//           assign{hc_id, pilgrim_name, pilgrim_phone, camp_no, pilgrim_nationality, pilgrim_gender, pilgrim_age, pilgrim_condition, pilgrim_access[], pilgrim_note, volunteer_id}
 //   متطوع الحج: check{hc_id, status, note}
 //   الفريق: season{start, end} · campaign{campaign_id, status} · approve|reject|handover|return_all{request_id} · return_one{hc_id, condition} · replace{hc_id}
 require_once 'config.php';
@@ -35,6 +37,7 @@ if ($u['role'] === 'campaign') {
         case 'check_all':   $r = hajj_check_all_good($u); break;
         case 'vol_approve': $r = campaign_set_volunteer($u, (int)($in['volunteer_id'] ?? 0), 'approved'); break;
         case 'vol_reject':  $r = campaign_set_volunteer($u, (int)($in['volunteer_id'] ?? 0), 'rejected'); break;
+        case 'vol_add':     $r = campaign_add_volunteer($u, $in); break;
     }
 } elseif ($u['role'] === 'hajj_volunteer') {
     if ($a === 'check') $r = hajj_check($u, (int)($in['hc_id'] ?? 0), $in['status'] ?? '', $in['note'] ?? null);

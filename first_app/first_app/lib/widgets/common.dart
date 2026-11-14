@@ -41,7 +41,7 @@ void showMsg(BuildContext context, String msg, {bool error = false}) {
     ));
 }
 
-/// رسالة نصية (للتواصل مع الحاج الأصم أو الأبكم)
+/// رسالة نصية (للتواصل مع الحاج ذو الإعاقة السمعية أو صعوبة النطق)
 Future<void> smsPhone(String phone) async {
   await launchUrl(Uri.parse('sms:${phone.replaceAll(' ', '')}'));
 }
@@ -399,7 +399,7 @@ class BookingSteps extends StatelessWidget {
   }
 }
 
-/// اختيار احتياجات التواصل (أصم، أبكم، كفيف، ضعف نظر)
+/// اختيار احتياجات التواصل (إعاقة سمعية، صعوبة نطق، كفيف، ضعف نظر)
 class AccessNeedsPicker extends StatelessWidget {
   final Set<String> value;
   final ValueChanged<Set<String>> onChanged;

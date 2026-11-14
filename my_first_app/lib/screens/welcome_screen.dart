@@ -118,7 +118,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               _service(Icons.accessible_forward, 'عربات مجهّزة وآمنة', 'جميع العربات مملوكة لخطوة حاج وتُفحص قبل كل استخدام.'),
               _service(Icons.volunteer_activism, 'متطوع مرافق مجانًا', 'يصل طلبك إلى أقرب متطوع معتمد ومتاح.'),
               _service(Icons.my_location, 'تسليم في مكانك', 'سلّم العربة عند فندقك أو نقطة الحافلات، ويستلمها أقرب متطوع.'),
-              _service(Icons.accessibility_new, 'سهولة الوصول', 'تكبير الخط، والقراءة بصوت، وبطاقة تواصل للصم والبكم.'),
+              _service(Icons.accessibility_new, 'سهولة الوصول', 'تكبير الخط، والقراءة بصوت، وبطاقة تواصل لذوي الإعاقة السمعية وصعوبة النطق.'),
               const SizedBox(height: 8),
               AppCard(
                 color: AppTheme.primaryLight,

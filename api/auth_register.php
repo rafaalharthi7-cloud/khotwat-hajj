@@ -1,7 +1,7 @@
 <?php
 // POST {type: pilgrim|driver|staff|campaign|hajj_volunteer, (staff: staff_role, job_title) (campaign: campaign_name, license_no, pilgrims_count)
 //       (hajj_volunteer: permit_no, permit_type: work|hajj, license_no = رقم الحملة, from_outside) full_name, email, password, phone, country_code, nationality, gender,
-//       has_condition, condition_type, condition_note, blood_type | national_id, organization_name}
+//       has_condition, condition_type, condition_note, blood_type | national_id, organization_name, first_aid (للمتطوعين)}
 require_once 'config.php';
 api_require_post();
 $in = api_input();

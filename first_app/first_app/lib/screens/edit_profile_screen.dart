@@ -19,6 +19,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final phone = TextEditingController(text: u.phone ?? '');
   late final org = TextEditingController(text: u.organization ?? '');
   late bool signLanguage = u.signLanguage;
+  late bool firstAid = u.firstAid;
   late final jobTitle = TextEditingController(text: u.jobTitle ?? '');
   late final note = TextEditingController(text: u.conditionNote ?? '');
   late String countryCode = u.countryCode ?? '+966';
@@ -32,7 +33,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.initState();
     Api.I.info().then((i) {
       if (mounted) setState(() => info = i);
-    }).catchError((_) {});
+    }).catchError((_) {
+      if (mounted) setState(() => info = AppInfo.fallback());
+    });
   }
 
   Future<void> _save() async {
@@ -45,6 +48,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (!u.isStaff) ...{'nationality': nationality, 'gender': gender},
       if (u.role == 'pilgrim') ...{'has_condition': hasCondition, 'condition_type': condition, 'condition_note': note.text.trim(), 'blood_type': blood, 'access_needs': accessNeeds.toList()},
       if (u.role == 'driver') ...{'organization_name': org.text.trim(), 'sign_language': signLanguage},
+      if (u.role == 'driver' || u.role == 'hajj_volunteer') 'first_aid': firstAid,
       if (u.isStaff) 'job_title': jobTitle.text.trim(),
     });
     if (!mounted) return;
@@ -70,15 +74,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             Expanded(child: CustomTextField(label: 'رقم الجوال', controller: phone, keyboardType: TextInputType.phone, icon: Icons.phone_outlined)),
           ]),
           if (!u.isStaff) ...[
-            _dd<String>(nationality, info?.nationalities ?? const [], 'الجنسية', (v) => setState(() => nationality = v)),
+            _dd<String>(nationality, info?.nationalities ?? kNationalities, 'الجنسية', (v) => setState(() => nationality = v)),
             if (u.role == 'pilgrim') _dd<String>(gender, const ['male', 'female'], 'الجنس', (v) => setState(() => gender = v), labels: const {'male': 'ذكر', 'female': 'أنثى'}),
           ],
           if (u.role == 'pilgrim') ...[
             SwitchListTile(contentPadding: EdgeInsets.zero, value: hasCondition, onChanged: (v) => setState(() => hasCondition = v), title: const Text('عندي حالة صحية')),
             if (hasCondition) ...[
-              _dd<String>(condition, info?.conditions ?? const [], 'نوع الحالة', (v) => setState(() => condition = v)),
+              _dd<String>(condition, info?.conditions ?? kConditions, 'نوع الحالة', (v) => setState(() => condition = v)),
               CustomTextField(label: condition == 'أخرى' ? 'اشرح الحالة الصحية *' : 'شرح الحالة (اختياري)', controller: note, maxLines: 2),
-              _dd<String>(blood, info?.bloodTypes ?? const [], 'فصيلة الدم', (v) => setState(() => blood = v)),
+              _dd<String>(blood, info?.bloodTypes ?? kBloodTypes, 'فصيلة الدم', (v) => setState(() => blood = v)),
             ],
             AccessNeedsPicker(value: accessNeeds, onChanged: (v) => setState(() => accessNeeds = v)),
           ],
@@ -90,9 +94,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               value: signLanguage,
               onChanged: (v) => setState(() => signLanguage = v ?? false),
               title: const Text('أعرف لغة الإشارة'),
-              subtitle: const Text('توصلني طلبات الحجاج الصم أول', style: TextStyle(fontSize: 12)),
+              subtitle: const Text('توصلني طلبات الحجاج ذوي الإعاقة السمعية أول', style: TextStyle(fontSize: 12)),
             ),
           ],
+          if (u.role == 'driver' || u.role == 'hajj_volunteer')
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: firstAid,
+              onChanged: (v) => setState(() => firstAid = v ?? false),
+              secondary: const Icon(Icons.medical_services_outlined),
+              title: const Text('عندي خبرة بالإسعافات الأولية'),
+            ),
           if (u.isStaff) CustomTextField(label: 'المسمى الوظيفي', controller: jobTitle, icon: Icons.badge_outlined),
           const SizedBox(height: 8),
           CustomButton(text: 'حفظ التعديلات', icon: Icons.save_outlined, loading: saving, onPressed: info == null ? null : _save),

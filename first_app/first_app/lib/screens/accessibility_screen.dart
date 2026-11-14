@@ -104,7 +104,7 @@ class _AccessibilityScreenState extends State<AccessibilityScreen> {
                   ),
                 ]),
           ),
-          const SectionTitle('للصم والبكم', icon: Icons.sign_language_outlined),
+          const SectionTitle('لذوي الإعاقة السمعية وصعوبة النطق', icon: Icons.sign_language_outlined),
           AppCard(
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

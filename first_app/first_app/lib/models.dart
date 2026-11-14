@@ -18,7 +18,7 @@ class AppUser {
   /// احتياجات التواصل: deaf | mute | blind | low_vision
   final List<String> accessNeeds;
   final String? accessText;
-  final bool hasCondition, isOnline, signLanguage;
+  final bool hasCondition, isOnline, signLanguage, firstAid;
   final int? staffZoneId, currentZoneId;
 
   AppUser.fromJson(Map<String, dynamic> j)
@@ -51,6 +51,7 @@ class AppUser {
         hasCondition = _b(j['has_condition']),
         isOnline = _b(j['is_online']),
         signLanguage = _b(j['sign_language']),
+        firstAid = _b(j['first_aid']),
         staffZoneId = _in(j['staff_zone_id']),
         currentZoneId = _in(j['current_zone_id']);
 
@@ -107,11 +108,11 @@ class PersonInfo {
   final int id;
   final String fullName, phone;
   final String? email, nationality, conditionType, conditionText, bloodType, photoUrl;
-  /// طريقة التواصل المناسبة (أصم، كفيف…) — تظهر للمتطوع والفريق
+  /// طريقة التواصل المناسبة (إعاقة سمعية، كفيف…) — تظهر للمتطوع والفريق
   final String? accessText;
   final bool hasCondition, signLanguage;
   final List<EmergencyContact> emergencyContacts;
-  bool get prefersText => (accessText ?? '').contains('أصم') || (accessText ?? '').contains('أبكم');
+  bool get prefersText => (accessText ?? '').contains('إعاقة سمعية') || (accessText ?? '').contains('صعوبة في النطق');
   PersonInfo.fromJson(Map<String, dynamic> j)
       : id = _i(j['user_id']),
         emergencyContacts = ((j['emergency_contacts'] as List?) ?? const []).map((e) => EmergencyContact.fromJson(Map<String, dynamic>.from(e))).toList(),
@@ -328,7 +329,23 @@ class AppInfo {
         conditions = (j['conditions'] as List).cast<String>(),
         bloodTypes = (j['blood_types'] as List).cast<String>(),
         countryCodes = (j['country_codes'] as List).cast<String>();
+
+  /// نسخة محلية لو السيرفر ما رد: قوائم التسجيل (الجنسية، الحالة الصحية…) ما تكون فاضية أبداً
+  AppInfo.fallback()
+      : stats = const {},
+        pickupTimeoutMin = 30,
+        returnDueHours = 4,
+        faq = const [],
+        nationalities = kNationalities,
+        conditions = kConditions,
+        bloodTypes = kBloodTypes,
+        countryCodes = kCountryCodes;
 }
+
+const kNationalities = ['السعودية', 'سوريا', 'اليمن', 'مصر', 'الأردن', 'فلسطين', 'لبنان', 'العراق', 'الكويت', 'قطر', 'البحرين', 'الإمارات', 'عُمان', 'السودان', 'ليبيا', 'تونس', 'الجزائر', 'المغرب', 'موريتانيا', 'الصومال', 'جيبوتي', 'جزر القمر', 'باكستان', 'الهند', 'بنغلاديش', 'إندونيسيا', 'ماليزيا', 'تركيا', 'إيران', 'أفغانستان', 'نيجيريا', 'إثيوبيا', 'النيجر', 'السنغال', 'أوزبكستان', 'الفلبين', 'الصين', 'روسيا', 'بريطانيا', 'فرنسا', 'ألمانيا', 'الولايات المتحدة', 'كندا', 'أخرى'];
+const kConditions = ['سكري', 'ضغط الدم', 'أمراض القلب', 'الربو / ضيق التنفس', 'أمراض الكلى', 'إعاقة حركية / صعوبة المشي', 'ضعف النظر', 'ألزهايمر / نسيان', 'أخرى'];
+const kBloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+const kCountryCodes = ['+966', '+971', '+965', '+974', '+973', '+968', '+967', '+20', '+962', '+963', '+961', '+964', '+249', '+212', '+213', '+216', '+90', '+92', '+91', '+880', '+62', '+60', '+234', '+98', '+44', '+1'];
 
 class SupportMessage {
   final int id;

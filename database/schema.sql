@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS `USER` (
     condition_note VARCHAR(255) NULL,                               -- شرح الحالة (خصوصًا «أخرى»)
     blood_type     VARCHAR(5)   NULL,
     access_needs   VARCHAR(60)  NULL,                               -- احتياجات التواصل: deaf,mute,blind,low_vision (تظهر للمتطوع والفريق)
+    first_aid      TINYINT(1)   NOT NULL DEFAULT 0,                 -- المتطوع عنده خبرة بالإسعافات الأولية
     photo_url      VARCHAR(255) NULL,
     created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uq_user_email (email)
@@ -273,6 +274,7 @@ CREATE TABLE IF NOT EXISTS `HAJJ_VOLUNTEER` (
     permit_no       VARCHAR(30) NOT NULL,                           -- رقم التصريح
     permit_type     VARCHAR(10) NOT NULL DEFAULT 'work',            -- work (تصريح عمل/تطوع) | hajj (حاج بتصريح نسك)
     from_outside    TINYINT(1) NOT NULL DEFAULT 0,                  -- من خارج الحملة
+    added_by_campaign TINYINT(1) NOT NULL DEFAULT 0,                -- الحملة أضافته بنفسها (معتمد مباشرة)
     status          VARCHAR(12) NOT NULL DEFAULT 'pending',         -- pending | approved | rejected (تعتمده الحملة)
     created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_hv_user FOREIGN KEY (volunteer_id) REFERENCES `USER`(user_id) ON DELETE CASCADE,
@@ -304,7 +306,12 @@ CREATE TABLE IF NOT EXISTS `HAJJ_CART` (
     pilgrim_name    VARCHAR(100) NULL,
     pilgrim_phone   VARCHAR(20) NULL,
     camp_no         VARCHAR(30) NULL,                               -- رقم المخيم / الخيمة
-    pilgrim_note    VARCHAR(255) NULL,                              -- حالة صحية أو طريقة تواصل
+    pilgrim_nationality VARCHAR(60) NULL,
+    pilgrim_gender  VARCHAR(10) NULL,
+    pilgrim_age     TINYINT UNSIGNED NULL,
+    pilgrim_condition VARCHAR(100) NULL,                            -- الحالة الصحية (سكري، ضغط، قلب…)
+    pilgrim_access  VARCHAR(60) NULL,                               -- احتياج التواصل (إعاقة سمعية، صعوبة نطق، كفيف…)
+    pilgrim_note    VARCHAR(255) NULL,                              -- ملاحظة إضافية
     volunteer_id    INT NULL,
     status          VARCHAR(10) NOT NULL DEFAULT 'active',          -- active | returned | replaced | lost
     handed_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

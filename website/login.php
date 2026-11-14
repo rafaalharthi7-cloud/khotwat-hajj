@@ -13,7 +13,7 @@ $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $type) {
     csrf_check();
-    [$ok, $msg, $user] = auth_login($_POST['email'] ?? '', $_POST['password'] ?? '', $type === 'staff' ? 'staff' : 'users', $type === 'staff' ? null : ($type === 'hajjvol' ? 'hajj_volunteer' : $type));
+    [$ok, $msg, $user] = auth_login($_POST['email'] ?? '', $_POST['password'] ?? '', $type === 'staff' ? 'staff' : 'users', $type === 'staff' ? null : (in_array($type, ['driver', 'hajjvol'], true) ? ['driver', 'hajj_volunteer'] : $type));
     if ($ok) {
         login_session($user);
         $next = $_SESSION['after_login'] ?? '';
@@ -27,9 +27,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $type) {
 }
 $types = [
     'pilgrim' => ['person-cane', 'حاج / معتمر', 'احجز عربة واستلمها بمسح QR'],
-    'driver'  => ['hand-holding-heart', 'متطوع دفّاع', 'استقبل طلبات المساعدة وساعد الحجاج'],
+    'driver'  => ['hand-holding-heart', 'متطوع', 'متطوعو العمرة، ومتطوعو الحج مع الحملات'],
     'campaign' => ['people-group', 'حملة حج', 'عربات حجاج حملتك في موسم الحج'],
-    'hajjvol'  => ['id-card', 'متطوع حج', 'العربات والحجاج اللي معك'],
     'staff'   => ['building-shield', 'فريق خطوة حاج', 'مدير النظام · مشرف العربات · موظف الدعم'],
 ];
 $page_title = 'تسجيل الدخول';
@@ -49,7 +48,7 @@ require_once 'includes/header.php';
         <?php endforeach; ?>
     </div>
     <p class="auth-foot">ما عندك حساب؟ <a href="register.php">سجّل حساب جديد</a></p>
-<?php else: [$icon, $title] = $types[$type]; ?>
+<?php else: if ($type === 'hajjvol') $type = 'driver'; [$icon, $title] = $types[$type]; ?>
     <a href="login.php" class="back-link"><i class="fa-solid fa-arrow-right"></i> تغيير نوع الحساب</a>
     <div class="form-card <?php echo $type === 'staff' ? 'staff-card' : ''; ?>">
         <div class="staff-head"><i class="fa-solid fa-<?php echo $icon; ?>"></i>

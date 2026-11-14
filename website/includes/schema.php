@@ -4,7 +4,7 @@
 // المصدر الوحيد للجداول: database/schema.sql
 // الرقم SCHEMA_VERSION محفوظ في جدول APP_META، فالترقية تنفّذ مرة وحدة لكل قاعدة.
 // =====================================================================
-const SCHEMA_VERSION = '2026.11.11';
+const SCHEMA_VERSION = '2026.11.14';
 
 function ensure_schema($conn) {
     static $done = false;
@@ -85,6 +85,7 @@ function add_missing_columns($conn) {
                    'nationality' => "VARCHAR(60) NULL", 'gender' => "VARCHAR(10) NULL",
                    'has_condition' => "TINYINT(1) NOT NULL DEFAULT 0", 'condition_type' => "VARCHAR(100) NULL", 'condition_note' => "VARCHAR(255) NULL",
                    'blood_type' => "VARCHAR(5) NULL", 'photo_url' => "VARCHAR(255) NULL", 'access_needs' => "VARCHAR(60) NULL",
+                   'first_aid' => "TINYINT(1) NOT NULL DEFAULT 0",
                    'created_at' => "TIMESTAMP DEFAULT CURRENT_TIMESTAMP"],
         'COLLECTIONPOINT' => ['lat' => "DOUBLE NULL", 'lng' => "DOUBLE NULL"],
         'ZONE' => ['zone_type' => "VARCHAR(12) NOT NULL DEFAULT 'district'", 'qr_code' => "VARCHAR(20) NULL"],
@@ -103,6 +104,9 @@ function add_missing_columns($conn) {
                       'overdue_at' => "DATETIME NULL", 'ended_at' => "DATETIME NULL", 'fault_flag' => "TINYINT(1) NOT NULL DEFAULT 0",
                       'dropoff_type' => "VARCHAR(10) NULL", 'dropoff_zone_id' => "INT NULL", 'dropoff_place' => "VARCHAR(150) NULL"],
         'CART_COLLECTION' => ['lat' => "DOUBLE NULL", 'lng' => "DOUBLE NULL", 'place_note' => "VARCHAR(150) NULL"],
+        'HAJJ_CART' => ['pilgrim_nationality' => "VARCHAR(60) NULL", 'pilgrim_gender' => "VARCHAR(10) NULL",
+                        'pilgrim_age' => "TINYINT UNSIGNED NULL", 'pilgrim_condition' => "VARCHAR(100) NULL", 'pilgrim_access' => "VARCHAR(60) NULL"],
+        'HAJJ_VOLUNTEER' => ['added_by_campaign' => "TINYINT(1) NOT NULL DEFAULT 0"],
     ];
     foreach ($need as $t => $cols) {
         foreach ($cols as $c => $def) {

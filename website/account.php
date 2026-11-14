@@ -76,7 +76,11 @@ require_once 'includes/header.php';
                 <div class="form-group"><label>الجهة التطوعية</label><input name="organization_name" class="form-control" value="<?php echo $v('organization_name'); ?>"></div>
             </div>
             <input type="hidden" name="sign_language" value="0">
-            <label class="terms-check"><input type="checkbox" name="sign_language" value="1" <?php echo !empty($val['sign_language']) ? 'checked' : ''; ?>><span><i class="fa-solid fa-hands"></i> أعرف لغة الإشارة (توصلني طلبات الحجاج الصم أول)</span></label>
+            <label class="terms-check"><input type="checkbox" name="sign_language" value="1" <?php echo !empty($val['sign_language']) ? 'checked' : ''; ?>><span><i class="fa-solid fa-hands"></i> أعرف لغة الإشارة (توصلني طلبات الحجاج ذوي الإعاقة السمعية أول)</span></label>
+        <?php endif; ?>
+        <?php if (in_array($me['role'], ['driver', 'hajj_volunteer'], true)): ?>
+            <input type="hidden" name="first_aid" value="0">
+            <label class="terms-check"><input type="checkbox" name="first_aid" value="1" <?php echo !empty($val['first_aid']) ? 'checked' : ''; ?>><span><i class="fa-solid fa-kit-medical"></i> عندي خبرة بالإسعافات الأولية</span></label>
         <?php endif; ?>
         <?php if (is_staff_role($me['role'])): ?>
             <div class="form-group"><label>المسمى الوظيفي</label><input name="job_title" class="form-control" value="<?php echo $v('job_title'); ?>"></div>

@@ -93,6 +93,33 @@ function campaign_set_volunteer(array $campaign, $volunteer_id, $status) {
     else notify((int)$volunteer_id, 'hajj_volunteer', 'تم اعتمادك', 'اعتمدتك حملة «' . $campaign['campaign_name'] . '» كمتطوع حج. تقدر تدخل الحين.');
     return [true, $status === 'approved' ? 'تم اعتماد المتطوع.' : 'تم رفض المتطوع.'];
 }
+// الحملة تضيف متطوع من عندها: حساب جاهز ومعتمد مباشرة، وتعطيه الإيميل وكلمة المرور
+function campaign_add_volunteer(array $campaign, array $d) {
+    if (($campaign['campaign_status'] ?? '') !== 'approved') return [false, 'الحملة غير معتمدة.'];
+    $name  = mb_substr(trim(strip_tags($d['full_name'] ?? '')), 0, 100);
+    $email = mb_strtolower(trim($d['email'] ?? ''));
+    $phone = preg_replace('/[^0-9]/', '', (string)($d['phone'] ?? ''));
+    $cc    = array_key_exists($d['country_code'] ?? '', country_codes()) ? $d['country_code'] : '+966';
+    $pass  = (string)($d['password'] ?? '');
+    $permit = strtoupper(preg_replace('/[^0-9A-Za-z\-]/', '', (string)($d['permit_no'] ?? '')));
+    $ptype = array_key_exists($d['permit_type'] ?? '', permit_types()) ? $d['permit_type'] : 'work';
+    $aid = !empty($d['first_aid']) && $d['first_aid'] !== '0' && $d['first_aid'] !== 'false' ? 1 : 0;
+    if (mb_strlen($name) < 3) return [false, 'اكتب اسم المتطوع.'];
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return [false, 'البريد الإلكتروني غير صحيح.'];
+    if (strlen($phone) < 7 || strlen($phone) > 15) return [false, 'رقم الجوال غير صحيح.'];
+    if (strlen($pass) < 8) return [false, 'كلمة المرور لازم تكون 8 أحرف على الأقل.'];
+    if (strlen($permit) < 4) return [false, 'اكتب رقم التصريح.'];
+    if (row("SELECT 1 FROM `USER` WHERE LOWER(email) = ?", 's', [$email])) return [false, 'البريد مسجّل من قبل.'];
+    $hash = password_hash($pass, PASSWORD_DEFAULT);
+    $cid = (int)$campaign['user_id'];
+    in_tx(function () use ($name, $email, $hash, $phone, $cc, $aid, $cid, $permit, $ptype) {
+        global $conn;
+        q("INSERT INTO `USER` (full_name, email, password, phone, country_code, user_type, gender, first_aid) VALUES (?,?,?,?,?,'hajjvol','male',?)", 'sssssi', [$name, $email, $hash, $phone, $cc, $aid]);
+        $uid = (int)$conn->insert_id;
+        q("INSERT INTO HAJJ_VOLUNTEER (volunteer_id, campaign_id, permit_no, permit_type, status, added_by_campaign) VALUES (?,?,?,?,'approved',1)", 'iiss', [$uid, $cid, $permit, $ptype]);
+    });
+    return [true, 'تمت إضافة المتطوع ' . $name . '. يدخل بالبريد ' . $email . ' وكلمة المرور اللي كتبتوها.'];
+}
 
 // ---------- طلب العربات ----------
 function hajj_request_create(array $campaign, array $d) {
@@ -161,6 +188,10 @@ function hajj_cart_public(array $h) {
         'campaign_id' => (int)$h['campaign_id'], 'campaign_name' => $h['campaign_name'] ?? null, 'license_no' => $h['license_no'] ?? null,
         'campaign_phone' => isset($h['campaign_phone']) ? full_phone(['phone' => $h['campaign_phone'], 'country_code' => $h['campaign_cc']]) : null,
         'pilgrim_name' => $h['pilgrim_name'], 'pilgrim_phone' => $h['pilgrim_phone'], 'camp_no' => $h['camp_no'], 'pilgrim_note' => $h['pilgrim_note'],
+        'pilgrim_nationality' => $h['pilgrim_nationality'] ?? null, 'pilgrim_gender' => $h['pilgrim_gender'] ?? null,
+        'pilgrim_age' => isset($h['pilgrim_age']) ? (int)$h['pilgrim_age'] : null, 'pilgrim_condition' => $h['pilgrim_condition'] ?? null,
+        'pilgrim_access' => access_needs_array($h['pilgrim_access'] ?? null), 'pilgrim_access_text' => access_needs_text($h['pilgrim_access'] ?? null),
+        'volunteer_first_aid' => (bool)($h['volunteer_first_aid'] ?? 0),
         'volunteer_id' => $h['volunteer_id'] ? (int)$h['volunteer_id'] : null, 'volunteer_name' => $h['volunteer_name'] ?? null,
         'volunteer_phone' => !empty($h['volunteer_phone']) ? full_phone(['phone' => $h['volunteer_phone'], 'country_code' => $h['volunteer_cc']]) : null,
         'zone_name' => $h['zone_name'] ?? null, 'return_date' => $h['return_date'] ?? null, 'handed_at' => $h['handed_at'],
@@ -170,7 +201,7 @@ function hajj_cart_public(array $h) {
 }
 function hajj_carts_sql($where) {
     return "SELECT hc.*, c.campaign_name, c.license_no, u.phone AS campaign_phone, u.country_code AS campaign_cc,
-                   v.full_name AS volunteer_name, v.phone AS volunteer_phone, v.country_code AS volunteer_cc, z.zone_name, r.return_date
+                   v.full_name AS volunteer_name, v.phone AS volunteer_phone, v.country_code AS volunteer_cc, v.first_aid AS volunteer_first_aid, z.zone_name, r.return_date
             FROM HAJJ_CART hc JOIN CAMPAIGN c ON c.campaign_id = hc.campaign_id JOIN `USER` u ON u.user_id = hc.campaign_id
             JOIN HAJJ_REQUEST r ON r.request_id = hc.request_id JOIN `ZONE` z ON z.zone_id = r.zone_id
             LEFT JOIN `USER` v ON v.user_id = hc.volunteer_id WHERE $where ORDER BY hc.cart_id";
@@ -183,10 +214,16 @@ function hajj_assign(array $campaign, $hc_id, array $d) {
     $phone = preg_replace('/[^0-9+]/', '', (string)($d['pilgrim_phone'] ?? '')) ?: null;
     $camp = mb_substr(trim(strip_tags((string)($d['camp_no'] ?? ''))), 0, 30) ?: null;
     $note = mb_substr(trim(strip_tags((string)($d['pilgrim_note'] ?? ''))), 0, 255) ?: null;
+    $nat = in_array($d['pilgrim_nationality'] ?? '', nationality_list(), true) ? $d['pilgrim_nationality'] : null;
+    $gender = in_array($d['pilgrim_gender'] ?? '', ['male', 'female'], true) ? $d['pilgrim_gender'] : null;
+    $age = (int)($d['pilgrim_age'] ?? 0); $age = $age >= 1 && $age <= 120 ? $age : null;
+    $cond = in_array($d['pilgrim_condition'] ?? '', condition_types(), true) ? $d['pilgrim_condition'] : null;
+    $acc = parse_access_needs($d['pilgrim_access'] ?? null);
     $vid = (int)($d['volunteer_id'] ?? 0) ?: null;
     if (mb_strlen($name) < 2) return [false, 'اكتب اسم الحاج.'];
     if ($vid && !row("SELECT 1 FROM HAJJ_VOLUNTEER WHERE volunteer_id = ? AND campaign_id = ? AND status = 'approved'", 'ii', [$vid, (int)$campaign['user_id']])) return [false, 'اختر متطوع معتمد من حملتكم.'];
-    q("UPDATE HAJJ_CART SET pilgrim_name = ?, pilgrim_phone = ?, camp_no = ?, pilgrim_note = ?, volunteer_id = ? WHERE hc_id = ?", 'ssssii', [$name, $phone, $camp, $note, $vid, (int)$hc_id]);
+    q("UPDATE HAJJ_CART SET pilgrim_name = ?, pilgrim_phone = ?, camp_no = ?, pilgrim_note = ?, pilgrim_nationality = ?, pilgrim_gender = ?, pilgrim_age = ?, pilgrim_condition = ?, pilgrim_access = ?, volunteer_id = ? WHERE hc_id = ?",
+      'ssssssissii', [$name, $phone, $camp, $note, $nat, $gender, $age, $cond, $acc, $vid, (int)$hc_id]);
     if ($vid && (int)$h['volunteer_id'] !== $vid) notify($vid, 'hajj', 'عربة جديدة معك', 'العربة #' . $h['cart_id'] . ' مع الحاج ' . $name . ($camp ? ' (مخيم ' . $camp . ')' : '') . '. تفقّدها يوميًا.');
     return [true, 'تم ربط العربة #' . $h['cart_id'] . ' بالحاج ' . $name . '.'];
 }
@@ -271,10 +308,10 @@ function campaign_dashboard(array $campaign) {
     $carts = array_map('hajj_cart_public', rows(hajj_carts_sql("hc.campaign_id = $cid AND hc.status = 'active'")));
     $requests = rows("SELECT r.*, z.zone_name, (SELECT COUNT(*) FROM HAJJ_CART h WHERE h.request_id = r.request_id AND h.status = 'active') AS active_carts
                       FROM HAJJ_REQUEST r JOIN `ZONE` z ON z.zone_id = r.zone_id WHERE r.campaign_id = ? ORDER BY r.request_id DESC LIMIT 30", 'i', [$cid]);
-    $vols = rows("SELECT hv.volunteer_id, hv.permit_no, hv.permit_type, hv.from_outside, hv.status, u.full_name, u.phone, u.country_code,
+    $vols = rows("SELECT hv.volunteer_id, hv.permit_no, hv.permit_type, hv.from_outside, hv.added_by_campaign, hv.status, u.full_name, u.email, u.phone, u.country_code, u.first_aid,
                          (SELECT COUNT(*) FROM HAJJ_CART h WHERE h.volunteer_id = hv.volunteer_id AND h.status = 'active') AS carts
                   FROM HAJJ_VOLUNTEER hv JOIN `USER` u ON u.user_id = hv.volunteer_id WHERE hv.campaign_id = ? ORDER BY hv.status = 'pending' DESC, u.full_name", 'i', [$cid]);
-    foreach ($vols as &$v) { $v['volunteer_id'] = (int)$v['volunteer_id']; $v['carts'] = (int)$v['carts']; $v['phone'] = full_phone($v); $v['from_outside'] = (bool)$v['from_outside']; $v['permit_label'] = permit_types()[$v['permit_type']] ?? $v['permit_type']; }
+    foreach ($vols as &$v) { $v['volunteer_id'] = (int)$v['volunteer_id']; $v['carts'] = (int)$v['carts']; $v['phone'] = full_phone($v); $v['from_outside'] = (bool)$v['from_outside']; $v['added_by_campaign'] = (bool)$v['added_by_campaign']; $v['first_aid'] = (bool)$v['first_aid']; $v['permit_label'] = permit_types()[$v['permit_type']] ?? $v['permit_type']; }
     unset($v);
     foreach ($requests as &$r) { foreach (['request_id', 'zone_id', 'carts_count', 'active_carts'] as $k) $r[$k] = (int)$r[$k]; }
     unset($r);
