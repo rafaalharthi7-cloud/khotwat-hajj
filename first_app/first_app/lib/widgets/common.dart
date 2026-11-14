@@ -313,9 +313,13 @@ String fmtTime(String? dt) {
   if (dt == null || dt.isEmpty) return '—';
   final d = DateTime.tryParse(dt.replaceFirst(' ', 'T'));
   if (d == null) return dt;
+  // اليوم = الساعة بس (حجز العمرة خلال ساعات)، أمس = «أمس» + الساعة، وغيره بالتاريخ
   final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
-  return '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')} '
-      '$h:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'ص' : 'م'}';
+  final clock = '${h.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'ص' : 'م'}';
+  final now = DateTime.now(), day = DateTime(d.year, d.month, d.day), today = DateTime(now.year, now.month, now.day);
+  if (day == today) return clock;
+  if (day == today.subtract(const Duration(days: 1))) return 'أمس $clock';
+  return '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')} $clock';
 }
 
 /// يغلف أي شاشة تحتاج تحميل من السيرفر: تحميل · خطأ مع إعادة المحاولة · سحب للتحديث

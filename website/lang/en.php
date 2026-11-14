@@ -26,6 +26,8 @@ return [
 'عنده خبرة بالإسعافات الأولية' => 'Has first-aid experience',
 'إسعافات أولية' => 'First aid', 'مهارات' => 'Skills', 'لغة الإشارة' => 'Sign language',
 'انضم كمتطوع' => 'Join as a volunteer',
+'{0} م' => '{0} PM', '{0} ص' => '{0} AM', 'أمس {0} م' => 'Yesterday {0} PM', 'أمس {0} ص' => 'Yesterday {0} AM',
+'{0}/{1}/{2} {3} م' => '{0}/{1}/{2} {3} PM', '{0}/{1}/{2} {3} ص' => '{0}/{1}/{2} {3} AM', 'آخر وقت للتسليم' => 'Hand over by',
 'المتصفح ما يدعم القراءة بصوت.' => 'This browser doesn\'t support reading aloud.',
 'حملة حج' => 'Hajj campaign',
 'عربات حجاج حملتك في موسم الحج' => 'Your campaign pilgrims\' carts during Hajj',

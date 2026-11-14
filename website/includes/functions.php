@@ -166,7 +166,15 @@ function csrf_check() {
         die('طلب غير صالح، أعد تحميل الصفحة');
     }
 }
-function fmt_time($dt) { return $dt ? date('Y/m/d h:i A', strtotime($dt)) : '—'; }
+// الوقت: اليوم = الساعة بس (حجز العمرة كله خلال ساعات)، أمس = «أمس» + الساعة، وغيره بالتاريخ
+function fmt_time($dt) {
+    if (!$dt) return '—';
+    $t = strtotime($dt);
+    $clock = date('h:i', $t) . ' ' . (date('G', $t) < 12 ? 'ص' : 'م');
+    if (date('Y-m-d', $t) === date('Y-m-d')) return $clock;
+    if (date('Y-m-d', $t) === date('Y-m-d', strtotime('-1 day'))) return 'أمس ' . $clock;
+    return date('Y/m/d', $t) . ' ' . $clock;
+}
 function fmt_duration($seconds) {
     $seconds = max(0, (int)$seconds);
     $h = intdiv($seconds, 3600); $m = intdiv($seconds % 3600, 60);

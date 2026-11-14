@@ -45,6 +45,7 @@ require_once 'includes/header.php';
             <?php endif; ?>
             <div class="summary-row"><span>وقت الحجز</span><strong><?php echo fmt_time($b['created_at']); ?></strong></div>
             <?php if ($b['picked_up_at']): ?><div class="summary-row"><span>وقت الاستلام</span><strong><?php echo fmt_time($b['picked_up_at']); ?></strong></div><?php endif; ?>
+            <?php if (!empty($b['due_at']) && in_array($st, ['active', 'overdue'], true)): ?><div class="summary-row"><span>آخر وقت للتسليم</span><strong><?php echo fmt_time($b['due_at']); ?></strong></div><?php endif; ?>
             <?php if ($b['ended_at']): ?><div class="summary-row"><span>وقت الانتهاء</span><strong><?php echo fmt_time($b['ended_at']); ?></strong></div><?php endif; ?>
             <?php if (($b['return_method'] ?? '') === 'handover' && $st === 'completed'): ?><div class="summary-row"><span>سُلّمت عند</span><strong><?php echo e(dropoff_label($b) ?: 'مكان الحاج'); ?></strong></div>
             <?php elseif ($b['return_zone_name']): ?><div class="summary-row"><span>أُرجعت إلى</span><strong><?php echo e($b['return_zone_name']); ?></strong></div><?php endif; ?>

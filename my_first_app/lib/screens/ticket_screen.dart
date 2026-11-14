@@ -172,6 +172,7 @@ class _TicketScreenState extends State<TicketScreen> {
             ],
             InfoRow('وقت الحجز', fmtTime(b.createdAt)),
             if (b.pickedUpAt != null) InfoRow('وقت الاستلام', fmtTime(b.pickedUpAt)),
+            if (b.dueAt != null && (b.status == 'active' || b.status == 'overdue')) InfoRow('آخر وقت للتسليم', fmtTime(b.dueAt)),
             if (b.endedAt != null) InfoRow('وقت الانتهاء', fmtTime(b.endedAt)),
             if (b.returnMethod == 'handover' && b.status == 'completed')
               InfoRow('سُلّمت عند', b.dropoffLabel ?? 'مكان الحاج')
