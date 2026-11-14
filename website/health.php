@@ -43,6 +43,9 @@ if ($conn instanceof mysqli) {
     $add(!$missing, 'جداول قاعدة البيانات (' . (count($need) - count($missing)) . ' من ' . count($need) . ')', $missing ? 'ناقص: ' . implode('، ', $missing) . ' — تتسوّى تلقائيًا أول ما تفتحين أي صفحة' : '');
     $extra = array_values(array_intersect(['COLLECTIONPOINT', 'PASSWORD_RESETS'], $tables));
     $add(!$extra, 'ما فيه جداول زايدة', $extra ? 'موجود: ' . implode('، ', $extra) . ' — تنشال تلقائيًا أول ما تفتحين أي صفحة' : '');
+    // جداول من نسخة قديمة للمشروع (أسماء بالجمع) ما يستخدمها النظام الحالي — تنحذف يدويًا بعد أخذ نسخة احتياطية
+    $old = array_values(array_diff($tables, $need, ['COLLECTIONPOINT', 'PASSWORD_RESETS']));
+    $add(!$old, 'جداول قديمة ما يستخدمها النظام', $old ? count($old) . ' جدول: ' . implode('، ', $old) . ' — خذي نسخة (Export) واحذفيها من phpMyAdmin' : '');
     $v = null; try { $v = $conn->query("SELECT v FROM APP_META WHERE k='schema_version'")->fetch_row()[0] ?? null; } catch (Throwable $ex) {}
     $want = preg_match("/SCHEMA_VERSION = '([^']+)'/", (string)@file_get_contents(__DIR__ . '/includes/schema.php'), $m) ? $m[1] : null;
     $add($v !== null && $v === $want, 'نسخة قاعدة البيانات', ($v ?: 'لم تُحدّث بعد') . ($want && $v !== $want ? ' — المطلوب ' . $want . '، افتحي الصفحة الرئيسية مرة وارجعي هنا' : ''));
