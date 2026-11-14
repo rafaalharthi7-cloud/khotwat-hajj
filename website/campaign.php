@@ -29,7 +29,7 @@ require_once 'includes/header.php';
 ?>
 <div class="ops-head">
     <div><h1 class="section-title"><i class="fa-solid fa-people-group"></i> <?php echo e($d['campaign']['campaign_name']); ?></h1>
-        <p class="muted">رقم حملتكم: <strong dir="ltr"><?php echo e($d['campaign']['license_no']); ?></strong> · أعطوه لمتطوعيكم عشان يسجّلون معكم</p></div>
+        <p class="muted">رقم حملتكم: <strong dir="ltr"><?php echo e($d['campaign']['license_no']); ?></strong> · أضيفوا متطوعيكم من قسم «متطوعو الحملة» تحت</p></div>
 </div>
 
 <?php if ($season['start']): ?>
@@ -55,10 +55,7 @@ require_once 'includes/header.php';
             <div class="summary-row"><span>الحاج</span><strong><?php echo $c['pilgrim_name'] ? e($c['pilgrim_name']) : '<span class="text-red">ما انربطت بحاج</span>'; ?></strong></div>
             <?php if ($c['camp_no']): ?><div class="summary-row"><span>المخيم</span><strong><?php echo e($c['camp_no']); ?></strong></div><?php endif; ?>
             <?php if ($c['pilgrim_phone']): ?><div class="summary-row"><span>جواله</span><strong dir="ltr"><?php echo e($c['pilgrim_phone']); ?></strong></div><?php endif; ?>
-            <?php $info = array_filter([$c['pilgrim_nationality'], $c['pilgrim_gender'] ? ($c['pilgrim_gender'] === 'male' ? 'ذكر' : 'أنثى') : null, $c['pilgrim_age'] ? $c['pilgrim_age'] . ' سنة' : null]);
-                  if ($info): ?><div class="summary-row"><span>بياناته</span><strong><?php echo e(implode(' · ', $info)); ?></strong></div><?php endif; ?>
-            <?php if ($c['pilgrim_condition']): ?><div class="summary-row"><span>الحالة الصحية</span><strong class="text-red"><?php echo e($c['pilgrim_condition']); ?></strong></div><?php endif; ?>
-            <?php if ($c['pilgrim_access_text']): ?><div class="summary-row"><span>التواصل</span><strong><?php echo e($c['pilgrim_access_text']); ?></strong></div><?php endif; ?>
+            <?php echo hajj_pilgrim_rows($c); ?>
             <div class="summary-row"><span>المتطوع</span><strong><?php echo e($c['volunteer_name'] ?: '—'); ?></strong></div>
             <?php if ($c['needs_replacement']): ?><p class="text-red small-text"><i class="fa-solid fa-triangle-exclamation"></i> بلّغتوا: <?php echo e($checkLabel[$c['last_check_status']]); ?>. فريق خطوة حاج بيجيب عربة بدالها.</p><?php endif; ?>
             <div class="check-row">

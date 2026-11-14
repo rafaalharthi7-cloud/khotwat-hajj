@@ -56,7 +56,7 @@ function in_tx(callable $fn) {
 // ---------------------------------------------------------------------
 function translate_status($status) {
     $map = [
-        'available' => 'متاحة', 'booked' => 'محجوزة', 'maintenance' => 'صيانة', 'lost' => 'مفقودة',
+        'available' => 'متاحة', 'booked' => 'محجوزة', 'maintenance' => 'صيانة', 'lost' => 'مفقودة', 'hajj' => 'مع حملة حج',
         'pending_pickup' => 'بانتظار الاستلام', 'active' => 'قيد الاستخدام', 'overdue' => 'لم تُسلَّم', 'handover' => 'بانتظار استلام المتطوع',
         'completed' => 'مكتمل', 'cancelled' => 'ملغي', 'expired' => 'انتهت مهلة الاستلام',
         'closed' => 'مغلقة', 'good' => 'جيدة', 'bad' => 'تحتاج فحص',
@@ -374,7 +374,7 @@ function update_profile($user_id, array $d) {
     if (strlen($phone) < 7 || strlen($phone) > 15) return [false, 'رقم الجوال غير صحيح.', null];
     $nat = array_key_exists('nationality', $d) ? (in_array($d['nationality'], nationality_list(), true) ? $d['nationality'] : null) : $u['nationality'];
     $gender = array_key_exists('gender', $d) ? (in_array($d['gender'], ['male', 'female'], true) ? $d['gender'] : null) : $u['gender'];
-    if ($u['role'] === 'driver') $gender = 'male';
+    if (in_array($u['role'], ['driver', 'hajj_volunteer'], true)) $gender = 'male';
     $photo = !empty($d['photo_url']) ? $d['photo_url'] : $u['photo_url'];
     if ($u['role'] === 'pilgrim') {
         if (!$nat) return [false, 'اختر الجنسية.', null];
@@ -515,6 +515,7 @@ function move_cart_to_zone($cart_id, $zone_id) {
     $c = row("SELECT status, zone_id FROM CART WHERE cart_id = ?", 'i', [(int)$cart_id]);
     if (!$c) return [false, 'العربة غير موجودة'];
     if ($c['status'] === 'booked') return [false, 'العربة محجوزة حاليًا ولا يمكن نقلها'];
+    if ($c['status'] === 'hajj') return [false, 'العربة في عهدة حملة حج. ترجع من صفحة «موسم الحج».'];
     if ((int)$zone_id === 0) {
         q("UPDATE CART SET zone_id = NULL WHERE cart_id = ?", 'i', [(int)$cart_id]);
         return [true, 'تم إخراج العربة من المنطقة'];
@@ -527,13 +528,12 @@ function move_cart_to_zone($cart_id, $zone_id) {
 }
 function add_carts_to_zone($conn, $zone_id, $count) {
     $count = max(1, min(50, (int)$count));
-    $z = row("SELECT zone_name, capacity, collection_point_id FROM `ZONE` WHERE zone_id = ?", 'i', [(int)$zone_id]);
+    $z = row("SELECT zone_name, capacity FROM `ZONE` WHERE zone_id = ?", 'i', [(int)$zone_id]);
     if (!$z) return [false, 'المنطقة غير موجودة'];
     $free = (int)$z['capacity'] - zone_cart_count($zone_id);
     if ($count > $free) return [false, 'المتبقي من الطاقة في «' . $z['zone_name'] . '» ' . max(0, $free) . ' فقط'];
     for ($i = 0; $i < $count; $i++) {
-        q("INSERT INTO CART (collection_point_id, status, light_status, zone_id) VALUES (?, 'available', 'green', ?)", 'ii',
-          [$z['collection_point_id'], (int)$zone_id]);
+        q("INSERT INTO CART (status, light_status, zone_id) VALUES ('available', 'green', ?)", 'i', [(int)$zone_id]);
     }
     return [true, "تمت إضافة $count عربة إلى «" . $z['zone_name'] . "»"];
 }

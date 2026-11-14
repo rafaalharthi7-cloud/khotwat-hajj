@@ -1,11 +1,12 @@
 <?php
 require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
-$me = require_role('pilgrim', 'driver', ...STAFF_ROLES);
+$me = require_role('pilgrim', 'driver', 'campaign', 'hajj_volunteer', ...STAFF_ROLES);
 $list = list_notifications($me['user_id'], 50);
 mark_notifications_read($me['user_id']);
 $icons = ['overdue' => 'triangle-exclamation', 'expired' => 'clock', 'driver' => 'hand-holding-heart', 'driver_request' => 'bell',
-          'volunteer' => 'user-check', 'staff' => 'id-badge', 'support' => 'headset', 'maintenance' => 'screwdriver-wrench', 'returned' => 'rotate-left', 'booking' => 'ticket'];
+          'volunteer' => 'user-check', 'staff' => 'id-badge', 'support' => 'headset', 'maintenance' => 'screwdriver-wrench', 'returned' => 'rotate-left', 'booking' => 'ticket',
+          'hajj' => 'kaaba', 'hajj_volunteer' => 'id-card', 'campaign' => 'people-group', 'collection' => 'location-dot', 'sos' => 'kit-medical'];
 $page_title = 'التنبيهات';
 require_once 'includes/header.php';
 ?>

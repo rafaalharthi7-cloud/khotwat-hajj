@@ -13,12 +13,14 @@
             <a href="about.php">من نحن</a>
             <a href="ratings.php">التقييمات</a>
         </div>
+        <?php if (!current_user()): ?>
         <div>
             <h4>الحساب</h4>
             <a href="login.php?portal=users">دخول الحجاج والمتطوعين</a>
             <a href="register.php?type=driver">انضم كمتطوع</a>
             <a href="login.php?portal=staff">مركز العمليات</a>
         </div>
+        <?php endif; ?>
         <div>
             <h4>تواصل معنا</h4>
             <a href="contact.php">الدعم والأسئلة الشائعة</a>
@@ -31,6 +33,13 @@
 </footer>
 
 <script>
+// الجداول على الجوال تنعرض كبطاقات: نكتب عنوان العمود قبل كل قيمة
+document.querySelectorAll('table.stack').forEach(function (t) {
+    var heads = Array.prototype.map.call(t.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+    t.querySelectorAll('tbody tr').forEach(function (tr) {
+        Array.prototype.forEach.call(tr.children, function (td, i) { if (heads[i] && !td.hasAttribute('colspan')) td.setAttribute('data-label', heads[i]); });
+    });
+});
 // بطاقة التواصل: صورة كبيرة + الجملة + اهتزاز (لو الجوال يدعمه)
 function khTalkFill(box, el) {
     var t = typeof el === 'string' ? el : el.dataset.phrase, ic = typeof el === 'string' ? '' : el.dataset.icon, c = typeof el === 'string' ? '' : el.style.getPropertyValue('--c');

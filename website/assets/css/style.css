@@ -441,6 +441,7 @@ textarea.form-control { resize: vertical; }
     .data-table.stack thead { display: none; }
     .data-table.stack tr { display: block; border-top: 1px solid var(--line); padding: 6px 0; }
     .data-table.stack td { display: block; border: 0; padding: 6px 12px; }
+    .data-table.stack td[data-label]::before { content: attr(data-label); display: block; font-size: .78rem; color: var(--muted); font-weight: 600; }
 }
 /* الإنجليزي (من اليسار لليمين): نقلب الأسهم */
 html[dir="ltr"] .fa-arrow-left, html[dir="ltr"] .fa-arrow-right, html[dir="ltr"] .fa-chevron-left, html[dir="ltr"] .fa-chevron-right,
@@ -533,3 +534,23 @@ html[data-contrast] .btn, html[data-contrast] .form-control { border-width: 2px;
 .talk-grid button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .talk-big, .talk-phrase { flex-direction: column; gap: 24px; }
 .talk-ic { display: inline-flex; align-items: center; justify-content: center; width: 180px; height: 180px; border-radius: 50%; color: #fff; font-size: 96px; }
+/* زر «راحتك» على الجوال: الشعار بس عشان ما يغطي المحتوى */
+@media (max-width: 600px) {
+    .a11y-fab { padding: 4px; } [dir="ltr"] .a11y-fab { padding: 4px; }
+    .a11y-fab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .a11y-fab img { width: 44px; height: 44px; }
+}
+/* المناطق والعربات */
+.admin-zones { max-width: 860px; margin: 0 auto; }
+.zone-item { padding: 0; margin-bottom: 10px; }
+.zone-item > summary { cursor: pointer; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; list-style: none; }
+.zone-item > summary::-webkit-details-marker { display: none; }
+.zone-item > summary::after { content: '\f107'; font-family: 'Font Awesome 6 Free'; font-weight: 900; margin-inline-start: auto; color: var(--muted); }
+.zone-item[open] > summary::after { content: '\f106'; }
+.zone-item > form { padding: 0 16px 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+.zone-counts { color: var(--muted); font-size: .85rem; }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.inline-form { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.inline-form .form-control { min-width: 0; flex: 1 1 140px; padding: 8px 10px; }
+.form-title.small { font-size: 1.05rem; }
+.admin-tools { margin-top: 14px; }

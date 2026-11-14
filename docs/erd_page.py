@@ -26,7 +26,7 @@ h1{margin:0;font-size:34pt;font-weight:700}
 .legend p{margin:0}.legend .small{color:#655D54;font-size:12pt}
 </style></head><body><div class="page">
 <div class="top"><h1>مخطط الكيانات والعلاقات (ERD) — خطوة حاج</h1></div>
-<p class="sub">قاعدة بيانات واحدة يستخدمها التطبيق والموقع · 23 جدول · العمرة طول السنة، وفي موسم الحج الخدمة لحملات الحج</p>
+<p class="sub">قاعدة بيانات واحدة يستخدمها التطبيق والموقع · 21 جدول · العمرة طول السنة، وفي موسم الحج الخدمة لحملات الحج</p>
 <div class="diag">SVG</div>
 <div class="legend">
   <div class="keys">

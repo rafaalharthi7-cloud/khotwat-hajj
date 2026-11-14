@@ -31,6 +31,7 @@ require_once 'includes/header.php';
         <div class="summary-row"><span>الحاج</span><strong><?php echo e($c['pilgrim_name'] ?: '—'); ?></strong></div>
         <?php if ($c['camp_no']): ?><div class="summary-row"><span>المخيم</span><strong><?php echo e($c['camp_no']); ?></strong></div><?php endif; ?>
         <?php if ($c['pilgrim_phone']): ?><div class="summary-row"><span>جواله</span><strong dir="ltr"><a href="tel:<?php echo e($c['pilgrim_phone']); ?>"><?php echo e($c['pilgrim_phone']); ?></a></strong></div><?php endif; ?>
+        <?php echo hajj_pilgrim_rows($c); ?>
         <?php if ($c['pilgrim_note']): ?><div class="summary-row access-row"><span>ملاحظة</span><strong><?php echo e($c['pilgrim_note']); ?></strong></div><?php endif; ?>
         <div class="summary-row"><span>نقطة الإرجاع</span><strong><?php echo e($c['zone_name']); ?> · <?php echo e($c['return_date']); ?></strong></div>
         <div class="check-row">

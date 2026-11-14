@@ -10,15 +10,13 @@ G={ # header, row1, row2 — ألوان تطبيق خطوة حاج
 B={'PK':'#A87552','FK':'#3F4935','UQ':'#655D54'}
 T=[
 ('USER','المستخدمون (حاج / دفّاع / موظف / حملة)','blue',[('PK','user_id','INT'),('','full_name','VARCHAR'),('UQ','email','VARCHAR'),('','password','VARCHAR (hash)'),('','phone','VARCHAR'),('','country_code','VARCHAR'),('','user_type','VARCHAR'),('','nationality','VARCHAR'),('','gender','VARCHAR'),('','has_condition','TINYINT'),('','condition_type','VARCHAR'),('','condition_note','VARCHAR'),('','blood_type','VARCHAR'),('','access_needs','VARCHAR'),('','first_aid','TINYINT'),('','photo_url','VARCHAR'),('','created_at','TIMESTAMP')]),
-('PASSWORD_RESETS','نسيت كلمة المرور','blue',[('PK','reset_id','INT'),('FK','user_id','→ USER'),('','token','VARCHAR'),('','expires_at','DATETIME'),('','used','TINYINT')]),
 ('API_TOKEN','جلسات التطبيق','blue',[('PK','token_id','INT'),('FK','user_id','→ USER'),('UQ','token_hash','CHAR(64)'),('','created_at','TIMESTAMP'),('','last_used_at','DATETIME'),('','expires_at','DATETIME')]),
 ('EMERGENCY_CONTACT','جهات اتصال الطوارئ','blue',[('PK','contact_id','INT'),('FK','user_id','→ USER'),('','contact_name','VARCHAR'),('','relation','VARCHAR'),('','country_code','VARCHAR'),('','contact_phone','VARCHAR'),('','created_at','TIMESTAMP')]),
 ('LOGIN_ATTEMPT','حماية تسجيل الدخول','blue',[('PK','k','CHAR(40)'),('','attempts','INT'),('','last_at','DATETIME')]),
 ('DRIVER','الدفّاع / المتطوع','purple',[('PK FK','driver_id','→ USER'),('','national_id','VARCHAR'),('','organization_name','VARCHAR'),('','sign_language','TINYINT'),('','status','VARCHAR'),('','is_online','TINYINT'),('FK','current_zone_id','→ ZONE'),('FK','approved_by','→ STAFF'),('','approved_at','DATETIME')]),
 ('STAFF','فريق العمل (الشركة)','purple',[('PK FK','staff_id','→ USER'),('','staff_role','VARCHAR'),('','status','VARCHAR'),('FK','zone_id','→ ZONE'),('','job_title','VARCHAR'),('FK','created_by','→ STAFF'),('','created_at','TIMESTAMP')]),
-('COLLECTIONPOINT','نقاط التجميع','green',[('PK','collection_point_id','INT'),('','name','VARCHAR'),('','area','VARCHAR'),('','lat','DOUBLE'),('','lng','DOUBLE')]),
-('ZONE','المناطق (أبواب الحرم والمشاعر)','green',[('PK','zone_id','INT'),('','zone_name','VARCHAR'),('','zone_type','VARCHAR'),('FK','collection_point_id','→ COLLECTIONPOINT'),('','lat','DOUBLE'),('','lng','DOUBLE'),('','capacity','INT'),('','status','VARCHAR'),('','condition_status','VARCHAR'),('UQ','qr_code','VARCHAR'),('','notes','VARCHAR'),('','created_at','TIMESTAMP')]),
-('CART','العربات (ملك خطوة حاج)','green',[('PK','cart_id','INT'),('FK','zone_id','→ ZONE'),('FK','collection_point_id','→ COLLECTIONPOINT'),('','status','VARCHAR'),('','light_status','VARCHAR'),('FK','donated_by','→ USER'),('','maintenance_note','VARCHAR'),('','maintenance_since','DATETIME'),('','created_at','TIMESTAMP')]),
+('ZONE','المناطق (أبواب الحرم والمشاعر)','green',[('PK','zone_id','INT'),('','zone_name','VARCHAR'),('','zone_type','VARCHAR'),('','lat','DOUBLE'),('','lng','DOUBLE'),('','capacity','INT'),('','status','VARCHAR'),('','condition_status','VARCHAR'),('UQ','qr_code','VARCHAR'),('','notes','VARCHAR'),('','created_at','TIMESTAMP')]),
+('CART','العربات (ملك خطوة حاج)','green',[('PK','cart_id','INT'),('FK','zone_id','→ ZONE'),('','status','VARCHAR'),('','light_status','VARCHAR'),('FK','donated_by','→ USER'),('','maintenance_note','VARCHAR'),('','maintenance_since','DATETIME'),('','created_at','TIMESTAMP')]),
 ('BOOKING','الحجوزات','orange',[('PK','booking_id','INT'),('FK','cart_id','→ CART'),('FK','renter_id','→ USER'),('FK','driver_id','→ DRIVER'),('FK','zone_id','→ ZONE'),('','status','VARCHAR'),('','driver_status','VARCHAR'),('','qr_token','VARCHAR'),('','created_at','TIMESTAMP'),('','pickup_deadline','DATETIME'),('','picked_up_at','DATETIME'),('','due_at','DATETIME'),('','overdue_at','DATETIME'),('','ended_at','DATETIME'),('','fault_flag','TINYINT'),('','dropoff_type','VARCHAR'),('FK','dropoff_zone_id','→ ZONE'),('','dropoff_place','VARCHAR')]),
 ('CART_COLLECTION','استلام العربة من مكان الحاج','orange',[('PK','collection_id','INT'),('FK','cart_id','→ CART'),('FK','from_zone_id','→ ZONE'),('FK','booking_id','→ BOOKING'),('FK','driver_id','→ DRIVER'),('','lat','DOUBLE'),('','lng','DOUBLE'),('','place_note','VARCHAR'),('','status','VARCHAR'),('','cart_condition','VARCHAR'),('FK','to_zone_id','→ ZONE'),('','created_at','TIMESTAMP'),('','assigned_at','DATETIME'),('','done_at','DATETIME')]),
 ('DRIVER_REQUEST','طلبات الدفّاع (بث لأقرب المتاحين)','orange',[('PK','request_id','INT'),('FK','booking_id','→ BOOKING'),('FK','driver_id','→ DRIVER'),('','status','VARCHAR'),('','offered_at','TIMESTAMP'),('','responded_at','DATETIME')]),
@@ -33,8 +31,8 @@ T=[
 ('HAJJ_CHECK','التفقّد اليومي (إجباري)','hajj',[('PK','check_id','INT'),('FK','hc_id','→ HAJJ_CART'),('','check_date','DATE'),('','status','VARCHAR'),('','note','VARCHAR'),('FK','checked_by','→ USER')]),
 ]
 E=[('USER','EMERGENCY_CONTACT','1:N'),('USER','DRIVER','1:1'),('USER','STAFF','1:1'),('USER','BOOKING','1:N'),('USER','NOTIFICATION','1:N'),('USER','SUPPORT_MESSAGE','1:N'),
-   ('USER','PASSWORD_RESETS','1:N'),('USER','API_TOKEN','1:N'),('USER','RATING','1:N'),('DRIVER','BOOKING','1:N'),('DRIVER','DRIVER_REQUEST','1:N'),
-   ('COLLECTIONPOINT','ZONE','1:N'),('ZONE','CART','1:N'),('ZONE','CART_COLLECTION','1:N'),('CART','CART_COLLECTION','1:N'),('DRIVER','CART_COLLECTION','1:N'),('BOOKING','CART_COLLECTION','1:0..1'),('ZONE','BOOKING','1:N'),('ZONE','STAFF','1:N'),('ZONE','DRIVER','1:N'),('ZONE','CART_RETURN','1:N'),
+   ('USER','API_TOKEN','1:N'),('USER','RATING','1:N'),('DRIVER','BOOKING','1:N'),('DRIVER','DRIVER_REQUEST','1:N'),
+   ('ZONE','CART','1:N'),('ZONE','CART_COLLECTION','1:N'),('CART','CART_COLLECTION','1:N'),('DRIVER','CART_COLLECTION','1:N'),('BOOKING','CART_COLLECTION','1:0..1'),('ZONE','BOOKING','1:N'),('ZONE','STAFF','1:N'),('ZONE','DRIVER','1:N'),('ZONE','CART_RETURN','1:N'),
    ('CART','BOOKING','1:N'),('BOOKING','CART_RETURN','1:0..1'),('BOOKING','DRIVER_REQUEST','1:N'),('BOOKING','RATING','1:N'),('BOOKING','NOTIFICATION','1:N'),
    ('STAFF','SUPPORT_MESSAGE','1:N'),
    ('USER','CAMPAIGN','1:1'),('CAMPAIGN','HAJJ_VOLUNTEER','1:N'),('CAMPAIGN','HAJJ_REQUEST','1:N'),('HAJJ_REQUEST','HAJJ_CART','1:N'),
@@ -62,8 +60,8 @@ dot+= [node(*t) for t in T]
 for a,b,l in E:
     dot.append(f'{a} -> {b} [constraint=false, xlabel=<<TABLE BORDER="1" COLOR="#655D54" CELLBORDER="0" CELLPADDING="3" STYLE="rounded" BGCOLOR="#FFFFFF"><TR><TD><FONT POINT-SIZE="13" COLOR="#292A27"><B> {l} </B></FONT></TD></TR></TABLE>>];')
 # columns (ranks) to mimic the old layout
-cols=[['USER','LOGIN_ATTEMPT'],['EMERGENCY_CONTACT','PASSWORD_RESETS','API_TOKEN','NOTIFICATION'],['DRIVER','STAFF','SUPPORT_MESSAGE'],
-      ['COLLECTIONPOINT','ZONE','CART'],['BOOKING','DRIVER_REQUEST'],['CART_RETURN','RATING','CART_COLLECTION'],['CAMPAIGN','HAJJ_VOLUNTEER','HAJJ_REQUEST'],['HAJJ_CART','HAJJ_CHECK']]
+cols=[['USER','LOGIN_ATTEMPT'],['EMERGENCY_CONTACT','API_TOKEN','NOTIFICATION'],['DRIVER','STAFF','SUPPORT_MESSAGE'],
+      ['ZONE','CART'],['BOOKING','DRIVER_REQUEST'],['CART_RETURN','RATING','CART_COLLECTION'],['CAMPAIGN','HAJJ_VOLUNTEER','HAJJ_REQUEST'],['HAJJ_CART','HAJJ_CHECK']]
 for c in cols:
     dot.append('{rank=same; '+'; '.join(c)+';}')
     for x,y in zip(c,c[1:]): dot.append(f'{x} -> {y} [style=invis, constraint=false];')

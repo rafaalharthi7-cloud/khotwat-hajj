@@ -29,7 +29,7 @@ class _ZonesScreenState extends State<ZonesScreen> {
 
   Future<void> _load() async {
     setState(() => future = () async {
-          final zones = (await Api.I.zones()).where((z) => !z.isBusPoint && !z.isHajjPoint).toList(); // نقاط الحافلات للتسليم فقط
+          final zones = (await Api.I.zones()).where((z) => !z.isBusPoint && !z.isHajjPoint && !(z.type == 'mashair' && z.status == 'closed')).toList(); // نقاط الحافلات للتسليم فقط، والمشاعر المغلقة ما تنعرض
           final (open, _) = await Api.I.booking();
           return (zones, open);
         }());

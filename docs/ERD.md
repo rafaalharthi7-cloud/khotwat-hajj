@@ -21,7 +21,6 @@ erDiagram
     ZONE ||--o{ BOOKING : "منطقة الاستلام"
     ZONE ||--o{ STAFF : "منطقة المشرف"
     ZONE ||--o{ DRIVER : "منطقة المتطوع الحالية"
-    COLLECTIONPOINT ||--o| ZONE : "نقطة التجميع"
     BOOKING ||--o| CART_RETURN : "ينتهي بإرجاع"
     ZONE ||--o{ CART_RETURN : "أُرجعت إلى"
     BOOKING ||--o{ DRIVER_REQUEST : "طلب دفّاع"
@@ -31,7 +30,6 @@ erDiagram
     USER ||--o{ RATING : "يقيّم"
     BOOKING ||--o{ RATING : "تقييم الحجز"
     USER ||--o{ SUPPORT_MESSAGE : "يراسل"
-    USER ||--o{ PASSWORD_RESETS : "يطلب"
     USER ||--o{ EMERGENCY_CONTACT : "جهات الطوارئ (حتى 3)"
     CART ||--o{ CART_COLLECTION : "تُستلم من مكان الحاج"
     ZONE ||--o{ CART_COLLECTION : "نقطة الحافلات (اختياري)"
@@ -87,18 +85,10 @@ erDiagram
         int created_by FK
         timestamp created_at
     }
-    COLLECTIONPOINT {
-        int collection_point_id PK
-        varchar name
-        varchar area
-        double lat
-        double lng
-    }
     ZONE {
         int zone_id PK
         varchar zone_name
         varchar zone_type "gate | district | mashair"
-        int collection_point_id FK
         double lat
         double lng
         int capacity "الطاقة القصوى"
@@ -110,7 +100,6 @@ erDiagram
     CART {
         int cart_id PK
         int zone_id FK
-        int collection_point_id FK
         varchar status "available | booked | maintenance | lost"
         varchar light_status "green | red | yellow"
         int donated_by FK
@@ -274,13 +263,6 @@ erDiagram
         char k PK "بريد + IP (مشفّر)"
         int attempts "5 محاولات خطأ = إيقاف 15 دقيقة"
         datetime last_at
-    }
-    PASSWORD_RESETS {
-        int reset_id PK
-        int user_id FK
-        varchar token
-        datetime expires_at
-        tinyint used
     }
 ```
 

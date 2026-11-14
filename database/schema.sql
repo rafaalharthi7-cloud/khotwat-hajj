@@ -28,21 +28,11 @@ CREATE TABLE IF NOT EXISTS `USER` (
     UNIQUE KEY uq_user_email (email)
 ) CHARACTER SET utf8mb4;
 
--- نقاط التجميع
-CREATE TABLE IF NOT EXISTS `COLLECTIONPOINT` (
-    collection_point_id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(150) NOT NULL,
-    area VARCHAR(150) NULL,
-    lat  DOUBLE NULL,
-    lng  DOUBLE NULL
-) CHARACTER SET utf8mb4;
-
 -- المناطق: كل منطقة لها طاقة قصوى وحالة و QR ثابت للاستلام والإرجاع
 CREATE TABLE IF NOT EXISTS `ZONE` (
     zone_id             INT AUTO_INCREMENT PRIMARY KEY,
     zone_name           VARCHAR(150) NOT NULL,
     zone_type           VARCHAR(12)  NOT NULL DEFAULT 'district',  -- gate | district | mashair | bus (نقطة حافلات: تسليم ذاتي فقط)
-    collection_point_id INT NULL,
     lat                 DOUBLE NULL,
     lng                 DOUBLE NULL,
     capacity            INT NOT NULL DEFAULT 20,
@@ -51,8 +41,7 @@ CREATE TABLE IF NOT EXISTS `ZONE` (
     qr_code             VARCHAR(20) NULL,
     notes               VARCHAR(255) NULL,
     created_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_zone_qr (qr_code),
-    CONSTRAINT fk_zone_cp FOREIGN KEY (collection_point_id) REFERENCES `COLLECTIONPOINT`(collection_point_id) ON DELETE SET NULL
+    UNIQUE KEY uq_zone_qr (qr_code)
 ) CHARACTER SET utf8mb4;
 
 -- المتطوعين (الدفّاعين): حساب يسوّيه المتطوع ويعتمده الأدمن
@@ -87,7 +76,6 @@ CREATE TABLE IF NOT EXISTS `STAFF` (
 CREATE TABLE IF NOT EXISTS `CART` (
     cart_id             INT AUTO_INCREMENT PRIMARY KEY,
     zone_id             INT NULL,
-    collection_point_id INT NULL,
     status              VARCHAR(20) NOT NULL DEFAULT 'available',  -- available | booked | maintenance | lost
     light_status        VARCHAR(10) NOT NULL DEFAULT 'green',      -- green | red | yellow
     donated_by          INT NULL,
@@ -337,11 +325,3 @@ CREATE TABLE IF NOT EXISTS `HAJJ_CHECK` (
     CONSTRAINT fk_check_hc FOREIGN KEY (hc_id) REFERENCES `HAJJ_CART`(hc_id) ON DELETE CASCADE
 ) CHARACTER SET utf8mb4;
 
-CREATE TABLE IF NOT EXISTS `PASSWORD_RESETS` (
-    reset_id   INT AUTO_INCREMENT PRIMARY KEY,
-    user_id    INT NOT NULL,
-    token      VARCHAR(64) NOT NULL,
-    expires_at DATETIME NOT NULL,
-    used       TINYINT(1) NOT NULL DEFAULT 0,
-    INDEX (token)
-) CHARACTER SET utf8mb4;

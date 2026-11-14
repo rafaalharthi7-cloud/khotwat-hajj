@@ -83,6 +83,8 @@ if (hajj_season()['active']) echo show_alert('في موسم الحج خدمة خ
             <?php echo show_alert('لا توجد مناطق حاليًا.', 'info'); ?>
         <?php endif; ?>
         <?php
+        // المشاعر المغلقة ما تنعرض (خدمة الحج للحملات من نقاط الحج)
+        $zones = array_values(array_filter($zones, function ($z) { return !in_array($z['zone_type'] ?? '', ['mashair', 'retired'], true) || $z['status'] !== 'closed'; }));
         $group_titles = ['gate' => 'أبواب الحرم', 'district' => 'الأحياء القريبة', 'mashair' => 'المشاعر المقدسة (الحج)'];
         $last_type = null;
         usort($zones, function ($a, $b) { $o = ['gate' => 0, 'district' => 1, 'mashair' => 2];

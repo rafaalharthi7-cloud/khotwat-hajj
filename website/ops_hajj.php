@@ -51,6 +51,7 @@ require_once 'includes/header.php';
             <?php if ($found): ?>
                 <div class="summary-row"><span>الحملة</span><strong><?php echo e($found['campaign_name']); ?> <small dir="ltr"><?php echo e($found['campaign_phone']); ?></small></strong></div>
                 <div class="summary-row"><span>الحاج</span><strong><?php echo e($found['pilgrim_name'] ?: 'ما انربطت بحاج'); ?><?php echo $found['camp_no'] ? ' · مخيم ' . e($found['camp_no']) : ''; ?></strong></div>
+                <?php echo hajj_pilgrim_rows($found); ?>
                 <?php if ($found['pilgrim_phone']): ?><div class="summary-row"><span>جوال الحاج</span><strong dir="ltr"><?php echo e($found['pilgrim_phone']); ?></strong></div><?php endif; ?>
                 <div class="summary-row"><span>المتطوع</span><strong><?php echo e($found['volunteer_name'] ?: '—'); ?> <small dir="ltr"><?php echo e($found['volunteer_phone'] ?? ''); ?></small></strong></div>
                 <div class="summary-row"><span>آخر تفقّد</span><strong><?php echo e($found['last_check_date'] ?: 'ما تفقّدت'); ?></strong></div>

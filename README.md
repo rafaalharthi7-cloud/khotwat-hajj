@@ -52,7 +52,7 @@
 
 ### هيكل المشروع
 ```
-database/schema.sql        قاعدة البيانات (23 جدول)
+database/schema.sql        قاعدة البيانات (21 جدول)
 website/                   الموقع
   includes/core.php        قواعد النظام (مشتركة مع التطبيق)
   includes/hajj.php        موسم الحج والحملات
@@ -125,7 +125,7 @@ When they finish, they do not need to go back: they hand the cart over where the
 
 ### Project structure
 ```
-database/schema.sql        the database (23 tables)
+database/schema.sql        the database (21 tables)
 website/                   the website
   includes/core.php        business rules (shared with the app)
   includes/hajj.php        Hajj season and campaigns

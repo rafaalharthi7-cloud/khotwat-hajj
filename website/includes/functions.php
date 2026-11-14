@@ -257,3 +257,13 @@ function talk_cards($cart_id = null, $handler = 'khA11y.showPhrase') {
     return $o . '</div>';
 }
 
+
+// بيانات حاج الحملة المختصرة (الجنسية والجنس والعمر، الحالة الصحية، طريقة التواصل) — للحملة والمتطوع والفريق
+function hajj_pilgrim_rows(array $c) {
+    $o = '';
+    $info = array_filter([$c['pilgrim_nationality'] ?? null, !empty($c['pilgrim_gender']) ? ($c['pilgrim_gender'] === 'male' ? 'ذكر' : 'أنثى') : null, !empty($c['pilgrim_age']) ? $c['pilgrim_age'] . ' سنة' : null]);
+    if ($info) $o .= '<div class="summary-row"><span>بياناته</span><strong>' . e(implode(' · ', $info)) . '</strong></div>';
+    if (!empty($c['pilgrim_condition'])) $o .= '<div class="summary-row"><span>الحالة الصحية</span><strong class="text-red"><i class="fa-solid fa-kit-medical"></i> ' . e($c['pilgrim_condition']) . '</strong></div>';
+    if (!empty($c['pilgrim_access_text'])) $o .= '<div class="summary-row access-row"><span>التواصل</span><strong>' . e($c['pilgrim_access_text']) . '</strong></div>';
+    return $o;
+}

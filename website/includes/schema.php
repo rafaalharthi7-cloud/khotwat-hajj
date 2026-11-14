@@ -4,7 +4,7 @@
 // المصدر الوحيد للجداول: database/schema.sql
 // الرقم SCHEMA_VERSION محفوظ في جدول APP_META، فالترقية تنفّذ مرة وحدة لكل قاعدة.
 // =====================================================================
-const SCHEMA_VERSION = '2026.11.14b';
+const SCHEMA_VERSION = '2026.11.15b';
 
 function ensure_schema($conn) {
     static $done = false;
@@ -33,7 +33,7 @@ function ensure_schema($conn) {
 // جداول من نسخة قديمة فيها ربط (Foreign Key) على جداول ما عادت مستخدمة (مثل USERS بدل USER) → نشيله
 function drop_stale_foreign_keys($conn) {
     $ours = ['USER', 'ZONE', 'CART', 'BOOKING', 'DRIVER', 'STAFF', 'CART_RETURN', 'DRIVER_REQUEST', 'NOTIFICATION', 'API_TOKEN',
-             'SUPPORT_MESSAGE', 'RATING', 'COLLECTIONPOINT', 'PASSWORD_RESETS', 'LOGIN_ATTEMPT', 'APP_META', 'EMERGENCY_CONTACT', 'CART_COLLECTION', 'CAMPAIGN', 'HAJJ_VOLUNTEER', 'HAJJ_REQUEST', 'HAJJ_CART', 'HAJJ_CHECK'];
+             'SUPPORT_MESSAGE', 'RATING', 'LOGIN_ATTEMPT', 'APP_META', 'EMERGENCY_CONTACT', 'CART_COLLECTION', 'CAMPAIGN', 'HAJJ_VOLUNTEER', 'HAJJ_REQUEST', 'HAJJ_CART', 'HAJJ_CHECK'];
     try {
         $r = $conn->query("SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS
                            WHERE CONSTRAINT_SCHEMA = DATABASE()");
@@ -52,7 +52,7 @@ function fix_table_case($conn) {
     $existing = [];
     $res = $conn->query("SHOW TABLES");
     while ($res && ($r = $res->fetch_row())) $existing[] = $r[0];
-    foreach (['USER', 'DRIVER', 'COLLECTIONPOINT', 'CART', 'BOOKING', 'ZONE', 'RATING', 'SUPPORT_MESSAGE', 'PASSWORD_RESETS'] as $want) {
+    foreach (['USER', 'DRIVER', 'COLLECTIONPOINT', 'CART', 'BOOKING', 'ZONE', 'RATING', 'SUPPORT_MESSAGE'] as $want) {
         if (in_array($want, $existing, true)) continue;
         foreach ($existing as $have) {
             if (strcasecmp($have, $want) === 0) { $conn->query("RENAME TABLE `$have` TO `$want`"); break; }
@@ -73,6 +73,26 @@ function run_schema_file($conn, $path) {
     }
 }
 
+function has_table($conn, $t) {
+    $r = $conn->query("SHOW TABLES LIKE '$t'");
+    return $r && $r->num_rows > 0;
+}
+
+// جداول ما عادت مستخدمة: نقاط التجميع (حلّت محلها المناطق) واستعادة كلمة المرور بالرابط (صارت عن طريق الدعم)
+function drop_unused_tables($conn) {
+    foreach (['ZONE', 'CART'] as $t) {
+        if (!has_column($conn, $t, 'collection_point_id')) continue;
+        try {
+            $r = $conn->query("SELECT CONSTRAINT_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$t' AND COLUMN_NAME = 'collection_point_id' AND REFERENCED_TABLE_NAME IS NOT NULL");
+            while ($r && ($x = $r->fetch_assoc())) { try { $conn->query("ALTER TABLE `$t` DROP FOREIGN KEY `{$x['CONSTRAINT_NAME']}`"); } catch (Throwable $e) {} }
+        } catch (Throwable $e) {}
+        try { $conn->query("ALTER TABLE `$t` DROP COLUMN collection_point_id"); } catch (Throwable $e) { error_log('khatwa drop column: ' . $e->getMessage()); }
+    }
+    foreach (['COLLECTIONPOINT', 'PASSWORD_RESETS'] as $t) {
+        try { $conn->query("DROP TABLE IF EXISTS `$t`"); } catch (Throwable $e) { error_log('khatwa drop table: ' . $e->getMessage()); }
+    }
+}
+
 function has_column($conn, $t, $c) {
     $r = $conn->query("SHOW COLUMNS FROM `$t` LIKE '$c'");
     return $r && $r->num_rows > 0;
@@ -87,7 +107,6 @@ function add_missing_columns($conn) {
                    'blood_type' => "VARCHAR(5) NULL", 'photo_url' => "VARCHAR(255) NULL", 'access_needs' => "VARCHAR(60) NULL",
                    'first_aid' => "TINYINT(1) NOT NULL DEFAULT 0",
                    'created_at' => "TIMESTAMP DEFAULT CURRENT_TIMESTAMP"],
-        'COLLECTIONPOINT' => ['lat' => "DOUBLE NULL", 'lng' => "DOUBLE NULL"],
         'ZONE' => ['zone_type' => "VARCHAR(12) NOT NULL DEFAULT 'district'", 'qr_code' => "VARCHAR(20) NULL"],
         // المتطوعين القدامى يعتبرون معتمدين؛ الجدد pending (يتغير الافتراضي تحت)
         'DRIVER' => ['organization_name' => "VARCHAR(150) NULL", 'national_id' => "VARCHAR(20) NULL", 'sign_language' => "TINYINT(1) NOT NULL DEFAULT 0",
@@ -152,20 +171,20 @@ function ensure_default_zones($conn) {
                           WHERE zone_name = ? AND zone_type = 'bus' AND NOT EXISTS (SELECT 1 FROM (SELECT zone_name FROM `ZONE`) t WHERE t.zone_name = ?)");
     foreach ($rename as $old => [$name, $lat, $lng]) { $rn->bind_param('sddss', $name, $lat, $lng, $old, $name); $rn->execute(); }
     $defaults = [
-        ['باب الملك عبدالعزيز', 'gate', 'available', 21.4219, 39.8221],
-        ['باب الملك فهد',       'gate', 'available', 21.4252, 39.8222],
-        ['باب الملك عبدالله',   'gate', 'available', 21.4280, 39.8268],
-        ['باب العمرة',          'gate', 'available', 21.4262, 39.8270],
-        ['باب الفتح',           'gate', 'available', 21.4268, 39.8295],
+        ['باب الملك عبدالعزيز', 'gate', 'available', 21.42075, 39.82610],
+        ['باب الملك فهد',       'gate', 'available', 21.42255, 39.82335],
+        ['باب الملك عبدالله',   'gate', 'available', 21.42740, 39.82570],
+        ['باب العمرة',          'gate', 'available', 21.42430, 39.82410],
+        ['باب الفتح',           'gate', 'available', 21.42460, 39.82710],
         ['منى',                 'mashair', 'closed', 21.4133, 39.8933],
         ['عرفات',               'mashair', 'closed', 21.3549, 39.9842],
         ['مزدلفة',              'mashair', 'closed', 21.3860, 39.9360],
         // محطات تنزيل الحافلات جنب الحرم فقط (اللي تنزّل الحجاج القادمين من خارج الحرم) — المواقع تقريبية، المديرة تعدّلها من «المناطق والعربات» — المواقع تقريبية، المديرة تعدّلها من «المناطق والعربات»
-        ['محطة باب علي - الغزة (العزيزية والعوالي وطريق الطائف)',   'bus', 'available', 21.4262, 39.8302],
-        ['محطة أجياد المصافي (جنوب الحرم وبرج الساعة)',            'bus', 'available', 21.4168, 39.8256],
-        ['محطة جبل الكعبة - جرول (طريق المدينة ومواقف الزاهر)',     'bus', 'available', 21.4318, 39.8196],
-        ['محطة الشبيكة (النقل الداخلي وقطار الحرمين)',              'bus', 'available', 21.4236, 39.8184],
-        ['محطة ريع بخش - وادي إبراهيم (الأحياء الشمالية والغربية)', 'bus', 'available', 21.4196, 39.8160],
+        ['محطة باب علي - الغزة (العزيزية والعوالي وطريق الطائف)',   'bus', 'available', 21.42450, 39.83050],
+        ['محطة أجياد المصافي (جنوب الحرم وبرج الساعة)',            'bus', 'available', 21.41700, 39.82680],
+        ['محطة جبل الكعبة - جرول (طريق المدينة ومواقف الزاهر)',     'bus', 'available', 21.42820, 39.82120],
+        ['محطة الشبيكة (النقل الداخلي وقطار الحرمين)',              'bus', 'available', 21.42280, 39.81950],
+        ['محطة ريع بخش - وادي إبراهيم (الأحياء الشمالية والغربية)', 'bus', 'available', 21.41800, 39.81950],
         // نقاط الحج (أمثلة — المديرة تعدّل): الحملات تستلم منها العربات عهدة وترجّعها لها
         ['نقطة خطوة حاج - العزيزية (منطقة الحملات)', 'hajj', 'available', 21.4053, 39.8784],
         ['نقطة خطوة حاج - منى (قرب الجمرات)',       'hajj', 'available', 21.4225, 39.8728],
@@ -184,6 +203,19 @@ function ensure_default_zones($conn) {
         try { $conn->query("DELETE FROM `ZONE` WHERE zone_id = $gid"); }
         catch (Throwable $e) { $conn->query("UPDATE `ZONE` SET status = 'closed', zone_type = 'retired', notes = 'محطة أُزيلت (مو محطة تنزيل جنب الحرم)' WHERE zone_id = $gid"); }
     }
+    // تصحيح مواقع الأبواب والمحطات: نحدّث فقط اللي ما عدّلته المديرة (لسا على الموقع القديم التقريبي)
+    $fix = [
+        'باب الملك عبدالعزيز' => [21.4219, 39.8221, 21.42075, 39.82610], 'باب الملك فهد' => [21.4252, 39.8222, 21.42255, 39.82335],
+        'باب الملك عبدالله' => [21.4280, 39.8268, 21.42740, 39.82570], 'باب العمرة' => [21.4262, 39.8270, 21.42430, 39.82410],
+        'باب الفتح' => [21.4268, 39.8295, 21.42460, 39.82710],
+        'محطة باب علي - الغزة (العزيزية والعوالي وطريق الطائف)' => [21.4262, 39.8302, 21.42450, 39.83050],
+        'محطة أجياد المصافي (جنوب الحرم وبرج الساعة)' => [21.4168, 39.8256, 21.41700, 39.82680],
+        'محطة جبل الكعبة - جرول (طريق المدينة ومواقف الزاهر)' => [21.4318, 39.8196, 21.42820, 39.82120],
+        'محطة الشبيكة (النقل الداخلي وقطار الحرمين)' => [21.4236, 39.8184, 21.42280, 39.81950],
+        'محطة ريع بخش - وادي إبراهيم (الأحياء الشمالية والغربية)' => [21.4196, 39.8160, 21.41800, 39.81950],
+    ];
+    $fx = $conn->prepare("UPDATE `ZONE` SET lat = ?, lng = ? WHERE zone_name = ? AND ABS(lat - ?) < 0.00005 AND ABS(lng - ?) < 0.00005");
+    foreach ($fix as $n => [$olat, $olng, $nlat, $nlng]) { $fx->bind_param('ddsdd', $nlat, $nlng, $n, $olat, $olng); $fx->execute(); }
     $chk = $conn->prepare("SELECT 1 FROM `ZONE` WHERE zone_name = ? LIMIT 1");
     $ins = $conn->prepare("INSERT INTO `ZONE` (zone_name, zone_type, status, lat, lng, capacity, notes) VALUES (?, ?, ?, ?, ?, ?, ?)");
     foreach ($defaults as $d) {
@@ -203,12 +235,16 @@ function ensure_default_zones($conn) {
         $up->bind_param('si', $code, $id); $up->execute();
     }
     // نقطة تجميع اسمها يحتوي اسم منطقة (مثل «موقف باب الفتح») → تنربط بنفس المنطقة
-    $conn->query("UPDATE `ZONE` z JOIN COLLECTIONPOINT cp ON cp.name LIKE CONCAT('%', z.zone_name, '%')
-                  SET z.collection_point_id = cp.collection_point_id
-                  WHERE z.collection_point_id IS NULL
-                    AND NOT EXISTS (SELECT 1 FROM (SELECT collection_point_id FROM `ZONE` WHERE collection_point_id IS NOT NULL) t WHERE t.collection_point_id = cp.collection_point_id)");
-    // عربات بدون منطقة → منطقة نقطة تجميعها
-    $conn->query("UPDATE CART c JOIN `ZONE` z ON z.collection_point_id = c.collection_point_id SET c.zone_id = z.zone_id WHERE c.zone_id IS NULL");
+    // قاعدة قديمة فيها «نقاط تجميع»: نربط عرباتها بالمناطق مرة وحدة، وبعدها نشيل الجدول (المناطق حلّت محله)
+    if (has_table($conn, 'COLLECTIONPOINT') && has_column($conn, 'ZONE', 'collection_point_id') && has_column($conn, 'CART', 'collection_point_id')) {
+        $conn->query("UPDATE `ZONE` z JOIN COLLECTIONPOINT cp ON cp.name LIKE CONCAT('%', z.zone_name, '%')
+                      SET z.collection_point_id = cp.collection_point_id
+                      WHERE z.collection_point_id IS NULL
+                        AND NOT EXISTS (SELECT 1 FROM (SELECT collection_point_id FROM `ZONE` WHERE collection_point_id IS NOT NULL) t WHERE t.collection_point_id = cp.collection_point_id)");
+        // عربات بدون منطقة → منطقة نقطة تجميعها
+        $conn->query("UPDATE CART c JOIN `ZONE` z ON z.collection_point_id = c.collection_point_id SET c.zone_id = z.zone_id WHERE c.zone_id IS NULL");
+    }
+    drop_unused_tables($conn);
     // حجوزات قديمة بدون منطقة استلام → منطقة عربتها
     $conn->query("UPDATE BOOKING b JOIN CART c ON c.cart_id = b.cart_id SET b.zone_id = c.zone_id WHERE b.zone_id IS NULL AND c.zone_id IS NOT NULL");
     // الطاقة لازم تكفي العربات الموجودة فعلًا

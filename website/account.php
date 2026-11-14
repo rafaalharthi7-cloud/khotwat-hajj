@@ -1,7 +1,7 @@
 <?php
 require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
-$me = require_role('pilgrim', 'driver', ...STAFF_ROLES);
+$me = require_role('pilgrim', 'driver', 'campaign', 'hajj_volunteer', ...STAFF_ROLES);
 $error = ''; $pwError = ''; $emError = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -57,11 +57,11 @@ require_once 'includes/header.php';
                 <input name="phone" class="form-control" inputmode="numeric" value="<?php echo $v('phone'); ?>" required>
             </div>
         </div>
-        <?php if (!is_staff_role($me['role'])): ?>
+        <?php if (in_array($me['role'], ['pilgrim', 'driver', 'hajj_volunteer'], true)): ?>
         <div class="grid-2">
             <div class="form-group"><label>الجنسية</label><select name="nationality" class="form-control"><option value="">اختر</option>
                 <?php foreach (nationality_list() as $n): ?><option <?php echo ($val['nationality'] ?? '') === $n ? 'selected' : ''; ?>><?php echo e($n); ?></option><?php endforeach; ?></select></div>
-            <?php if ($me['role'] === 'driver'): ?>
+            <?php if (in_array($me['role'], ['driver', 'hajj_volunteer'], true)): ?>
             <div class="form-group"><label>الجنس</label><input class="form-control" value="ذكر" disabled></div>
             <?php else: ?>
             <div class="form-group"><label>الجنس</label><select name="gender" class="form-control">
