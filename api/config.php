@@ -47,7 +47,9 @@ function api_bearer() {
 function api_auth(...$roles) {
     $u = api_user_from_token(api_bearer());
     if (!$u || ($u['role'] === 'driver' && $u['driver_account_status'] !== 'approved')
-        || (is_staff_role($u['role']) && ($u['staff_status'] ?? 'approved') !== 'approved')) api_out(false, 'انتهت الجلسة، سجّل دخولك من جديد.', [], 401);
+        || (is_staff_role($u['role']) && ($u['staff_status'] ?? 'approved') !== 'approved')
+        || ($u['role'] === 'campaign' && ($u['campaign_status'] ?? '') !== 'approved')
+        || ($u['role'] === 'hajj_volunteer' && ($u['hv_status'] ?? '') !== 'approved')) api_out(false, 'انتهت الجلسة، سجّل دخولك من جديد.', [], 401);
     if ($roles && !in_array($u['role'], $roles, true)) api_out(false, 'هذي الخدمة غير متاحة لنوع حسابك.', [], 403);
     return $u;
 }

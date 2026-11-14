@@ -1,10 +1,12 @@
 <?php
-// POST {type: pilgrim|driver|staff, (staff: staff_role, job_title) full_name, email, password, phone, country_code, nationality, gender,
+// POST {type: pilgrim|driver|staff|campaign|hajj_volunteer, (staff: staff_role, job_title) (campaign: campaign_name, license_no, pilgrims_count)
+//       (hajj_volunteer: permit_no, permit_type: work|hajj, license_no = رقم الحملة, from_outside) full_name, email, password, phone, country_code, nationality, gender,
 //       has_condition, condition_type, condition_note, blood_type | national_id, organization_name}
 require_once 'config.php';
 api_require_post();
 $in = api_input();
-$type = in_array($in['type'] ?? '', ['pilgrim', 'driver', 'staff'], true) ? $in['type'] : 'pilgrim';
+$type = in_array($in['type'] ?? '', ['pilgrim', 'driver', 'staff', 'campaign', 'hajj_volunteer'], true) ? $in['type'] : 'pilgrim';
+if ($type === 'hajj_volunteer') $type = 'hajjvol';
 unset($in['photo_url']);
 [$ok, $msg, $u] = register_user($in, $type);
 if (!$ok) api_out(false, $msg);

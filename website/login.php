@@ -8,12 +8,12 @@ if ($u = current_user()) redirect(home_for_role($u['role']));
 $type = $_GET['type'] ?? $_POST['type'] ?? '';
 if (($_GET['portal'] ?? '') === 'staff') $type = 'staff';                       // روابط قديمة
 if (($_GET['portal'] ?? '') === 'users' && !$type) $type = 'pilgrim';
-$type = in_array($type, ['pilgrim', 'driver', 'staff'], true) ? $type : '';
+$type = in_array($type, ['pilgrim', 'driver', 'staff', 'campaign', 'hajjvol'], true) ? $type : '';
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $type) {
     csrf_check();
-    [$ok, $msg, $user] = auth_login($_POST['email'] ?? '', $_POST['password'] ?? '', $type === 'staff' ? 'staff' : 'users', $type === 'staff' ? null : $type);
+    [$ok, $msg, $user] = auth_login($_POST['email'] ?? '', $_POST['password'] ?? '', $type === 'staff' ? 'staff' : 'users', $type === 'staff' ? null : ($type === 'hajjvol' ? 'hajj_volunteer' : $type));
     if ($ok) {
         login_session($user);
         $next = $_SESSION['after_login'] ?? '';
@@ -28,6 +28,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $type) {
 $types = [
     'pilgrim' => ['person-cane', 'حاج / معتمر', 'احجز عربة واستلمها بمسح QR'],
     'driver'  => ['hand-holding-heart', 'متطوع دفّاع', 'استقبل طلبات المساعدة وساعد الحجاج'],
+    'campaign' => ['people-group', 'حملة حج', 'عربات حجاج حملتك في موسم الحج'],
+    'hajjvol'  => ['id-card', 'متطوع حج', 'العربات والحجاج اللي معك'],
     'staff'   => ['building-shield', 'فريق خطوة حاج', 'مدير النظام · مشرف العربات · موظف الدعم'],
 ];
 $page_title = 'تسجيل الدخول';
@@ -67,6 +69,8 @@ require_once 'includes/header.php';
         <p class="auth-foot">
             <a href="forgot.php">نسيت كلمة المرور؟</a> ·
             <?php if ($type === 'driver'): ?>تبي تتطوع معنا؟ <a href="register.php?type=driver">قدّم طلب تطوع</a>
+            <?php elseif ($type === 'campaign'): ?>حملة جديدة؟ <a href="register.php?type=campaign">سجّل حملتك</a>
+            <?php elseif ($type === 'hajjvol'): ?>متطوع حج جديد؟ <a href="register.php?type=hajjvol">سجّل برقم تصريحك</a>
             <?php elseif ($type === 'staff'): ?>موظف جديد؟ <a href="register.php?type=staff">اطلب الانضمام لفريق العمل</a>
             <?php else: ?>ما عندك حساب؟ <a href="register.php?type=pilgrim">سجّل كحاج</a><?php endif; ?>
         </p>

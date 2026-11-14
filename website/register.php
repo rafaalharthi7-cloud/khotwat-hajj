@@ -4,7 +4,7 @@ require_once 'includes/functions.php';
 
 if ($u = current_user()) redirect(home_for_role($u['role']));
 $type = $_GET['type'] ?? $_POST['type'] ?? '';
-$type = in_array($type, ['pilgrim', 'driver', 'staff'], true) ? $type : '';
+$type = in_array($type, ['pilgrim', 'driver', 'staff', 'campaign', 'hajjvol'], true) ? $type : '';
 $first_admin = admin_count() === 0;
 $error = ''; $done = '';
 
@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $type) {
     if (($data['password'] ?? '') !== ($data['password2'] ?? '')) {
         $error = 'كلمتا المرور غير متطابقتين.';
     } else {
-        [$photo, $perr] = $type === 'staff' ? [null, null] : save_user_photo('photo');
+        [$photo, $perr] = in_array($type, ['staff', 'campaign', 'hajjvol'], true) ? [null, null] : save_user_photo('photo');
         if ($perr) $error = $perr;
         else {
             $data['photo_url'] = $photo;
@@ -29,6 +29,8 @@ $v = function ($k, $d = '') { return e($_POST[$k] ?? $d); };
 $types = [
     'pilgrim' => ['person-cane', 'حاج / معتمر', 'احجز عربة مجانًا، ومعها متطوع لو تحتاج'],
     'driver'  => ['hand-holding-heart', 'متطوع دفّاع', 'قدّم طلب تطوع، وبعد الاعتماد تستقبل طلبات المساعدة'],
+    'campaign' => ['people-group', 'حملة حج', 'سجّل حملتك، واطلب عربات لحجاجك في موسم الحج'],
+    'hajjvol'  => ['id-card', 'متطوع حج', 'برقم تصريحك ورقم الحملة اللي تخدم معها'],
     'staff'   => ['building-shield', 'فريق خطوة حاج', $first_admin ? 'أول حساب في الفريق يصير مدير النظام' : 'اطلب الانضمام، ويعتمدك مدير النظام'],
 ];
 $page_title = 'حساب جديد';
@@ -52,7 +54,7 @@ require_once 'includes/header.php';
     <a href="register.php" class="back-link"><i class="fa-solid fa-arrow-right"></i> تغيير نوع الحساب</a>
     <div class="form-card <?php echo $type === 'staff' ? 'staff-card' : ''; ?>">
         <div class="staff-head"><i class="fa-solid fa-<?php echo $icon; ?>"></i>
-            <div><h1 class="form-title"><?php echo $type === 'driver' ? 'طلب تطوع' : ($type === 'staff' ? ($first_admin ? 'حساب مدير النظام' : 'الانضمام لفريق العمل') : 'حساب حاج'); ?></h1><small class="muted"><?php echo e($desc); ?></small></div>
+            <div><h1 class="form-title"><?php echo ['driver' => 'طلب تطوع', 'campaign' => 'تسجيل حملة حج', 'hajjvol' => 'تسجيل متطوع حج'][$type] ?? ($type === 'staff' ? ($first_admin ? 'حساب مدير النظام' : 'الانضمام لفريق العمل') : 'حساب حاج'); ?></h1><small class="muted"><?php echo e($desc); ?></small></div>
         </div>
 
         <?php if ($done): ?>
@@ -64,13 +66,15 @@ require_once 'includes/header.php';
             </div>
         <?php else: ?>
         <?php if ($type === 'driver') echo show_alert('التطوع مجاني بالكامل. بعد إرسال الطلب يراجعه فريق خطوة حاج ويعتمده، وبعدها تدخل وتستقبل طلبات المساعدة.', 'info'); ?>
+        <?php if ($type === 'campaign') echo show_alert('في موسم الحج خدمة خطوة حاج للحملات فقط: تستلمون العربات عهدة من نقطة الحج، وتربطون كل عربة بحاج، وتتفقّدونها يوميًا. بعد التسجيل تعتمد إدارة خطوة حاج حملتكم.', 'info'); ?>
+        <?php if ($type === 'hajjvol') echo show_alert('للتطوع في المشاعر لازم يكون معك تصريح (تصريح عمل/تطوع من منصة «تصريح»، أو تصريح حج من نسك). اكتب رقمه ورقم الحملة اللي تخدم معها، والحملة تعتمدك.', 'info'); ?>
         <?php if ($type === 'staff' && $first_admin) echo show_alert('ما فيه مدير للنظام حتى الآن، فهذا الحساب بيكون «مدير النظام» مباشرة.', 'info'); ?>
         <?php if ($error) echo modal_alert([$error]); ?>
         <form method="POST" enctype="multipart/form-data">
             <?php echo csrf_field(); ?>
             <input type="hidden" name="type" value="<?php echo $type; ?>">
             <div class="grid-2">
-                <div class="form-group"><label>الاسم الكامل *</label><input name="full_name" class="form-control" value="<?php echo $v('full_name'); ?>" required minlength="3"></div>
+                <div class="form-group"><label><?php echo $type === 'campaign' ? 'اسم مشرف الحملة *' : 'الاسم الكامل *'; ?></label><input name="full_name" class="form-control" value="<?php echo $v('full_name'); ?>" required minlength="3"></div>
                 <div class="form-group"><label><?php echo $type === 'staff' ? 'البريد الوظيفي *' : 'البريد الإلكتروني *'; ?></label><input type="email" name="email" class="form-control" value="<?php echo $v('email'); ?>" required></div>
             </div>
             <div class="form-group"><label>رقم الجوال *</label>
@@ -82,7 +86,23 @@ require_once 'includes/header.php';
                 </div>
             </div>
 
-            <?php if ($type === 'staff'): ?>
+            <?php if ($type === 'campaign'): ?>
+                <div class="grid-2">
+                    <div class="form-group"><label>اسم الحملة *</label><input name="campaign_name" class="form-control" value="<?php echo $v('campaign_name'); ?>" required minlength="3"></div>
+                    <div class="form-group"><label>رقم الحملة / الترخيص *</label><input name="license_no" class="form-control" value="<?php echo $v('license_no'); ?>" required dir="ltr"></div>
+                </div>
+                <div class="form-group"><label>عدد حجاج الحملة (تقريبًا)</label><input type="number" min="0" name="pilgrims_count" class="form-control" value="<?php echo $v('pilgrims_count'); ?>"></div>
+            <?php elseif ($type === 'hajjvol'): ?>
+                <div class="grid-2">
+                    <div class="form-group"><label>رقم التصريح *</label><input name="permit_no" class="form-control" value="<?php echo $v('permit_no'); ?>" required dir="ltr"></div>
+                    <div class="form-group"><label>رقم الحملة اللي تخدم معها *</label><input name="license_no" class="form-control" value="<?php echo $v('license_no'); ?>" required dir="ltr"></div>
+                </div>
+                <div class="form-group"><label>نوع التصريح</label>
+                    <?php foreach (permit_types() as $k => $l): ?>
+                        <label class="choice choice-sm"><span><strong><?php echo e($l); ?></strong></span><input type="radio" name="permit_type" value="<?php echo $k; ?>" <?php echo ($_POST['permit_type'] ?? 'work') === $k ? 'checked' : ''; ?>></label>
+                    <?php endforeach; ?></div>
+                <label class="terms-check"><input type="checkbox" name="from_outside" value="1" <?php echo !empty($_POST['from_outside']) ? 'checked' : ''; ?>><span>أنا من خارج الحملة (متطوع معهم بس)</span></label>
+            <?php elseif ($type === 'staff'): ?>
                 <div class="grid-2">
                     <div class="form-group"><label>المسمى الوظيفي</label><input name="job_title" class="form-control" value="<?php echo $v('job_title'); ?>"></div>
                     <?php if (!$first_admin): ?>
@@ -127,7 +147,7 @@ require_once 'includes/header.php';
                 <?php echo password_field('password2', 'تأكيد كلمة المرور *', 'password2', 'minlength="8" autocomplete="new-password"'); ?>
             </div>
             <button class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-user-plus"></i>
-                <?php echo $type === 'driver' ? 'إرسال طلب التطوع' : ($type === 'staff' ? ($first_admin ? 'إنشاء حساب المدير' : 'إرسال طلب الانضمام') : 'إنشاء الحساب'); ?></button>
+                <?php echo $type === 'driver' || $type === 'hajjvol' ? 'إرسال طلب التطوع' : ($type === 'campaign' ? 'إرسال طلب التسجيل' : ($type === 'staff' ? ($first_admin ? 'إنشاء حساب المدير' : 'إرسال طلب الانضمام') : 'إنشاء الحساب')); ?></button>
         </form>
         <p class="auth-foot">عندك حساب؟ <a href="login.php?type=<?php echo $type; ?>">سجّل دخول</a></p>
         <?php endif; ?>

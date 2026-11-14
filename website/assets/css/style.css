@@ -165,7 +165,7 @@ textarea.form-control { resize: vertical; }
 .auth-wrap.wide-form { max-width: 640px; }
 .auth-heading { text-align: center; font-size: 1.9rem; color: var(--text); }
 .auth-sub { text-align: center; color: var(--muted); margin-bottom: 18px; }
-.portal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.portal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .portal-card { background: var(--card); border: 1px solid var(--line) !important; border-radius: 22px; padding: 28px 24px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px; color: var(--text); border: 2px solid transparent; transition: .15s; }
 .portal-card:hover { border-color: var(--primary); transform: translateY(-2px); }
 .portal-card strong { font-size: 1.3rem; font-family: 'Reem Kufi'; color: var(--text); }
@@ -479,3 +479,15 @@ html[data-contrast] .btn, html[data-contrast] .form-control { border-width: 2px;
 .talk-big { position: fixed; inset: 0; z-index: 120; background: var(--card); color: var(--text); display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; font-size: clamp(32px, 9vw, 64px); font-weight: 700; line-height: 1.4; cursor: pointer; }
 .talk-big[hidden] { display: none; }
 @media (max-width: 860px) { .a11y-btn span { display: none; } }
+
+/* ---------- موسم الحج ---------- */
+.hajj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.hajj-cart { display: flex; flex-direction: column; gap: 6px; }
+.hajj-cart.issue { border: 2px solid var(--red) !important; }
+.check-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.assign-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.pill { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--soft); white-space: nowrap; }
+.pill.ok { background: #E3E8DC; color: var(--olive); }
+.pill.bad { background: #F4DEDA; color: var(--red); }
+.pill.warn { background: var(--gold-light); color: #7A4E2E; }
+.alert-warning form { margin-inline-start: 8px; }

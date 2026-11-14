@@ -79,13 +79,15 @@ function current_role() { $u = current_user(); return $u ? $u['role'] : null; }
 function is_admin() { return current_role() === 'admin'; }
 function is_staff() { return is_staff_role(current_role()); }
 function home_for_role($role) {
-    return ['pilgrim' => 'profile.php', 'driver' => 'driver_requests.php', 'admin' => 'ops.php', 'supervisor' => 'ops.php', 'support' => 'ops.php'][$role] ?? 'index.php';
+    return ['pilgrim' => 'profile.php', 'driver' => 'driver_requests.php', 'admin' => 'ops.php', 'supervisor' => 'ops.php', 'support' => 'ops.php',
+            'campaign' => 'campaign.php', 'hajj_volunteer' => 'hajj_volunteer.php'][$role] ?? 'index.php';
 }
 // يمنع دخول الصفحة لغير الأدوار المسموحة
 function require_role(...$roles) {
     $u = current_user();
     if (!$u) {
-        $type = array_intersect($roles, STAFF_ROLES) && !in_array('pilgrim', $roles, true) ? 'staff' : (in_array('pilgrim', $roles, true) ? 'pilgrim' : 'driver');
+        $type = array_intersect($roles, STAFF_ROLES) && !in_array('pilgrim', $roles, true) ? 'staff' : (in_array('pilgrim', $roles, true) ? 'pilgrim'
+              : (in_array('campaign', $roles, true) ? 'campaign' : (in_array('hajj_volunteer', $roles, true) ? 'hajjvol' : 'driver')));
         $_SESSION['after_login'] = $_SERVER['REQUEST_URI'] ?? '';
         header('Location: login.php?type=' . $type); exit;
     }

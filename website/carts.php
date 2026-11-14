@@ -2,7 +2,7 @@
 require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
 
-$zones = array_values(array_filter(zone_overview($conn, false), function ($z) { return $z['zone_type'] !== 'bus'; })); // نقاط الحافلات للتسليم فقط
+$zones = array_values(array_filter(zone_overview($conn, false), function ($z) { return !in_array($z['zone_type'], ['bus', 'hajj'], true); })); // نقاط الحافلات للتسليم فقط
 $me = current_user();
 if ($me && $me['role'] !== 'pilgrim') redirect(home_for_role($me['role']));
 $open = $me ? open_booking_for_renter($me['user_id']) : null;
@@ -20,6 +20,7 @@ foreach ($zones as $z) {
                    'lng' => $z['lng'] !== null ? (float)$z['lng'] : null, 'ok' => (bool)$z['bookable']];
 }
 require_once 'includes/header.php';
+if (hajj_season()['active']) echo show_alert('في موسم الحج خدمة خطوة حاج متاحة لحملات الحج فقط (من ' . hajj_season()['start'] . ' إلى ' . hajj_season()['end'] . '). اطلب العربة من حملتك، أو سجّل حملتك من «حساب جديد ← حملة حج».', 'info');
 ?>
 <style>
 .kz-wrap{max-width:560px;margin:0 auto 24px;}

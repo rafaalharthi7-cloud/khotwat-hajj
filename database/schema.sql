@@ -249,6 +249,86 @@ CREATE TABLE IF NOT EXISTS `EMERGENCY_CONTACT` (
     CONSTRAINT fk_emergency_user FOREIGN KEY (user_id) REFERENCES `USER`(user_id) ON DELETE CASCADE
 ) CHARACTER SET utf8mb4;
 
+-- =====================================================================
+-- موسم الحج: الخدمة للحملات فقط
+-- الحملة تستلم عربات «عهدة» من نقطة حج (ZONE.zone_type = hajj) لأيام الحج،
+-- وكل عربة مربوطة بحاج معيّن ومتطوع حج، مع تفقّد يومي إجباري.
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS `CAMPAIGN` (
+    campaign_id     INT PRIMARY KEY,                                -- = USER.user_id (حساب الحملة)
+    campaign_name   VARCHAR(150) NOT NULL,
+    license_no      VARCHAR(30)  NOT NULL,                          -- رقم الحملة / الترخيص (يستخدمه متطوعو الحج للانضمام)
+    pilgrims_count  INT NULL,
+    status          VARCHAR(12) NOT NULL DEFAULT 'pending',         -- pending | approved | rejected | suspended
+    approved_by     INT NULL,
+    approved_at     DATETIME NULL,
+    UNIQUE KEY uq_campaign_license (license_no),
+    CONSTRAINT fk_campaign_user FOREIGN KEY (campaign_id) REFERENCES `USER`(user_id) ON DELETE CASCADE
+) CHARACTER SET utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `HAJJ_VOLUNTEER` (
+    volunteer_id    INT PRIMARY KEY,                                -- = USER.user_id
+    campaign_id     INT NOT NULL,                                   -- الحملة اللي تابع لها
+    permit_no       VARCHAR(30) NOT NULL,                           -- رقم التصريح
+    permit_type     VARCHAR(10) NOT NULL DEFAULT 'work',            -- work (تصريح عمل/تطوع) | hajj (حاج بتصريح نسك)
+    from_outside    TINYINT(1) NOT NULL DEFAULT 0,                  -- من خارج الحملة
+    status          VARCHAR(12) NOT NULL DEFAULT 'pending',         -- pending | approved | rejected (تعتمده الحملة)
+    created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_hv_user FOREIGN KEY (volunteer_id) REFERENCES `USER`(user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_hv_campaign FOREIGN KEY (campaign_id) REFERENCES `CAMPAIGN`(campaign_id) ON DELETE CASCADE
+) CHARACTER SET utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `HAJJ_REQUEST` (
+    request_id      INT AUTO_INCREMENT PRIMARY KEY,
+    campaign_id     INT NOT NULL,
+    zone_id         INT NOT NULL,                                   -- نقطة الاستلام والإرجاع (نقطة حج)
+    carts_count     INT NOT NULL,
+    pickup_date     DATE NOT NULL,
+    return_date     DATE NOT NULL,
+    status          VARCHAR(12) NOT NULL DEFAULT 'pending',         -- pending | approved | handed | returned | rejected | cancelled
+    note            VARCHAR(255) NULL,
+    created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    decided_by      INT NULL,
+    decided_at      DATETIME NULL,
+    CONSTRAINT fk_hr_campaign FOREIGN KEY (campaign_id) REFERENCES `CAMPAIGN`(campaign_id) ON DELETE CASCADE,
+    CONSTRAINT fk_hr_zone FOREIGN KEY (zone_id) REFERENCES `ZONE`(zone_id)
+) CHARACTER SET utf8mb4;
+
+-- كل عربة في عهدة الحملة: مع أي حاج ومع أي متطوع
+CREATE TABLE IF NOT EXISTS `HAJJ_CART` (
+    hc_id           INT AUTO_INCREMENT PRIMARY KEY,
+    request_id      INT NOT NULL,
+    campaign_id     INT NOT NULL,
+    cart_id         INT NOT NULL,
+    pilgrim_name    VARCHAR(100) NULL,
+    pilgrim_phone   VARCHAR(20) NULL,
+    camp_no         VARCHAR(30) NULL,                               -- رقم المخيم / الخيمة
+    pilgrim_note    VARCHAR(255) NULL,                              -- حالة صحية أو طريقة تواصل
+    volunteer_id    INT NULL,
+    status          VARCHAR(10) NOT NULL DEFAULT 'active',          -- active | returned | replaced | lost
+    handed_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    returned_at     DATETIME NULL,
+    last_check_date DATE NULL,
+    last_check_status VARCHAR(10) NULL,                             -- good | damaged | lost
+    INDEX idx_hc_cart (cart_id, status),
+    CONSTRAINT fk_hc_request FOREIGN KEY (request_id) REFERENCES `HAJJ_REQUEST`(request_id) ON DELETE CASCADE,
+    CONSTRAINT fk_hc_cart FOREIGN KEY (cart_id) REFERENCES `CART`(cart_id),
+    CONSTRAINT fk_hc_volunteer FOREIGN KEY (volunteer_id) REFERENCES `USER`(user_id) ON DELETE SET NULL
+) CHARACTER SET utf8mb4;
+
+-- التفقّد اليومي (إجباري): سجل لكل عربة كل يوم
+CREATE TABLE IF NOT EXISTS `HAJJ_CHECK` (
+    check_id        INT AUTO_INCREMENT PRIMARY KEY,
+    hc_id           INT NOT NULL,
+    check_date      DATE NOT NULL,
+    status          VARCHAR(10) NOT NULL,                           -- good | damaged | lost
+    note            VARCHAR(255) NULL,
+    checked_by      INT NULL,
+    created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_check_day (hc_id, check_date),
+    CONSTRAINT fk_check_hc FOREIGN KEY (hc_id) REFERENCES `HAJJ_CART`(hc_id) ON DELETE CASCADE
+) CHARACTER SET utf8mb4;
+
 CREATE TABLE IF NOT EXISTS `PASSWORD_RESETS` (
     reset_id   INT AUTO_INCREMENT PRIMARY KEY,
     user_id    INT NOT NULL,

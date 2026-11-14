@@ -4,7 +4,7 @@
 // المصدر الوحيد للجداول: database/schema.sql
 // الرقم SCHEMA_VERSION محفوظ في جدول APP_META، فالترقية تنفّذ مرة وحدة لكل قاعدة.
 // =====================================================================
-const SCHEMA_VERSION = '2026.11.8';
+const SCHEMA_VERSION = '2026.11.9';
 
 function ensure_schema($conn) {
     static $done = false;
@@ -33,7 +33,7 @@ function ensure_schema($conn) {
 // جداول من نسخة قديمة فيها ربط (Foreign Key) على جداول ما عادت مستخدمة (مثل USERS بدل USER) → نشيله
 function drop_stale_foreign_keys($conn) {
     $ours = ['USER', 'ZONE', 'CART', 'BOOKING', 'DRIVER', 'STAFF', 'CART_RETURN', 'DRIVER_REQUEST', 'NOTIFICATION', 'API_TOKEN',
-             'SUPPORT_MESSAGE', 'RATING', 'COLLECTIONPOINT', 'PASSWORD_RESETS', 'LOGIN_ATTEMPT', 'APP_META', 'EMERGENCY_CONTACT', 'CART_COLLECTION'];
+             'SUPPORT_MESSAGE', 'RATING', 'COLLECTIONPOINT', 'PASSWORD_RESETS', 'LOGIN_ATTEMPT', 'APP_META', 'EMERGENCY_CONTACT', 'CART_COLLECTION', 'CAMPAIGN', 'HAJJ_VOLUNTEER', 'HAJJ_REQUEST', 'HAJJ_CART', 'HAJJ_CHECK'];
     try {
         $r = $conn->query("SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS
                            WHERE CONSTRAINT_SCHEMA = DATABASE()");
@@ -151,14 +151,18 @@ function ensure_default_zones($conn) {
         ['نقطة حافلات الشبيكة',    'bus', 'available', 21.4229, 39.8195],
         ['نقطة حافلات الغزة',      'bus', 'available', 21.4295, 39.8300],
         ['نقطة حافلات جبل الكعبة', 'bus', 'available', 21.4290, 39.8215],
+        // نقاط الحج (أمثلة — المديرة تعدّل): الحملات تستلم منها العربات عهدة وترجّعها لها
+        ['نقطة خطوة حاج - العزيزية (منطقة الحملات)', 'hajj', 'available', 21.4053, 39.8784],
+        ['نقطة خطوة حاج - منى (قرب الجمرات)',       'hajj', 'available', 21.4225, 39.8728],
     ];
     $chk = $conn->prepare("SELECT 1 FROM `ZONE` WHERE zone_name = ? LIMIT 1");
     $ins = $conn->prepare("INSERT INTO `ZONE` (zone_name, zone_type, status, lat, lng, capacity, notes) VALUES (?, ?, ?, ?, ?, ?, ?)");
     foreach ($defaults as $d) {
         $chk->bind_param('s', $d[0]); $chk->execute();
         if ($chk->get_result()->num_rows === 0) {
-            $cap = $d[1] === 'bus' ? 15 : 20;
-            $note = $d[1] === 'bus' ? 'حافلات إلى مواقف السيارات والفنادق — مثال، عدّلي الاسم والموقع' : null;
+            $cap = $d[1] === 'bus' ? 15 : ($d[1] === 'hajj' ? 200 : 20);
+            $note = $d[1] === 'bus' ? 'حافلات إلى مواقف السيارات والفنادق — مثال، عدّلي الاسم والموقع'
+                  : ($d[1] === 'hajj' ? 'نقطة استلام وإرجاع عربات الحملات في موسم الحج — مثال، عدّلي الاسم والموقع' : null);
             $ins->bind_param('sssddis', $d[0], $d[1], $d[2], $d[3], $d[4], $cap, $note); $ins->execute();
         }
     }

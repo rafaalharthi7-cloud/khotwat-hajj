@@ -66,7 +66,8 @@ function translate_status($status) {
     return $map[$status] ?? $status;
 }
 function role_label($role) {
-    return ['pilgrim' => 'حاج', 'driver' => 'متطوع دفّاع', 'admin' => 'مدير النظام', 'supervisor' => 'مشرف العربات', 'support' => 'موظف الدعم'][$role] ?? $role;
+    return ['pilgrim' => 'حاج', 'driver' => 'متطوع دفّاع', 'admin' => 'مدير النظام', 'supervisor' => 'مشرف العربات', 'support' => 'موظف الدعم',
+            'campaign' => 'حملة حج', 'hajj_volunteer' => 'متطوع حج'][$role] ?? $role;
 }
 function driver_status_label($s) {
     return ['not_requested' => 'بدون دفّاع', 'searching' => 'جاري البحث عن متطوع',
@@ -132,11 +133,17 @@ const STAFF_ROLES = ['admin', 'supervisor', 'support'];
 
 function load_user($user_id) {
     $u = row("SELECT u.*, d.status AS driver_account_status, d.is_online, d.current_zone_id, d.national_id, d.organization_name,
-                     s.staff_role, s.status AS staff_status, s.zone_id AS staff_zone_id, s.job_title, sz.zone_name AS staff_zone_name
+                     s.staff_role, s.status AS staff_status, s.zone_id AS staff_zone_id, s.job_title, sz.zone_name AS staff_zone_name,
+                     c.campaign_name, c.license_no, c.status AS campaign_status, c.pilgrims_count,
+                     hv.campaign_id AS hv_campaign_id, hv.permit_no, hv.permit_type, hv.from_outside, hv.status AS hv_status,
+                     hc.campaign_name AS hv_campaign_name, hc.license_no AS hv_license_no
               FROM `USER` u
               LEFT JOIN DRIVER d ON d.driver_id = u.user_id
               LEFT JOIN STAFF s  ON s.staff_id = u.user_id
               LEFT JOIN `ZONE` sz ON sz.zone_id = s.zone_id
+              LEFT JOIN CAMPAIGN c ON c.campaign_id = u.user_id
+              LEFT JOIN HAJJ_VOLUNTEER hv ON hv.volunteer_id = u.user_id
+              LEFT JOIN CAMPAIGN hc ON hc.campaign_id = hv.campaign_id
               WHERE u.user_id = ?", 'i', [(int)$user_id]);
     if (!$u) return null;
     $u['role'] = user_role($u);
@@ -145,6 +152,8 @@ function load_user($user_id) {
 function user_role(array $u) {
     if (($u['user_type'] ?? '') === 'staff') return in_array($u['staff_role'] ?? '', STAFF_ROLES, true) ? $u['staff_role'] : 'supervisor';
     if (($u['user_type'] ?? '') === 'driver') return 'driver';
+    if (($u['user_type'] ?? '') === 'campaign') return 'campaign';
+    if (($u['user_type'] ?? '') === 'hajjvol') return 'hajj_volunteer';
     return 'pilgrim';
 }
 function is_staff_role($role) { return in_array($role, STAFF_ROLES, true); }
@@ -188,6 +197,9 @@ function user_public(array $u) {
         'current_zone_id' => isset($u['current_zone_id']) ? (int)$u['current_zone_id'] : null,
         'staff_zone_id' => isset($u['staff_zone_id']) ? (int)$u['staff_zone_id'] : null,
         'staff_zone_name' => $u['staff_zone_name'] ?? null, 'job_title' => $u['job_title'] ?? null,
+        'campaign_name' => $u['campaign_name'] ?? ($u['hv_campaign_name'] ?? null), 'license_no' => $u['license_no'] ?? ($u['hv_license_no'] ?? null),
+        'campaign_status' => $u['campaign_status'] ?? null, 'permit_no' => $u['permit_no'] ?? null, 'permit_type' => $u['permit_type'] ?? null,
+        'hajj_volunteer_status' => $u['hv_status'] ?? null,
         'permissions' => is_staff_role($u['role']) ? array_values(array_filter(['dashboard', 'resolve', 'maintenance', 'fleet', 'qr', 'support', 'volunteers', 'staff'], function ($p) use ($u) { return staff_can($u['role'], $p); })) : [],
     ];
 }
@@ -232,14 +244,23 @@ function auth_login($email, $password, $portal, $account_type = null) {
         if (($u['staff_status'] ?? 'approved') === 'rejected') return [false, 'لم يتم اعتماد طلب الانضمام لفريق العمل.', null];
     } else {
         if (is_staff_role($role)) return [false, 'هذا الحساب من فريق العمل. اختر «فريق خطوة حاج» وادخل.', null];
-        if ($account_type === 'pilgrim' && $role === 'driver') return [false, 'هذا الحساب مسجّل كمتطوع دفّاع. اختر «متطوع دفّاع» وادخل.', null];
-        if ($account_type === 'driver' && $role !== 'driver') return [false, 'هذا الحساب مسجّل كحاج. اختر «حاج» وادخل.', null];
+        $want = ['pilgrim' => 'pilgrim', 'driver' => 'driver', 'campaign' => 'campaign', 'hajj_volunteer' => 'hajj_volunteer'][$account_type] ?? null;
+        if ($want && $role !== $want) return [false, 'هذا الحساب مسجّل كـ«' . role_label($role) . '». اختر نوع الحساب الصحيح وادخل.', null];
     }
     if ($role === 'driver') {
         $ds = $u['driver_account_status'] ?? 'pending';
         if ($ds === 'pending')   return [false, 'طلب التطوع قيد المراجعة من إدارة خطوة حاج. بتقدر تدخل أول ما يتم اعتماده.', null];
         if ($ds === 'rejected')  return [false, 'نعتذر، لم يتم اعتماد طلب التطوع. للاستفسار تواصل مع الدعم.', null];
         if ($ds === 'suspended') return [false, 'حساب التطوع موقوف حاليًا. تواصل مع الدعم.', null];
+    }
+    if ($role === 'campaign') {
+        if (($u['campaign_status'] ?? '') === 'pending')   return [false, 'طلب تسجيل الحملة قيد المراجعة من إدارة خطوة حاج.', null];
+        if (($u['campaign_status'] ?? '') === 'rejected')  return [false, 'لم يتم اعتماد تسجيل الحملة. للاستفسار تواصل مع الدعم.', null];
+        if (($u['campaign_status'] ?? '') === 'suspended') return [false, 'حساب الحملة موقوف حاليًا. تواصل مع الدعم.', null];
+    }
+    if ($role === 'hajj_volunteer') {
+        if (($u['hv_status'] ?? '') === 'pending')  return [false, 'طلبك بانتظار اعتماد الحملة «' . ($u['hv_campaign_name'] ?? '') . '».', null];
+        if (($u['hv_status'] ?? '') === 'rejected') return [false, 'لم تعتمد الحملة طلبك.', null];
     }
     return [true, 'أهلًا ' . $u['full_name'], $u];
 }
@@ -256,7 +277,7 @@ function parse_condition(array $d) {
 
 // تسجيل حساب جديد: $type = pilgrim | driver | staff
 function register_user(array $d, $type) {
-    $type = in_array($type, ['pilgrim', 'driver', 'staff'], true) ? $type : 'pilgrim';
+    $type = in_array($type, ['pilgrim', 'driver', 'staff', 'campaign', 'hajjvol'], true) ? $type : 'pilgrim';
     $name  = mb_substr(trim(strip_tags($d['full_name'] ?? '')), 0, 100);
     $email = mb_strtolower(trim($d['email'] ?? ''));
     $pass  = (string)($d['password'] ?? '');
@@ -289,6 +310,8 @@ function register_user(array $d, $type) {
         if ($acc = parse_access_needs($d['access_needs'] ?? null)) q("UPDATE `USER` SET access_needs=? WHERE user_id=?", 'si', [$acc, $uid]);
         return [true, 'تم إنشاء حسابك بنجاح.', load_user($uid)];
     }
+
+    if ($type === 'campaign' || $type === 'hajjvol') return register_hajj_account($d, $type, $name, $email, $hash, $phone, $cc);
 
     if ($type === 'staff') {
         $first = admin_count() === 0;                       // أول حساب في الفريق = مدير النظام مباشرة
@@ -414,6 +437,7 @@ function zone_overview($conn = null, $only_bookable = false) {
 }
 function zone_block_reason(array $z) {
     if (($z['zone_type'] ?? '') === 'bus') return 'نقطة تسليم ذاتي (حافلات)';
+    if (($z['zone_type'] ?? '') === 'hajj') return 'نقطة حملات الحج';
     if ($z['status'] === 'closed') return (($z['zone_type'] ?? '') === 'mashair') ? 'تتوفر في موسم الحج' : 'مغلقة';
     if ($z['status'] === 'maintenance') return 'تحت الصيانة';
     if ($z['condition_status'] === 'bad') return 'تحتاج فحص';
@@ -573,7 +597,7 @@ function parse_dropoff($d, $pickup_zone_id) {
     if ($type === 'zone' || $type === 'bus') {
         if (!$zid && $type === 'zone') $zid = (int)$pickup_zone_id;
         $z = row("SELECT zone_type FROM `ZONE` WHERE zone_id = ? AND status <> 'closed'", 'i', [$zid]);
-        if (!$z) return [false, 'اختر مكان تسليم العربة.', null];
+        if (!$z || $z['zone_type'] === 'hajj') return [false, 'اختر مكان تسليم العربة.', null];
         if (($z['zone_type'] === 'bus') !== ($type === 'bus')) return [false, $type === 'bus' ? 'اختر نقطة حافلات.' : 'اختر منطقة عربات.', null];
         return [true, '', [$type, $zid, null]];
     }
@@ -581,7 +605,7 @@ function parse_dropoff($d, $pickup_zone_id) {
     return [true, '', [$type, null, $place]];
 }
 function zones_for_dropoff() {
-    return rows("SELECT zone_id, zone_name, zone_type, lat, lng FROM `ZONE` WHERE status <> 'closed' ORDER BY zone_type = 'bus', zone_id");
+    return rows("SELECT zone_id, zone_name, zone_type, lat, lng FROM `ZONE` WHERE status <> 'closed' AND zone_type <> 'hajj' ORDER BY zone_type = 'bus', zone_id");
 }
 
 // ---------- جهات اتصال الطوارئ (للحاج، حتى 3) ----------
@@ -675,8 +699,10 @@ function create_booking($user_id, $zone_id, $want_driver = false, $dropoff = nul
             : 'عندك حجز مفتوح (#' . $open['booking_id'] . '). أنهِه أول قبل حجز جديد.';
         return [false, $msg, booking_public($open)];
     }
-    $zone = row("SELECT zone_name FROM `ZONE` WHERE zone_id = ?", 'i', [(int)$zone_id]);
+    if (hajj_season()['active']) return [false, 'في موسم الحج خدمة خطوة حاج متاحة لحملات الحج فقط. تقدر تطلب العربة من حملتك.', null];
+    $zone = row("SELECT zone_name, zone_type FROM `ZONE` WHERE zone_id = ?", 'i', [(int)$zone_id]);
     if (!$zone) return [false, 'المنطقة غير موجودة.', null];
+    if (in_array($zone['zone_type'], ['bus', 'hajj'], true)) return [false, 'هذي النقطة مو للحجز، اختر باب من أبواب الحرم.', null];
     [$dok, $dmsg, $drop] = parse_dropoff($dropoff, $zone_id);
     if (!$dok) return [false, $dmsg, null];
 
@@ -737,6 +763,7 @@ function return_cart($user_id, $booking_id, $code, $condition = 'good', $note = 
     if (!in_array($b['status'], ['active', 'overdue'], true)) return [false, 'العربة مو مستلمة حاليًا.', booking_public($b)];
     $z = zone_by_code($code);
     if (!$z) return [false, 'الكود غير صحيح. امسح QR المنطقة الموجود في نقطة الإرجاع.', null];
+    if ($z['zone_type'] === 'hajj') return [false, 'هذي نقطة حملات الحج. رجّع العربة لأي باب حرم.', null];
     return finish_booking($b, $z, $user_id, 'zone_qr', $condition, $note);
 }
 
@@ -917,10 +944,10 @@ function collection_finish($driver_id, $collection_id, $code = '') {
         if (!$z) return [false, 'الكود غير صحيح. امسح QR المنطقة الموجود في نقطة الإرجاع.', null];
     } else {
         $z = row("SELECT z.* FROM DRIVER d JOIN `ZONE` z ON z.zone_id = d.current_zone_id WHERE d.driver_id = ?", 'i', [(int)$driver_id]);
-        if (!$z || $z['zone_type'] === 'bus' || $z['status'] === 'closed' || !zone_has_room($z['zone_id'], $c['cart_id'])) {
+        if (!$z || in_array($z['zone_type'], ['bus', 'hajj'], true) || $z['status'] === 'closed' || !zone_has_room($z['zone_id'], $c['cart_id'])) {
             $from = $z ?: ['zone_id' => 0, 'lat' => $c['lat'], 'lng' => $c['lng']];
             $z = null;
-            foreach (rows("SELECT * FROM `ZONE` WHERE status <> 'closed' AND zone_type <> 'bus'") as $cand) {
+            foreach (rows("SELECT * FROM `ZONE` WHERE status <> 'closed' AND zone_type NOT IN ('bus','hajj')") as $cand) {
                 if (!zone_has_room($cand['zone_id'], $c['cart_id'])) continue;
                 if (!$z || zone_distance2($from, $cand) < zone_distance2($from, $z)) $z = $cand;
             }
@@ -1061,6 +1088,7 @@ function driver_respond($driver_id, $request_id, $accept) {
 function run_housekeeping() {
     static $ran = false;
     if ($ran) return; $ran = true;
+    hajj_check_reminders();
 
     // 1) حجز ما تأكد استلامه خلال 30 دقيقة → ينلغي والعربة ترجع متاحة
     foreach (rows("SELECT booking_id, cart_id, renter_id, driver_id FROM BOOKING WHERE status='pending_pickup' AND pickup_deadline < NOW()") as $b) {
@@ -1369,3 +1397,5 @@ function api_user_from_token($raw) {
 function api_revoke_token($raw) {
     q("DELETE FROM API_TOKEN WHERE token_hash = ?", 's', [hash('sha256', (string)$raw)]);
 }
+
+require_once __DIR__ . '/hajj.php';

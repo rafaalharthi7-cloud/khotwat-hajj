@@ -2,6 +2,7 @@
 require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
 $zones = array_map('zone_public', zone_overview());
+$zones = array_values(array_filter($zones, function ($z) { return $z['zone_type'] !== 'hajj'; }));
 $haram = array_values(array_filter($zones, function ($z) { return !in_array($z['zone_type'], ['mashair', 'bus'], true); }));
 $bus = array_values(array_filter($zones, function ($z) { return $z['zone_type'] === 'bus'; }));
 $mashair = array_values(array_filter($zones, function ($z) { return $z['zone_type'] === 'mashair'; }));

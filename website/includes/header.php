@@ -49,6 +49,13 @@ try { var a = JSON.parse(localStorage.getItem('kh_a11y') || '{}'); if (a.size) d
                 <?php if (staff_can($__role, 'staff')) echo nav_link('ops_staff.php', 'id-badge', 'فريق العمل', $__page); ?>
                 <?php if (staff_can($__role, 'fleet')) echo nav_link('admin_zones.php', 'sliders', 'المناطق والعربات', $__page); ?>
                 <?php if (staff_can($__role, 'qr')) echo nav_link('ops_qr.php', 'qrcode', 'رموز QR', $__page); ?>
+                <?php if (staff_can($__role, 'fleet')) echo nav_link('ops_hajj.php', 'kaaba', 'موسم الحج', $__page); ?>
+            <?php elseif ($__role === 'campaign'): ?>
+                <?php echo nav_link('campaign.php', 'people-group', 'لوحة الحملة', $__page); ?>
+                <?php echo nav_link('contact.php', 'headset', t('nav_support'), $__page); ?>
+            <?php elseif ($__role === 'hajj_volunteer'): ?>
+                <?php echo nav_link('hajj_volunteer.php', 'id-card', 'عرباتي', $__page); ?>
+                <?php echo nav_link('contact.php', 'headset', t('nav_support'), $__page); ?>
             <?php elseif ($__role === 'driver'): ?>
                 <?php echo nav_link('driver_requests.php', 'hand-holding-heart', t('nav_driver_requests'), $__page); ?>
                 <?php echo nav_link('map.php', 'map-location-dot', t('nav_map'), $__page); ?>
