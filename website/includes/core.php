@@ -457,7 +457,6 @@ function zone_overview($conn = null, $only_bookable = false) {
 }
 function zone_block_reason(array $z) {
     if (($z['zone_type'] ?? '') === 'bus') return 'نقطة تسليم ذاتي (حافلات)';
-    if (($z['zone_type'] ?? '') === 'hotel') return 'فندق (تسليم فقط)';
     if (($z['zone_type'] ?? '') === 'hajj') return 'نقطة حملات الحج';
     if ($z['status'] === 'closed') return (($z['zone_type'] ?? '') === 'mashair') ? 'تتوفر في موسم الحج' : 'مغلقة';
     if ($z['status'] === 'maintenance') return 'تحت الصيانة';
@@ -480,7 +479,7 @@ function zone_public(array $z) {
     ];
 }
 function zone_by_code($code) {
-    if (!preg_match('/KZ[0-9A-Z]{4,18}/i', (string)$code, $m)) return null;
+    if (!preg_match('/K[ZC][0-9A-Z]{4,18}/i', (string)$code, $m)) return null;
     return row("SELECT * FROM `ZONE` WHERE qr_code = ?", 's', [strtoupper($m[0])]);
 }
 function zone_distance2($a, $b) {
@@ -537,6 +536,8 @@ function add_carts_to_zone($conn, $zone_id, $count) {
     if ($count > $free) return [false, 'المتبقي من الطاقة في «' . $z['zone_name'] . '» ' . max(0, $free) . ' فقط'];
     for ($i = 0; $i < $count; $i++) {
         q("INSERT INTO CART (status, light_status, zone_id) VALUES ('available', 'green', ?)", 'i', [(int)$zone_id]);
+        global $conn; $nid = (int)$conn->insert_id;
+        q("UPDATE CART SET qr_code = ? WHERE cart_id = ?", 'si', ['KC' . $nid . strtoupper(bin2hex(random_bytes(3))), $nid]);
     }
     return [true, "تمت إضافة $count عربة إلى «" . $z['zone_name'] . "»"];
 }
@@ -611,10 +612,7 @@ function dropoff_label(array $b) {
     $t = $b['dropoff_type'] ?? null;
     if (!$t) return null;
     if ($t === 'zone' || $t === 'bus') return $b['dropoff_zone_name'] ?? null;
-    if ($t === 'hotel') {
-        if (!empty($b['dropoff_zone_name'])) return $b['dropoff_zone_name'];   // فندق من القائمة
-        $p = (string)($b['dropoff_place'] ?? ''); return mb_strpos($p, 'فندق') === 0 ? $p : 'فندق ' . $p;
-    }
+    if ($t === 'hotel') { $p = (string)($b['dropoff_place'] ?? ''); return mb_strpos($p, 'فندق') === 0 ? $p : 'فندق ' . $p; }
     return $b['dropoff_place'] ?? null;
 }
 // يتحقق من اختيار الحاج ويرجع [ok, msg, [type, zone_id, place]]
@@ -627,21 +625,15 @@ function parse_dropoff($d, $pickup_zone_id) {
     if ($type === 'zone' || $type === 'bus') {
         if (!$zid && $type === 'zone') $zid = (int)$pickup_zone_id;
         $z = row("SELECT zone_type FROM `ZONE` WHERE zone_id = ? AND status <> 'closed'", 'i', [$zid]);
-        if (!$z || in_array($z['zone_type'], ['hajj', 'hotel'], true)) return [false, 'اختر مكان تسليم العربة.', null];
+        if (!$z || $z['zone_type'] === 'hajj') return [false, 'اختر مكان تسليم العربة.', null];
         if (($z['zone_type'] === 'bus') !== ($type === 'bus')) return [false, $type === 'bus' ? 'اختر نقطة حافلات.' : 'اختر منطقة عربات.', null];
         return [true, '', [$type, $zid, null]];
     }
-    // فندق من قائمة الفنادق حول الحرم (له موقع محفوظ)، أو فندق ثاني يكتب اسمه
-    if ($type === 'hotel' && $zid > 0) {
-        $z = row("SELECT zone_type FROM `ZONE` WHERE zone_id = ? AND status <> 'closed'", 'i', [$zid]);
-        if (!$z || $z['zone_type'] !== 'hotel') return [false, 'اختر الفندق من القائمة أو اكتب اسمه.', null];
-        return [true, '', ['hotel', $zid, null]];
-    }
-    if (mb_strlen($place) < 2) return [false, $type === 'hotel' ? 'اختر الفندق من القائمة أو اكتب اسمه.' : 'اكتب وصف مكان التسليم.', null];
+    if (mb_strlen($place) < 2) return [false, $type === 'hotel' ? 'اكتب اسم الفندق.' : 'اكتب وصف مكان التسليم.', null];
     return [true, '', [$type, null, $place]];
 }
 function zones_for_dropoff() {
-    return rows("SELECT zone_id, zone_name, zone_type, lat, lng FROM `ZONE` WHERE status <> 'closed' AND zone_type <> 'hajj' ORDER BY zone_type = 'hotel', zone_type = 'bus', zone_name");
+    return rows("SELECT zone_id, zone_name, zone_type, lat, lng FROM `ZONE` WHERE status <> 'closed' AND zone_type <> 'hajj' ORDER BY zone_type = 'bus', zone_id");
 }
 
 // ---------- جهات اتصال الطوارئ (للحاج، حتى 3) ----------
@@ -741,7 +733,7 @@ function create_booking($user_id, $zone_id, $want_driver = false, $dropoff = nul
     if (hajj_season()['active']) return [false, 'في موسم الحج خدمة خطوة حاج متاحة لحملات الحج فقط. تقدر تطلب العربة من حملتك.', null];
     $zone = row("SELECT zone_name, zone_type FROM `ZONE` WHERE zone_id = ?", 'i', [(int)$zone_id]);
     if (!$zone) return [false, 'المنطقة غير موجودة.', null];
-    if (in_array($zone['zone_type'], ['bus', 'hajj', 'hotel'], true)) return [false, 'هذي النقطة مو للحجز، اختر باب من أبواب الحرم.', null];
+    if (in_array($zone['zone_type'], ['bus', 'hajj'], true)) return [false, 'هذي النقطة مو للحجز، اختر باب من أبواب الحرم.', null];
     [$dok, $dmsg, $drop] = parse_dropoff($dropoff, $zone_id);
     if (!$dok) return [false, $dmsg, null];
 
@@ -846,7 +838,7 @@ function handover_here($user_id, $booking_id, $lat = null, $lng = null, $conditi
     });
     if (!$cid) return [false, 'تم إنهاء هذا الحجز من قبل.', booking_public(booking_detail($b['booking_id']))];
     if ($b['driver_id']) {
-        if ((int)$b['driver_id'] !== (int)$user_id) notify((int)$b['driver_id'], 'collection', 'أكّد استلام العربة', 'الحاج يبي يسلّمك العربة #' . $b['cart_id'] . ' عند «' . $place . '». استلمها واضغط «استلمت العربة».', (int)$b['booking_id']);
+        if ((int)$b['driver_id'] !== (int)$user_id) notify((int)$b['driver_id'], 'collection', 'أكّد استلام العربة', 'الحاج يبي يسلّمك العربة #' . $b['cart_id'] . ' عند «' . $place . '». استلمها وامسح QR العربة.', (int)$b['booking_id']);
         $msg = 'طلبنا من متطوعك ' . $b['driver_name'] . ' يستلم العربة. انتظر لين يأكد الاستلام، وبعدها تقدر تمشي.';
     } else {
         $n = notify_collection_drivers_at($lat, $lng, $place, (int)$b['cart_id'], $zone_id);
@@ -978,7 +970,7 @@ function collection_accept($driver_id, $collection_id) {
     if ($r->affected_rows !== 1) return [false, 'أخذها متطوع ثاني.', null];
     $c = row("SELECT cc.booking_id, cc.cart_id, b.renter_id FROM CART_COLLECTION cc LEFT JOIN BOOKING b ON b.booking_id = cc.booking_id WHERE cc.collection_id = ?", 'i', [(int)$collection_id]);
     if ($c && $c['renter_id']) notify((int)$c['renter_id'], 'collection', 'متطوع في الطريق', $u['full_name'] . ' جاي يستلم العربة #' . $c['cart_id'] . ' (جواله ' . full_phone($u) . '). انتظره عند العربة.', (int)$c['booking_id']);
-    return [true, 'المهمة لك: افتح «الطريق» وتوجّه لمكان العربة، وأول ما تستلمها اضغط «استلمت العربة».', null];
+    return [true, 'المهمة لك: افتح «الطريق» وتوجّه لمكان الحاج، وأول ما تستلم العربة امسح QR الملصق عليها.', null];
 }
 function collection_release($driver_id, $collection_id) {
     q("UPDATE CART_COLLECTION SET status='waiting', driver_id=NULL, assigned_at=NULL WHERE collection_id=? AND driver_id=? AND status='assigned'", 'ii', [(int)$collection_id, (int)$driver_id]);
@@ -986,25 +978,33 @@ function collection_release($driver_id, $collection_id) {
 }
 // الدفّاع يأكد إنه استلم العربة. العربة ترجع متاحة في منطقته (أو أقرب منطقة فيها مكان).
 // لو مسح QR منطقة (من الموقع) ترجع لنفس المنطقة.
+// QR العربة: كود مطبوع على ملصق العربة (KC…)، يفتح scan.php لو انمسح بكاميرا الجوال
+function cart_by_code($code) {
+    if (!preg_match('/KC[0-9A-Z]{4,18}/i', (string)$code, $m)) return null;
+    return row("SELECT * FROM CART WHERE qr_code = ?", 's', [strtoupper($m[0])]);
+}
+
+// المتطوع يأكد إنه استلم العربة من الحاج: لازم يمسح QR نفس العربة
 function collection_finish($driver_id, $collection_id, $code = '') {
     $c = row("SELECT * FROM CART_COLLECTION WHERE collection_id=? AND driver_id=? AND status='assigned'", 'ii', [(int)$collection_id, (int)$driver_id]);
     if (!$c) return [false, 'المهمة غير موجودة.', null];
-    if (trim((string)$code) !== '') {
-        $z = zone_by_code($code);
-        if (!$z) return [false, 'الكود غير صحيح. امسح QR المنطقة الموجود في نقطة الإرجاع.', null];
-    } else {
+    $cart = cart_by_code($code);
+    if (trim((string)$code) === '') return [false, 'امسح QR العربة رقم ' . (int)$c['cart_id'] . ' (الملصق اللي على العربة) عشان تأكد إنك استلمتها.', null];
+    if (!$cart) return [false, 'الكود غير صحيح. امسح QR الملصق على العربة رقم ' . (int)$c['cart_id'] . '.', null];
+    if ((int)$cart['cart_id'] !== (int)$c['cart_id']) return [false, 'هذي العربة رقم ' . (int)$cart['cart_id'] . '، والمطلوب تستلم العربة رقم ' . (int)$c['cart_id'] . '.', null];
+    {
         $z = row("SELECT z.* FROM DRIVER d JOIN `ZONE` z ON z.zone_id = d.current_zone_id WHERE d.driver_id = ?", 'i', [(int)$driver_id]);
-        if (!$z || in_array($z['zone_type'], ['bus', 'hajj', 'hotel'], true) || $z['status'] === 'closed' || !zone_has_room($z['zone_id'], $c['cart_id'])) {
+        if (!$z || in_array($z['zone_type'], ['bus', 'hajj'], true) || $z['status'] === 'closed' || !zone_has_room($z['zone_id'], $c['cart_id'])) {
             $from = $z ?: ['zone_id' => 0, 'lat' => $c['lat'], 'lng' => $c['lng']];
             $z = null;
-            foreach (rows("SELECT * FROM `ZONE` WHERE status <> 'closed' AND zone_type NOT IN ('bus','hajj','hotel')") as $cand) {
+            foreach (rows("SELECT * FROM `ZONE` WHERE status <> 'closed' AND zone_type NOT IN ('bus','hajj')") as $cand) {
                 if (!zone_has_room($cand['zone_id'], $c['cart_id'])) continue;
                 if (!$z || zone_distance2($from, $cand) < zone_distance2($from, $z)) $z = $cand;
             }
             if (!$z) return [false, 'كل المناطق ممتلئة حاليًا. تواصل مع فريق العمليات.', null];
         }
     }
-    if (in_array($z['zone_type'], ['bus', 'hotel'], true)) return [false, 'رجّع العربة لمنطقة عربات (باب حرم)، مو نقطة حافلات أو فندق.', null];
+    if ($z['zone_type'] === 'bus') return [false, 'رجّع العربة لمنطقة عربات (باب حرم)، مو نقطة حافلات.', null];
     if ($z['status'] === 'closed') return [false, 'منطقة «' . $z['zone_name'] . '» مغلقة حاليًا، رجّع العربة لمنطقة ثانية.', null];
     if (!zone_has_room($z['zone_id'], $c['cart_id'])) {
         $alt = nearest_zone_with_room($z, $c['cart_id']);

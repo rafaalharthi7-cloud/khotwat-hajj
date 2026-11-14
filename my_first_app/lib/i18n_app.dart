@@ -255,6 +255,11 @@ const kEnApp = <String, String>{
   'للعمرة طوال السنة، أو مع حملة في موسم الحج.': 'For Umrah all year round, or with a campaign during Hajj.',
   'راحتك': 'Comfort',
   '١': '1', '٢': '2', '٣': '3', '٤': '4',
+  'وجّه الكاميرا على الـ QR': 'Point the camera at the QR',
+  'أو اكتب الكود المطبوع تحت الـ QR': 'Or type the code printed under the QR',
+  'امسح QR العربة': 'Scan the cart QR',
+  'امسح QR العربة (استلمتها)': 'Scan the cart QR (I took it)',
+  'الحاج ما يمشي لين تمسح QR الملصق على العربة.': "The pilgrim waits until you scan the QR sticker on the cart.",
   // الجديد: المتطوعين، الحملات، بطاقة التواصل
   'العمرة طوال السنة': 'Umrah, all year',
   'الحج مع حملة': 'Hajj, with a campaign',

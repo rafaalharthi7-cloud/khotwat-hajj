@@ -204,6 +204,7 @@ function site_base_url() {
     return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $dir;
 }
 function zone_qr_url($code) { return site_base_url() . '/scan.php?code=' . urlencode($code); }
+function cart_qr_url($code) { return site_base_url() . '/scan.php?code=' . urlencode($code); }
 
 
 // حقول الحالة الصحية (التسجيل وتعديل الحساب): لو اختار «أخرى» لازم يشرحها

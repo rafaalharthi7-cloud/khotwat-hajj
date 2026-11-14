@@ -2,7 +2,7 @@
 require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
 
-$zones = array_values(array_filter(zone_overview($conn, false), function ($z) { return !in_array($z['zone_type'], ['bus', 'hajj', 'hotel'], true); })); // نقاط الحافلات والفنادق للتسليم فقط
+$zones = array_values(array_filter(zone_overview($conn, false), function ($z) { return !in_array($z['zone_type'], ['bus', 'hajj'], true); })); // نقاط الحافلات للتسليم فقط
 $me = current_user();
 if ($me && $me['role'] !== 'pilgrim') redirect(home_for_role($me['role']));
 $open = $me ? open_booking_for_renter($me['user_id']) : null;

@@ -12,7 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     elseif ($a === 'reject')   [$ok, $msg] = driver_respond($me['user_id'], (int)$_POST['request_id'], false);
     elseif ($a === 'collect_accept')  [$ok, $msg] = collection_accept($me['user_id'], (int)$_POST['collection_id']);
     elseif ($a === 'collect_release') [$ok, $msg] = collection_release($me['user_id'], (int)$_POST['collection_id']);
-    elseif ($a === 'collect_finish')  [$ok, $msg] = collection_finish($me['user_id'], (int)$_POST['collection_id']);
+    elseif ($a === 'collect_finish')  [$ok, $msg] = collection_finish($me['user_id'], (int)$_POST['collection_id'], $_POST['code'] ?? '');
     else { $ok = false; $msg = 'إجراء غير صحيح.'; }
     flash($msg, $ok ? 'success' : 'error');
     redirect('driver_requests.php');
@@ -71,17 +71,16 @@ require_once 'includes/header.php';
         <div class="ticket">
             <div class="ticket-head"><div><small>العربة #<?php echo $coll['cart_id']; ?></small><h2><?php echo e($coll['from_zone_name']); ?></h2></div></div>
             <div class="ticket-body">
-                <div class="summary-row"><span>المطلوب</span><strong>روح لمكان العربة واستلمها، بعدها اضغط «استلمت العربة»</strong></div>
+                <div class="summary-row"><span>المطلوب</span><strong>روح لمكان الحاج، واستلم العربة منه، وامسح QR الملصق على العربة</strong></div>
                 <?php if (!empty($coll['note'])): ?><div class="summary-row"><span>ملاحظة الحاج</span><strong><?php echo e($coll['note']); ?></strong></div><?php endif; ?>
                 <?php if ($coll['cart_condition'] === 'damaged'): ?><div class="summary-row"><span>حالة العربة</span><strong class="text-red">بلّغ الحاج عن عطل</strong></div><?php endif; ?>
                 <?php if ($coll['lat'] !== null): ?><div class="summary-row"><span>الموقع</span><strong><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<?php echo $coll['lat'] . ',' . $coll['lng']; ?>">افتح الطريق في الخرائط</a></strong></div><?php endif; ?>
             </div>
-            <form method="POST" onsubmit="return confirm('أكيد استلمت العربة #<?php echo $coll['cart_id']; ?>؟');"><?php echo csrf_field(); ?><input type="hidden" name="action" value="collect_finish"><input type="hidden" name="collection_id" value="<?php echo $coll['collection_id']; ?>">
-                <button class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-circle-check"></i> استلمت العربة</button></form>
-            <p class="muted small-text">العربة تتسجل متاحة في منطقتك. رجّعتها لباب ثاني؟ امسح QR المنطقة:</p>
-            <form method="GET" action="scan.php" class="manual-code">
-                <input name="code" class="form-control" placeholder="كود المنطقة (KZ…)" required>
-                <button class="btn btn-outline">متابعة</button>
+            <a href="scan.php" class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-qrcode"></i> امسح QR العربة #<?php echo $coll['cart_id']; ?> (استلمتها)</a>
+            <p class="muted small-text">الحاج ما يمشي لين تمسح QR العربة. أو اكتب الكود المطبوع تحت الـ QR على العربة:</p>
+            <form method="POST" class="manual-code"><?php echo csrf_field(); ?><input type="hidden" name="action" value="collect_finish"><input type="hidden" name="collection_id" value="<?php echo $coll['collection_id']; ?>">
+                <input name="code" class="form-control" placeholder="كود العربة (KC…)" required dir="ltr">
+                <button class="btn btn-outline">تأكيد</button>
             </form>
             <form method="POST" style="margin-top:8px"><?php echo csrf_field(); ?><input type="hidden" name="action" value="collect_release"><input type="hidden" name="collection_id" value="<?php echo $coll['collection_id']; ?>">
                 <button class="btn btn-ghost btn-block">اعتذار عن المهمة</button></form>

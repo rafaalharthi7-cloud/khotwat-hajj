@@ -85,7 +85,6 @@ class Zone {
 
   /// نقطة حافلات: للتسليم الذاتي فقط (ما ينحجز منها)
   bool get isBusPoint => type == 'bus';
-  bool get isHotel => type == 'hotel'; // فندق حول الحرم: تسليم فقط
   /// نقطة استلام عربات حملات الحج (ما تنحجز فرديًا)
   bool get isHajjPoint => type == 'hajj';
 }

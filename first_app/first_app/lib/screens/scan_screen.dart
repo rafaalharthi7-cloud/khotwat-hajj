@@ -73,7 +73,7 @@ class _ScanScreenState extends State<ScanScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
-                child: const Text('وجّه الكاميرا على QR المنطقة', style: TextStyle(color: Colors.white)),
+                child: const Text('وجّه الكاميرا على الـ QR', style: TextStyle(color: Colors.white)),
               ),
             ),
           ]),
@@ -83,7 +83,7 @@ class _ScanScreenState extends State<ScanScreen> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Row(children: [
-              Expanded(child: TextField(controller: manual, decoration: InputDecoration(labelText: tr('أو اكتب كود المنطقة المطبوع تحت QR')))),
+              Expanded(child: TextField(controller: manual, decoration: InputDecoration(labelText: tr('أو اكتب الكود المطبوع تحت الـ QR')))),
               const SizedBox(width: 8),
               SizedBox(
                 width: 96,
@@ -99,5 +99,5 @@ class _ScanScreenState extends State<ScanScreen> {
 
 /// استخراج كود المنطقة من نص الـ QR (رابط كامل أو كود)
 class ScanScreenCode {
-  static String? extract(String raw) => RegExp(r'KZ[0-9A-Z]{4,18}', caseSensitive: false).firstMatch(raw)?.group(0)?.toUpperCase();
+  static String? extract(String raw) => RegExp(r'K[ZC][0-9A-Z]{4,18}', caseSensitive: false).firstMatch(raw)?.group(0)?.toUpperCase();
 }

@@ -86,7 +86,7 @@ require_once 'includes/header.php';
             <div class="handover-wait">
                 <i class="fa-solid fa-hourglass-half"></i>
                 <h4>انتظر عند العربة لين يوصل المتطوع</h4>
-                <p>لا تترك العربة. أول ما يستلمها المتطوع ويضغط «استلمت العربة» يقفل الحجز وتقدر تمشي.</p>
+                <p>لا تترك العربة. أول ما يستلمها المتطوع ويمسح QR العربة ينقفل الحجز وتقدر تمشي.</p>
                 <?php if ($cl && $cl['driver_name']): ?>
                     <div class="summary-row"><span>المتطوع الجاي</span><strong><?php echo e($cl['driver_name']); ?><br><a dir="ltr" style="white-space:nowrap" href="tel:<?php echo e(preg_replace('/\s/', '', (string)$cl['driver_phone'])); ?>"><?php echo e($cl['driver_phone']); ?></a></strong></div>
                 <?php else: ?>
@@ -223,7 +223,7 @@ function startScan() {
     var qr = new Html5Qrcode('reader');
     qr.start({ facingMode: 'environment' }, { fps: 10, qrbox: 230 }, function (text) {
         qr.stop();
-        var m = text.match(/KZ[0-9A-Z]{4,18}/i);
+        var m = text.match(/K[ZC][0-9A-Z]{4,18}/i);
         location.href = 'scan.php?code=' + encodeURIComponent(m ? m[0] : text);
     }).catch(function () { alert('ما قدرنا نفتح الكاميرا. اسمح بالوصول للكاميرا أو اكتب الكود.'); });
 }

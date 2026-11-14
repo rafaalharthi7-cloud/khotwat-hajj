@@ -4,7 +4,7 @@
 // المصدر الوحيد للجداول: database/schema.sql
 // الرقم SCHEMA_VERSION محفوظ في جدول APP_META، فالترقية تنفّذ مرة وحدة لكل قاعدة.
 // =====================================================================
-const SCHEMA_VERSION = '2026.11.15c';
+const SCHEMA_VERSION = '2026.11.16';
 
 function ensure_schema($conn) {
     static $done = false;
@@ -114,7 +114,7 @@ function add_missing_columns($conn) {
                      'current_zone_id' => "INT NULL", 'approved_by' => "INT NULL", 'approved_at' => "DATETIME NULL"],
         'STAFF' => ['status' => "VARCHAR(12) NOT NULL DEFAULT 'approved'"],
         'SUPPORT_MESSAGE' => ['reply' => "TEXT NULL", 'replied_by' => "INT NULL", 'replied_at' => "DATETIME NULL"],
-        'CART' => ['zone_id' => "INT NULL", 'light_status' => "VARCHAR(10) NOT NULL DEFAULT 'green'", 'donated_by' => "INT NULL",
+        'CART' => ['qr_code' => "VARCHAR(20) NULL", 'zone_id' => "INT NULL", 'light_status' => "VARCHAR(10) NOT NULL DEFAULT 'green'", 'donated_by' => "INT NULL",
                    'maintenance_note' => "VARCHAR(255) NULL", 'maintenance_since' => "DATETIME NULL",
                    'created_at' => "TIMESTAMP DEFAULT CURRENT_TIMESTAMP"],
         'BOOKING' => ['driver_id' => "INT NULL", 'zone_id' => "INT NULL",
@@ -185,17 +185,6 @@ function ensure_default_zones($conn) {
         ['محطة جبل الكعبة - جرول (طريق المدينة ومواقف الزاهر)',     'bus', 'available', 21.42820, 39.82120],
         ['محطة الشبيكة (النقل الداخلي وقطار الحرمين)',              'bus', 'available', 21.42280, 39.81950],
         ['محطة ريع بخش - وادي إبراهيم (الأحياء الشمالية والغربية)', 'bus', 'available', 21.41800, 39.81950],
-        // الفنادق حول الحرم: للتسليم فقط (الحاج يختار فندقه وقت الحجز، والمتطوع يستلم العربة عنده) — المواقع تقريبية، المديرة تعدّلها وتضيف غيرها
-        ['فندق فيرمونت مكة - برج الساعة',         'hotel', 'available', 21.41890, 39.82630],
-        ['فندق سويس أوتيل مكة - أبراج البيت',     'hotel', 'available', 21.41930, 39.82560],
-        ['فندق رافلز مكة - أبراج البيت',          'hotel', 'available', 21.41860, 39.82560],
-        ['فندق بولمان زمزم مكة',                  'hotel', 'available', 21.41810, 39.82590],
-        ['فندق موفنبيك برج هاجر - أبراج البيت',   'hotel', 'available', 21.41840, 39.82700],
-        ['فندق دار التوحيد إنتركونتيننتال',       'hotel', 'available', 21.41990, 39.82680],
-        ['فندق هيلتون مكة (جبل عمر)',             'hotel', 'available', 21.42130, 39.82280],
-        ['فندق حياة ريجنسي مكة (جبل عمر)',        'hotel', 'available', 21.42020, 39.82240],
-        ['فندق كونراد مكة (جبل عمر)',             'hotel', 'available', 21.42080, 39.82190],
-        ['فندق الصفوة رويال أوركيد',              'hotel', 'available', 21.42000, 39.82850],
         // نقاط الحج (أمثلة — المديرة تعدّل): الحملات تستلم منها العربات عهدة وترجّعها لها
         ['نقطة خطوة حاج - العزيزية (منطقة الحملات)', 'hajj', 'available', 21.4053, 39.8784],
         ['نقطة خطوة حاج - منى (قرب الجمرات)',       'hajj', 'available', 21.4225, 39.8728],
@@ -227,18 +216,27 @@ function ensure_default_zones($conn) {
     ];
     $fx = $conn->prepare("UPDATE `ZONE` SET lat = ?, lng = ? WHERE zone_name = ? AND ABS(lat - ?) < 0.00005 AND ABS(lng - ?) < 0.00005");
     foreach ($fix as $n => [$olat, $olng, $nlat, $nlng]) { $fx->bind_param('ddsdd', $nlat, $nlng, $n, $olat, $olng); $fx->execute(); }
+    // فنادق أُضيفت كمناطق في نسخة سابقة: التسليم صار بموقع الحاج (GPS)، فنشيلها ونحفظ اسم الفندق في الحجوزات
+    try {
+        $conn->query("UPDATE BOOKING b JOIN `ZONE` z ON z.zone_id = b.dropoff_zone_id SET b.dropoff_place = z.zone_name, b.dropoff_zone_id = NULL WHERE z.zone_type = 'hotel'");
+        $conn->query("DELETE FROM `ZONE` WHERE zone_type = 'hotel' AND zone_id NOT IN (SELECT zone_id FROM (SELECT DISTINCT zone_id FROM CART WHERE zone_id IS NOT NULL) t)");
+    } catch (Throwable $e) { error_log('khatwa hotels cleanup: ' . $e->getMessage()); }
     $chk = $conn->prepare("SELECT 1 FROM `ZONE` WHERE zone_name = ? LIMIT 1");
     $ins = $conn->prepare("INSERT INTO `ZONE` (zone_name, zone_type, status, lat, lng, capacity, notes) VALUES (?, ?, ?, ?, ?, ?, ?)");
     foreach ($defaults as $d) {
         $chk->bind_param('s', $d[0]); $chk->execute();
         if ($chk->get_result()->num_rows === 0) {
-            $cap = $d[1] === 'bus' ? 15 : ($d[1] === 'hajj' ? 200 : ($d[1] === 'hotel' ? 0 : 20));
+            $cap = $d[1] === 'bus' ? 15 : ($d[1] === 'hajj' ? 200 : 20);
             $note = $d[1] === 'bus' ? 'محطة باصات حافلات مكة — الموقع تقريبي، تأكدي منه وعدّليه'
-                  : ($d[1] === 'hajj' ? 'نقطة استلام وإرجاع عربات الحملات في موسم الحج — مثال، عدّلي الاسم والموقع'
-                  : ($d[1] === 'hotel' ? 'فندق للتسليم فقط — الموقع تقريبي، تأكدي منه وعدّليه' : null));
+                  : ($d[1] === 'hajj' ? 'نقطة استلام وإرجاع عربات الحملات في موسم الحج — مثال، عدّلي الاسم والموقع' : null);
             $ins->bind_param('sssddis', $d[0], $d[1], $d[2], $d[3], $d[4], $cap, $note); $ins->execute();
         }
     }
+    // QR لكل عربة (ملصق عليها)
+    $cr = $conn->query("SELECT cart_id FROM CART WHERE qr_code IS NULL OR qr_code = ''");
+    $cu = $conn->prepare("UPDATE CART SET qr_code = ? WHERE cart_id = ?");
+    while ($cr && ($x = $cr->fetch_assoc())) { $code = 'KC' . $x['cart_id'] . strtoupper(bin2hex(random_bytes(3))); $id = (int)$x['cart_id']; $cu->bind_param('si', $code, $id); $cu->execute(); }
+    try { $conn->query("ALTER TABLE CART ADD UNIQUE KEY uq_cart_qr (qr_code)"); } catch (Throwable $e) {}
     $res = $conn->query("SELECT zone_id FROM `ZONE` WHERE qr_code IS NULL OR qr_code = ''");
     $up = $conn->prepare("UPDATE `ZONE` SET qr_code = ? WHERE zone_id = ?");
     while ($res && ($z = $res->fetch_assoc())) {

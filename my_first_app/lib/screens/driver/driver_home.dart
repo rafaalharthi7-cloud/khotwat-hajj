@@ -70,7 +70,7 @@ class _DriverHomeState extends State<DriverHome> {
   Future<void> _load() async {
     setState(() => future = () async {
           final d = await Api.I.driverDashboard();
-          final z = (await Api.I.zones()).where((z) => z.status != 'closed' && !z.isHajjPoint && !z.isHotel).toList(); // أبواب الحرم ومحطات تنزيل الحافلات
+          final z = (await Api.I.zones()).where((z) => z.status != 'closed' && !z.isHajjPoint).toList(); // أبواب الحرم ومحطات تنزيل الحافلات
           return (d, z);
         }());
     final (d, _) = await future!;
@@ -87,25 +87,9 @@ class _DriverHomeState extends State<DriverHome> {
     _load();
   }
 
-  /// «استلمت العربة»: العربة تتسجل متاحة في منطقة المتطوع
+  /// استلام العربة من الحاج: المتطوع لازم يمسح QR الملصق على نفس العربة
   Future<void> _finishCollection(CartCollection c) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (x) => AlertDialog(
-        title: Text('أكيد استلمت العربة #${c.cartId}؟'),
-        content: const Text('العربة تتسجل متاحة في منطقتك.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(x, false), child: const Text('لا')),
-          FilledButton(onPressed: () => Navigator.pop(x, true), child: const Text('استلمت العربة')),
-        ],
-      ),
-    );
-    if (ok == true) _act('collect_finish', {'collection_id': c.id});
-  }
-
-  /// رجّعها لباب ثاني: مسح QR المنطقة
-  Future<void> _finishCollectionQr(CartCollection c) async {
-    final code = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => ScanScreen(title: tr('إرجاع العربة لمنطقة'))));
+    final code = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => ScanScreen(title: '${tr('امسح QR العربة')} #${c.cartId}')));
     if (code == null || !mounted) return;
     _act('collect_finish', {'collection_id': c.id, 'code': code});
   }
@@ -120,14 +104,13 @@ class _DriverHomeState extends State<DriverHome> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(c.fromZoneName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
             InfoRow('العربة', '#${c.cartId}'),
-            const InfoRow('المطلوب', 'روح لمكان العربة واستلمها، بعدها اضغط «استلمت العربة»'),
+            const InfoRow('المطلوب', 'روح لمكان الحاج، واستلم العربة منه، وامسح QR الملصق على العربة'),
             if (c.note != null) InfoRow('ملاحظة الحاج', c.note!),
             if (c.damaged) const InfoRow('حالة العربة', 'بلّغ الحاج عن عطل', valueColor: AppTheme.red),
             if (c.lat != null) InfoRow('الموقع', 'افتح الطريق', onTap: () => openDirections(c.lat!, c.lng!)),
             const SizedBox(height: 8),
-            CustomButton(text: 'استلمت العربة', icon: Icons.check_circle_outline, loading: busy, onPressed: () => _finishCollection(c)),
-            TextButton.icon(
-                onPressed: busy ? null : () => _finishCollectionQr(c), icon: const Icon(Icons.qr_code_scanner), label: const Text('رجّعتها لباب ثاني؟ امسح QR المنطقة')),
+            CustomButton(text: 'امسح QR العربة (استلمتها)', icon: Icons.qr_code_scanner, loading: busy, onPressed: () => _finishCollection(c)),
+            const Text('الحاج ما يمشي لين تمسح QR الملصق على العربة.', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 12)),
             TextButton(onPressed: busy ? null : () => _act('collect_release', {'collection_id': c.id}), child: const Text('اعتذار عن المهمة')),
           ]),
         ),

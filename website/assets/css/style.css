@@ -560,6 +560,6 @@ html[data-contrast] .btn, html[data-contrast] .form-control { border-width: 2px;
     .point > span:not(.pin) { flex: 1 1 calc(100% - 64px); min-width: 0; }
     .point .go:first-of-type { margin-inline-start: 60px; }
 }
-.kh-pin.hotel span { background: #655D54; color: #fff; }
 /* الخريطة ما تطلع فوق الشريط العلوي لما ننزل */
 .map-box { position: relative; z-index: 0; }
+.cart-qr-grid .qr-card { padding: 12px; } .cart-qr h3 { font-size: 1rem; }

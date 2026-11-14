@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'zone_save') {
         $id = (int)($_POST['zone_id'] ?? 0);
         $zname = mb_substr(trim($_POST['zone_name'] ?? ''), 0, 150);
-        $ztype = in_array($_POST['zone_type'] ?? '', ['gate', 'district', 'mashair', 'bus', 'hotel', 'hajj'], true) ? $_POST['zone_type'] : 'district';
+        $ztype = in_array($_POST['zone_type'] ?? '', ['gate', 'district', 'mashair', 'bus', 'hajj'], true) ? $_POST['zone_type'] : 'district';
         $status = in_array($_POST['status'] ?? '', ['available', 'maintenance', 'closed'], true) ? $_POST['status'] : 'available';
         $cond = (($_POST['condition_status'] ?? 'good') === 'bad') ? 'bad' : 'good';
         $cap = max(0, (int)($_POST['capacity'] ?? 0));
@@ -85,8 +85,8 @@ $carts = rows("SELECT c.cart_id, c.status, c.zone_id, c.maintenance_note, cp.cam
 $page_title = 'المناطق والعربات';
 $zone_names = [];
 foreach ($zones as $z) $zone_names[(int)$z['zone_id']] = $z['zone_name'];
-$type_labels = ['gate' => 'باب حرم', 'district' => 'حي', 'mashair' => 'مشعر (حج)', 'bus' => 'نقطة حافلات (تسليم ذاتي)', 'hotel' => 'فندق (تسليم فقط)', 'hajj' => 'نقطة حج (للحملات)'];
-$groups = ['gate' => 'أبواب الحرم', 'bus' => 'محطات تنزيل الحافلات', 'hotel' => 'الفنادق حول الحرم (تسليم فقط)', 'hajj' => 'نقاط الحج (للحملات)', 'district' => 'الأحياء', 'mashair' => 'المشاعر'];
+$type_labels = ['gate' => 'باب حرم', 'district' => 'حي', 'mashair' => 'مشعر (حج)', 'bus' => 'نقطة حافلات (تسليم ذاتي)', 'hajj' => 'نقطة حج (للحملات)'];
+$groups = ['gate' => 'أبواب الحرم', 'bus' => 'محطات تنزيل الحافلات', 'hajj' => 'نقاط الحج (للحملات)', 'district' => 'الأحياء', 'mashair' => 'المشاعر'];
 
 require_once 'includes/header.php';
 ?>

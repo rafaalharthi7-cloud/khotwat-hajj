@@ -296,7 +296,7 @@ class _TicketScreenState extends State<TicketScreen> {
               const SizedBox(height: 6),
               const Text('انتظر عند العربة لين يوصل المتطوع', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16), textAlign: TextAlign.center),
               const SizedBox(height: 4),
-              const Text('لا تترك العربة. أول ما يستلمها المتطوع ويضغط «استلمت العربة» يقفل الحجز وتقدر تمشي.',
+              const Text('لا تترك العربة. أول ما يستلمها المتطوع ويمسح QR العربة ينقفل الحجز وتقدر تمشي.',
                   textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, height: 1.6)),
               const SizedBox(height: 8),
               if (b.collectionDriverName != null)

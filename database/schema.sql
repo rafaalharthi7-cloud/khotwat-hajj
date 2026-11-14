@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS `USER` (
 CREATE TABLE IF NOT EXISTS `ZONE` (
     zone_id             INT AUTO_INCREMENT PRIMARY KEY,
     zone_name           VARCHAR(150) NOT NULL,
-    zone_type           VARCHAR(12)  NOT NULL DEFAULT 'district',  -- gate | district | mashair | bus (محطة حافلات: تسليم فقط) | hotel (فندق حول الحرم: تسليم فقط) | hajj (نقطة حملات الحج)
+    zone_type           VARCHAR(12)  NOT NULL DEFAULT 'district',  -- gate | district | mashair | bus (نقطة حافلات: تسليم ذاتي فقط)
     lat                 DOUBLE NULL,
     lng                 DOUBLE NULL,
     capacity            INT NOT NULL DEFAULT 20,
@@ -76,12 +76,14 @@ CREATE TABLE IF NOT EXISTS `STAFF` (
 CREATE TABLE IF NOT EXISTS `CART` (
     cart_id             INT AUTO_INCREMENT PRIMARY KEY,
     zone_id             INT NULL,
+    qr_code             VARCHAR(20) NULL,                           -- QR العربة (ملصق عليها): المتطوع يمسحه يأكد إنه استلمها
     status              VARCHAR(20) NOT NULL DEFAULT 'available',  -- available | booked | maintenance | lost
     light_status        VARCHAR(10) NOT NULL DEFAULT 'green',      -- green | red | yellow
     donated_by          INT NULL,
     maintenance_note    VARCHAR(255) NULL,
     maintenance_since   DATETIME NULL,
     created_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_cart_qr (qr_code),
     CONSTRAINT fk_cart_zone FOREIGN KEY (zone_id) REFERENCES `ZONE`(zone_id) ON DELETE SET NULL
 ) CHARACTER SET utf8mb4;
 

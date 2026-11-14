@@ -8,7 +8,8 @@ require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
 
 $code = trim($_GET['code'] ?? $_POST['code'] ?? '');
-$zone = zone_by_code($code);
+$cart = cart_by_code($code);          // QR العربة (ملصق عليها)
+$zone = $cart ? null : zone_by_code($code);
 $me = current_user();
 if (!$me) {
     $_SESSION['after_login'] = 'scan.php?code=' . urlencode($code);
@@ -22,8 +23,8 @@ $bid = $me['role'] === 'driver'
     ? scalar("SELECT booking_id FROM BOOKING WHERE driver_id = ? AND status IN (" . OPEN_STATUSES . ") ORDER BY booking_id DESC LIMIT 1", 'i', [(int)$me['user_id']])
     : (open_booking_for_renter($me['user_id'])['booking_id'] ?? null);
 $b = $bid ? booking_detail($bid) : null;
-// الدفّاع: عربة يرجّعها من نقطة حافلات
-$coll = (!$b && $me['role'] === 'driver') ? (list_collections("'assigned'", $me['user_id'])[0] ?? null) : null;
+// المتطوع: عربة سلّمها حاج في مكانه وهو رايح يستلمها
+$coll = $me['role'] === 'driver' ? (list_collections("'assigned'", $me['user_id'])[0] ?? null) : null;
 
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $coll && ($_POST['action'] ?? '') === 'collect') {
@@ -32,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $coll && ($_POST['action'] ?? '') =
     if ($ok) { flash($msg); redirect('driver_requests.php'); }
     $error = $msg;
 }
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $b) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $b && !$cart) {
     csrf_check();
     if (($_POST['action'] ?? '') === 'pickup') {
         [$ok, $msg] = confirm_pickup($me['user_id'], $b['booking_id'], $code);
@@ -46,7 +47,7 @@ $page_title = 'مسح QR المنطقة';
 require_once 'includes/header.php';
 ?>
 <div class="kz-wrap">
-    <h2 class="section-title"><i class="fa-solid fa-qrcode"></i> <?php echo $zone ? e($zone['zone_name']) : ($code === '' ? 'امسح QR المنطقة' : 'كود غير صحيح'); ?></h2>
+    <h2 class="section-title"><i class="fa-solid fa-qrcode"></i> <?php echo $cart ? 'العربة رقم ' . (int)$cart['cart_id'] : ($zone ? e($zone['zone_name']) : ($code === '' ? 'امسح QR' : 'كود غير صحيح')); ?></h2>
     <?php if ($error) echo show_alert(e($error), 'error'); ?>
 
     <?php if ($code === ''): ?>
@@ -63,11 +64,32 @@ require_once 'includes/header.php';
             if (typeof Html5Qrcode === 'undefined') { alert('افتح كاميرا الجوال وامسح QR المنطقة مباشرة، أو اكتب الكود.'); return; }
             var qr = new Html5Qrcode('reader');
             qr.start({ facingMode: 'environment' }, { fps: 10, qrbox: 230 }, function (text) {
-                qr.stop(); var m = text.match(/KZ[0-9A-Z]{4,18}/i);
+                qr.stop(); var m = text.match(/K[ZC][0-9A-Z]{4,18}/i);
                 location.href = 'scan.php?code=' + encodeURIComponent(m ? m[0] : text);
             }).catch(function () { alert('ما قدرنا نفتح الكاميرا. اسمح بالوصول للكاميرا أو اكتب الكود.'); });
         }
         </script>
+
+    <?php elseif ($cart): ?>
+        <?php if ($coll && (int)$coll['cart_id'] === (int)$cart['cart_id']): ?>
+        <form method="POST" class="form-card">
+            <?php echo csrf_field(); ?>
+            <input type="hidden" name="code" value="<?php echo e($code); ?>">
+            <input type="hidden" name="action" value="collect">
+            <div class="big-icon"><i class="fa-solid fa-wheelchair"></i></div>
+            <h3 class="center">تأكيد استلام العربة رقم <?php echo (int)$cart['cart_id']; ?></h3>
+            <p class="center muted">من الحاج عند «<?php echo e($coll['from_zone_name']); ?>». بعد التأكيد ينقفل حجزه ويقدر يمشي، والعربة تتسجل في منطقتك.</p>
+            <button class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-circle-check"></i> استلمت العربة</button>
+        </form>
+        <?php elseif ($coll): ?>
+        <div class="form-card empty-state"><i class="fa-solid fa-triangle-exclamation"></i>
+            <p>هذي العربة رقم <?php echo (int)$cart['cart_id']; ?>، والمطلوب تستلم العربة رقم <?php echo (int)$coll['cart_id']; ?>. تأكد من رقم العربة وامسح الملصق اللي عليها.</p>
+            <a href="driver_requests.php" class="btn btn-outline">رجوع لمهمتي</a></div>
+        <?php else: ?>
+        <div class="form-card empty-state"><i class="fa-solid fa-wheelchair"></i>
+            <p>هذا QR العربة رقم <?php echo (int)$cart['cart_id']; ?>. يمسحه المتطوع لما يستلم العربة من الحاج.<?php echo $me['role'] === 'pilgrim' ? ' للاستلام والتسليم استخدم تذكرتك.' : ''; ?></p>
+            <a href="<?php echo e(home_for_role($me['role'])); ?>" class="btn btn-outline">رجوع</a></div>
+        <?php endif; ?>
 
     <?php elseif (!$zone): ?>
         <div class="form-card empty-state"><i class="fa-solid fa-circle-xmark"></i>
@@ -76,15 +98,9 @@ require_once 'includes/header.php';
         </div>
 
     <?php elseif (!$b && $coll): ?>
-        <form method="POST" class="form-card">
-            <?php echo csrf_field(); ?>
-            <input type="hidden" name="code" value="<?php echo e($code); ?>">
-            <input type="hidden" name="action" value="collect">
-            <div class="big-icon"><i class="fa-solid fa-rotate-left"></i></div>
-            <h3 class="center">إرجاع العربة رقم <?php echo (int)$coll['cart_id']; ?> إلى <?php echo e($zone['zone_name']); ?></h3>
-            <p class="center muted">استلمتها من <?php echo e($coll['from_zone_name']); ?>.</p>
-            <button class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-flag-checkered"></i> تأكيد الإرجاع</button>
-        </form>
+        <div class="form-card empty-state"><i class="fa-solid fa-qrcode"></i>
+            <p>هذا QR منطقة. عشان تأكد استلام العربة رقم <?php echo (int)$coll['cart_id']; ?> امسح QR الملصق على العربة نفسها.</p>
+            <a href="scan.php" class="btn btn-primary">مسح QR العربة</a></div>
 
     <?php elseif (!$b): ?>
         <div class="form-card empty-state"><i class="fa-solid fa-ticket"></i>
