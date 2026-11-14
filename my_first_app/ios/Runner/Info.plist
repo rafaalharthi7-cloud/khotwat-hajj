@@ -2,10 +2,23 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>atwebpages.com</key>
+			<dict>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+		</dict>
+	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>نحتاج الكاميرا لمسح QR المنطقة عند استلام العربة وتسليمها.</string>
+	<string>نحتاج الكاميرا لمسح QR العربة أو المنطقة عند الاستلام والتسليم.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>نستخدم موقعك لاقتراح أقرب منطقة عربات لك.</string>
+	<string>نستخدم موقعك لاقتراح أقرب منطقة عربات، ولتسليم العربة في مكانك.</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array><string>tel</string><string>mailto</string><string>https</string></array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
