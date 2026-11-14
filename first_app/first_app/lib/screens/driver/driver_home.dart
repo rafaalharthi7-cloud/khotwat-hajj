@@ -70,7 +70,7 @@ class _DriverHomeState extends State<DriverHome> {
   Future<void> _load() async {
     setState(() => future = () async {
           final d = await Api.I.driverDashboard();
-          final z = (await Api.I.zones()).where((z) => z.status != 'closed' && !z.isHajjPoint).toList(); // أبواب الحرم ومحطات تنزيل الحافلات
+          final z = (await Api.I.zones()).where((z) => z.status != 'closed' && !z.isHajjPoint && !z.isHotel).toList(); // أبواب الحرم ومحطات تنزيل الحافلات
           return (d, z);
         }());
     final (d, _) = await future!;

@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS `USER` (
 CREATE TABLE IF NOT EXISTS `ZONE` (
     zone_id             INT AUTO_INCREMENT PRIMARY KEY,
     zone_name           VARCHAR(150) NOT NULL,
-    zone_type           VARCHAR(12)  NOT NULL DEFAULT 'district',  -- gate | district | mashair | bus (نقطة حافلات: تسليم ذاتي فقط)
+    zone_type           VARCHAR(12)  NOT NULL DEFAULT 'district',  -- gate | district | mashair | bus (محطة حافلات: تسليم فقط) | hotel (فندق حول الحرم: تسليم فقط) | hajj (نقطة حملات الحج)
     lat                 DOUBLE NULL,
     lng                 DOUBLE NULL,
     capacity            INT NOT NULL DEFAULT 20,
