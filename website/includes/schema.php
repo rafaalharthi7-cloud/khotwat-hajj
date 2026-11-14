@@ -4,7 +4,7 @@
 // المصدر الوحيد للجداول: database/schema.sql
 // الرقم SCHEMA_VERSION محفوظ في جدول APP_META، فالترقية تنفّذ مرة وحدة لكل قاعدة.
 // =====================================================================
-const SCHEMA_VERSION = '2026.11.10';
+const SCHEMA_VERSION = '2026.11.11';
 
 function ensure_schema($conn) {
     static $done = false;
@@ -89,7 +89,7 @@ function add_missing_columns($conn) {
         'COLLECTIONPOINT' => ['lat' => "DOUBLE NULL", 'lng' => "DOUBLE NULL"],
         'ZONE' => ['zone_type' => "VARCHAR(12) NOT NULL DEFAULT 'district'", 'qr_code' => "VARCHAR(20) NULL"],
         // المتطوعين القدامى يعتبرون معتمدين؛ الجدد pending (يتغير الافتراضي تحت)
-        'DRIVER' => ['organization_name' => "VARCHAR(150) NULL", 'national_id' => "VARCHAR(20) NULL",
+        'DRIVER' => ['organization_name' => "VARCHAR(150) NULL", 'national_id' => "VARCHAR(20) NULL", 'sign_language' => "TINYINT(1) NOT NULL DEFAULT 0",
                      'status' => "VARCHAR(12) NOT NULL DEFAULT 'approved'", 'is_online' => "TINYINT(1) NOT NULL DEFAULT 0",
                      'current_zone_id' => "INT NULL", 'approved_by' => "INT NULL", 'approved_at' => "DATETIME NULL"],
         'STAFF' => ['status' => "VARCHAR(12) NOT NULL DEFAULT 'approved'"],

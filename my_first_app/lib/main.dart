@@ -4,6 +4,7 @@ import 'a11y.dart';
 import 'api.dart';
 import 'router.dart';
 import 'screens/accessibility_screen.dart';
+import 'screens/talk_card_screen.dart';
 import 'theme.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
@@ -46,22 +47,9 @@ class KhotwatHajApp extends StatelessWidget {
             child: Stack(children: [
               child!,
               Positioned(
-                right: 16,
+                right: 12,
                 bottom: mq.padding.bottom + 92,
-                child: Semantics(
-                  button: true,
-                  label: 'أدوات سهولة الوصول',
-                  child: Material(
-                    color: const Color(0xFFB49E7E),
-                    shape: const CircleBorder(),
-                    elevation: 6,
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: () => navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const AccessibilityScreen())),
-                      child: const SizedBox(width: 54, height: 54, child: Icon(Icons.accessibility_new, color: Colors.white, size: 30)),
-                    ),
-                  ),
-                ),
+                child: const RahatakButton(),
               ),
             ]),
           ),
@@ -106,6 +94,104 @@ class _SplashScreenState extends State<SplashScreen> {
             const SizedBox(height: 28),
             const CircularProgressIndicator(color: AppTheme.secondaryColor),
           ]),
+        ),
+      );
+}
+
+
+/// «راحتك»: زر بشعار خطوة حاج، يفتح ثلاث خيارات كبيرة لذوي الاحتياجات (نفس الموقع)
+class RahatakButton extends StatelessWidget {
+  const RahatakButton({super.key});
+
+  void _open() {
+    final ctx = navigatorKey.currentContext;
+    if (ctx == null) return;
+    showModalBottomSheet(
+      context: ctx,
+      showDragHandle: true,
+      builder: (c) => ListenableBuilder(
+        listenable: AppA11y.I,
+        builder: (c, _) {
+          final a = AppA11y.I;
+          final idx = AppA11y.sizes.indexOf(a.textScale);
+          Widget tile(IconData icon, String title, String sub, bool on, VoidCallback onTap) => Expanded(
+                child: Material(
+                  color: on ? AppTheme.primaryColor : AppTheme.soft,
+                  borderRadius: BorderRadius.circular(16),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: onTap,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 6),
+                      child: Column(children: [
+                        Icon(icon, size: 28, color: on ? Colors.white : AppTheme.secondaryColor),
+                        const SizedBox(height: 6),
+                        Text(title, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, color: on ? Colors.white : AppTheme.text)),
+                        Text(sub, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: on ? Colors.white70 : AppTheme.muted)),
+                      ]),
+                    ),
+                  ),
+                ),
+              );
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('راحتك أولًا', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const Text('اختر اللي يناسبك، ونتذكّره لك.', style: TextStyle(color: AppTheme.muted)),
+              const SizedBox(height: 12),
+              Row(children: [
+                tile(Icons.text_increase, 'كبّر لي الخط', AppA11y.sizeLabels[idx < 0 ? 0 : idx], a.textScale > 1.0,
+                    () => a.setScale(AppA11y.sizes[((idx < 0 ? 0 : idx) + 1) % AppA11y.sizes.length])),
+                const SizedBox(width: 8),
+                tile(Icons.record_voice_over, 'اقرأ لي بصوت', a.autoSpeak ? 'مفعّل' : 'يقرأ التذكرة', a.autoSpeak, () => a.setAutoSpeak(!a.autoSpeak)),
+                const SizedBox(width: 8),
+                tile(Icons.sign_language, 'ما أسمع / ما أتكلم', 'بطاقة التواصل', false, () {
+                  Navigator.pop(c);
+                  navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const TalkCardScreen()));
+                }),
+              ]),
+              const SizedBox(height: 8),
+              TextButton.icon(
+                onPressed: () {
+                  Navigator.pop(c);
+                  navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const AccessibilityScreen()));
+                },
+                icon: const Icon(Icons.tune),
+                label: const Text('كل الإعدادات'),
+              ),
+            ]),
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: 'راحتك: تسهيلات لذوي الاحتياجات',
+        child: Material(
+          color: AppTheme.card,
+          elevation: 6,
+          shape: const StadiumBorder(side: BorderSide(color: AppTheme.secondaryColor, width: 2)),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: _open,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(5, 5, 14, 5),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  padding: const EdgeInsets.all(3),
+                  decoration: const BoxDecoration(color: AppTheme.primaryDark, shape: BoxShape.circle),
+                  child: Image.asset('assets/logo.png'),
+                ),
+                const SizedBox(width: 8),
+                const Text('راحتك', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.text)),
+              ]),
+            ),
+          ),
         ),
       );
 }

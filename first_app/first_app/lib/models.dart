@@ -18,7 +18,7 @@ class AppUser {
   /// احتياجات التواصل: deaf | mute | blind | low_vision
   final List<String> accessNeeds;
   final String? accessText;
-  final bool hasCondition, isOnline;
+  final bool hasCondition, isOnline, signLanguage;
   final int? staffZoneId, currentZoneId;
 
   AppUser.fromJson(Map<String, dynamic> j)
@@ -50,6 +50,7 @@ class AppUser {
         driverStatus = _sn(j['driver_status']),
         hasCondition = _b(j['has_condition']),
         isOnline = _b(j['is_online']),
+        signLanguage = _b(j['sign_language']),
         staffZoneId = _in(j['staff_zone_id']),
         currentZoneId = _in(j['current_zone_id']);
 
@@ -108,7 +109,7 @@ class PersonInfo {
   final String? email, nationality, conditionType, conditionText, bloodType, photoUrl;
   /// طريقة التواصل المناسبة (أصم، كفيف…) — تظهر للمتطوع والفريق
   final String? accessText;
-  final bool hasCondition;
+  final bool hasCondition, signLanguage;
   final List<EmergencyContact> emergencyContacts;
   bool get prefersText => (accessText ?? '').contains('أصم') || (accessText ?? '').contains('أبكم');
   PersonInfo.fromJson(Map<String, dynamic> j)
@@ -123,6 +124,7 @@ class PersonInfo {
         bloodType = _sn(j['blood_type']),
         photoUrl = _sn(j['photo_url']),
         accessText = _sn(j['access_text']),
+        signLanguage = _b(j['sign_language']),
         hasCondition = _b(j['has_condition']);
 }
 
@@ -136,6 +138,8 @@ class Booking {
   final String? dropoffType, dropoffPlace, dropoffLabel;
   final int? dropoffZoneId;
   final double? dropoffLat, dropoffLng;
+  /// التسليم في المكان: المتطوع اللي جاي يستلم (الحاج ينتظر لين يأكد)
+  final String? collectionStatus, collectionDriverName, collectionDriverPhone;
   final PersonInfo? driver, renter;
   final DateTime fetchedAt = DateTime.now();
 
@@ -165,6 +169,9 @@ class Booking {
         dropoffZoneId = _in(j['dropoff_zone_id']),
         dropoffLat = _d(j['dropoff_lat']),
         dropoffLng = _d(j['dropoff_lng']),
+        collectionStatus = _sn((j['collection'] as Map?)?['status']),
+        collectionDriverName = _sn((j['collection'] as Map?)?['driver_name']),
+        collectionDriverPhone = _sn((j['collection'] as Map?)?['driver_phone']),
         driver = j['driver'] == null ? null : PersonInfo.fromJson(j['driver']),
         renter = j['renter'] == null ? null : PersonInfo.fromJson(j['renter']);
 

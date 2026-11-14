@@ -1,6 +1,6 @@
 <?php
 // GET ?id= (أو بدون id = الحجز المفتوح) → تفاصيل الحجز
-// POST {booking_id, action: pickup|return|handover|cancel|request_driver|rate, code, condition, note, lat, lng, stars, driver_stars, comment}
+// POST {booking_id, action: pickup|return|handover|sos|cancel|request_driver|rate, code, condition, note, lat, lng, stars, driver_stars, comment}
 //   handover = «أبي أسلّم العربة هنا»: يرسل موقع الحاج والمتطوعين القريبين يستلمونها
 require_once 'config.php';
 $u = api_auth('pilgrim', 'driver');
@@ -18,6 +18,7 @@ $id = (int)($in['booking_id'] ?? 0);
 switch ($in['action'] ?? '') {
     case 'pickup':         $r = confirm_pickup($u['user_id'], $id, $in['code'] ?? ''); break;
     case 'return':         $r = return_cart($u['user_id'], $id, $in['code'] ?? '', $in['condition'] ?? 'good', $in['note'] ?? null); break;
+    case 'sos':            $r = booking_sos($u['user_id'], $id, $in['lat'] ?? null, $in['lng'] ?? null, $in['note'] ?? null); break;
     case 'handover':       $r = handover_here($u['user_id'], $id, $in['lat'] ?? null, $in['lng'] ?? null, $in['condition'] ?? 'good', $in['note'] ?? null); break;
     case 'cancel':         $r = cancel_booking($u['user_id'], $id); break;
     case 'request_driver': $r = request_driver($u['user_id'], $id); break;

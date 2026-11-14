@@ -18,6 +18,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final name = TextEditingController(text: u.fullName);
   late final phone = TextEditingController(text: u.phone ?? '');
   late final org = TextEditingController(text: u.organization ?? '');
+  late bool signLanguage = u.signLanguage;
   late final jobTitle = TextEditingController(text: u.jobTitle ?? '');
   late final note = TextEditingController(text: u.conditionNote ?? '');
   late String countryCode = u.countryCode ?? '+966';
@@ -43,7 +44,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       'country_code': countryCode,
       if (!u.isStaff) ...{'nationality': nationality, 'gender': gender},
       if (u.role == 'pilgrim') ...{'has_condition': hasCondition, 'condition_type': condition, 'condition_note': note.text.trim(), 'blood_type': blood, 'access_needs': accessNeeds.toList()},
-      if (u.role == 'driver') 'organization_name': org.text.trim(),
+      if (u.role == 'driver') ...{'organization_name': org.text.trim(), 'sign_language': signLanguage},
       if (u.isStaff) 'job_title': jobTitle.text.trim(),
     });
     if (!mounted) return;
@@ -84,6 +85,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           if (u.role == 'driver') ...[
             InfoRow('رقم الهوية / الإقامة', u.nationalId ?? '—'),
             CustomTextField(label: 'الجهة التطوعية', controller: org, icon: Icons.apartment),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: signLanguage,
+              onChanged: (v) => setState(() => signLanguage = v ?? false),
+              title: const Text('أعرف لغة الإشارة'),
+              subtitle: const Text('توصلني طلبات الحجاج الصم أول', style: TextStyle(fontSize: 12)),
+            ),
           ],
           if (u.isStaff) CustomTextField(label: 'المسمى الوظيفي', controller: jobTitle, icon: Icons.badge_outlined),
           const SizedBox(height: 8),

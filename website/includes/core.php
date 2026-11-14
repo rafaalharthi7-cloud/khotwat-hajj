@@ -57,7 +57,7 @@ function in_tx(callable $fn) {
 function translate_status($status) {
     $map = [
         'available' => 'متاحة', 'booked' => 'محجوزة', 'maintenance' => 'صيانة', 'lost' => 'مفقودة',
-        'pending_pickup' => 'بانتظار الاستلام', 'active' => 'قيد الاستخدام', 'overdue' => 'لم تُسلَّم',
+        'pending_pickup' => 'بانتظار الاستلام', 'active' => 'قيد الاستخدام', 'overdue' => 'لم تُسلَّم', 'handover' => 'بانتظار استلام المتطوع',
         'completed' => 'مكتمل', 'cancelled' => 'ملغي', 'expired' => 'انتهت مهلة الاستلام',
         'closed' => 'مغلقة', 'good' => 'جيدة', 'bad' => 'تحتاج فحص',
         'pending' => 'قيد المراجعة', 'approved' => 'معتمد', 'rejected' => 'مرفوض', 'suspended' => 'موقوف',
@@ -95,7 +95,8 @@ function condition_types() {
 }
 // احتياجات التواصل (سهولة الوصول): يختارها الحاج، وتظهر للمتطوع وفريق العمليات عشان يتواصلون معه بالطريقة المناسبة
 function access_needs_list() {
-    return ['deaf' => 'أصم (ما يسمع)', 'mute' => 'أبكم (ما يتكلم)', 'blind' => 'كفيف', 'low_vision' => 'ضعف نظر'];
+    return ['deaf' => 'أصم (ما يسمع)', 'mute' => 'أبكم (ما يتكلم)', 'blind' => 'كفيف', 'low_vision' => 'ضعف نظر',
+            'elderly' => 'كبير سن', 'cognitive' => 'صعوبة إدراك أو تذكّر'];
 }
 function parse_access_needs($v) {
     $v = is_array($v) ? $v : explode(',', (string)$v);
@@ -112,6 +113,8 @@ function access_needs_text($csv) {
     $tips = [];
     if (in_array('deaf', $a, true) || in_array('mute', $a, true)) $tips[] = 'تواصل معه بالكتابة (رسالة نصية)';
     if (in_array('blind', $a, true) || in_array('low_vision', $a, true)) $tips[] = 'عرّفه بنفسك بصوت واضح وساعده يوصل للعربة';
+    if (in_array('elderly', $a, true)) $tips[] = 'امشِ بهدوء وخذ استراحات';
+    if (in_array('cognitive', $a, true)) $tips[] = 'لا تتركه لحاله، ولو ضاع تواصل مع جهة الطوارئ';
     return $t . ($tips ? ' · ' . implode('، ', $tips) : '');
 }
 function blood_types() { return ['A+','A-','B+','B-','AB+','AB-','O+','O-']; }
@@ -132,7 +135,7 @@ function country_codes() {
 const STAFF_ROLES = ['admin', 'supervisor', 'support'];
 
 function load_user($user_id) {
-    $u = row("SELECT u.*, d.status AS driver_account_status, d.is_online, d.current_zone_id, d.national_id, d.organization_name,
+    $u = row("SELECT u.*, d.status AS driver_account_status, d.is_online, d.current_zone_id, d.national_id, d.organization_name, d.sign_language,
                      s.staff_role, s.status AS staff_status, s.zone_id AS staff_zone_id, s.job_title, sz.zone_name AS staff_zone_name,
                      c.campaign_name, c.license_no, c.status AS campaign_status, c.pilgrims_count,
                      hv.campaign_id AS hv_campaign_id, hv.permit_no, hv.permit_type, hv.from_outside, hv.status AS hv_status,
@@ -199,7 +202,7 @@ function user_public(array $u) {
         'staff_zone_name' => $u['staff_zone_name'] ?? null, 'job_title' => $u['job_title'] ?? null,
         'campaign_name' => $u['campaign_name'] ?? ($u['hv_campaign_name'] ?? null), 'license_no' => $u['license_no'] ?? ($u['hv_license_no'] ?? null),
         'campaign_status' => $u['campaign_status'] ?? null, 'permit_no' => $u['permit_no'] ?? null, 'permit_type' => $u['permit_type'] ?? null,
-        'hajj_volunteer_status' => $u['hv_status'] ?? null,
+        'hajj_volunteer_status' => $u['hv_status'] ?? null, 'sign_language' => (bool)($u['sign_language'] ?? 0),
         'permissions' => is_staff_role($u['role']) ? array_values(array_filter(['dashboard', 'resolve', 'maintenance', 'fleet', 'qr', 'support', 'volunteers', 'staff'], function ($p) use ($u) { return staff_can($u['role'], $p); })) : [],
     ];
 }
@@ -341,7 +344,7 @@ function register_user(array $d, $type) {
         q("INSERT INTO `USER` (full_name, email, password, phone, country_code, user_type, nationality, gender, photo_url)
            VALUES (?,?,?,?,?,'driver',?,?,?)", 'ssssssss', [$name, $email, $hash, $phone, $cc, $nat, $gender, $photo]);
         $uid = (int)$conn->insert_id;
-        q("INSERT INTO DRIVER (driver_id, national_id, organization_name, status) VALUES (?,?,?,'pending')", 'iss', [$uid, $nid, $org]);
+        q("INSERT INTO DRIVER (driver_id, national_id, organization_name, status, sign_language) VALUES (?,?,?,'pending',?)", 'issi', [$uid, $nid, $org, !empty($d['sign_language']) && $d['sign_language'] !== '0' ? 1 : 0]);
         return $uid;
     });
     foreach (rows("SELECT staff_id FROM STAFF WHERE staff_role = 'admin' AND status = 'approved'") as $a) {
@@ -378,6 +381,7 @@ function update_profile($user_id, array $d) {
     } elseif ($u['role'] === 'driver') {
         $org = mb_substr(trim(strip_tags($d['organization_name'] ?? '')), 0, 150) ?: null;
         q("UPDATE DRIVER SET organization_name=? WHERE driver_id=?", 'si', [$org, (int)$user_id]);
+        if (array_key_exists('sign_language', $d)) q("UPDATE DRIVER SET sign_language=? WHERE driver_id=?", 'ii', [!empty($d['sign_language']) && $d['sign_language'] !== '0' && $d['sign_language'] !== 'false' ? 1 : 0, (int)$user_id]);
     } elseif (is_staff_role($u['role'])) {
         $title = mb_substr(trim(strip_tags($d['job_title'] ?? '')), 0, 100) ?: $u['job_title'];
         q("UPDATE STAFF SET job_title=? WHERE staff_id=?", 'si', [$title, (int)$user_id]);
@@ -553,6 +557,8 @@ function set_cart_maintenance($conn, $cart_id, $on, $note = null) {
 // الحجوزات
 // =====================================================================
 const OPEN_STATUSES = "'pending_pickup','active','overdue'";
+// الحاج ما يقدر يحجز من جديد ولا «يمشي» لين المتطوع يأكد استلام العربة (handover)
+const RENTER_OPEN_STATUSES = "'pending_pickup','active','overdue','handover'";
 
 function booking_detail($booking_id) {
     $b = row("SELECT b.*, z.zone_name, z.zone_type,
@@ -563,9 +569,13 @@ function booking_detail($booking_id) {
                      r.nationality AS renter_nationality, r.has_condition AS renter_has_condition, r.condition_type AS renter_condition, r.condition_note AS renter_condition_note,
                      r.blood_type AS renter_blood, r.access_needs AS renter_access,
                      d.full_name AS driver_name, d.phone AS driver_phone, d.country_code AS driver_cc, d.photo_url AS driver_photo,
+                     (SELECT dr.sign_language FROM DRIVER dr WHERE dr.driver_id = b.driver_id) AS driver_sign,
                      cr.zone_id AS return_zone_id, rz.zone_name AS return_zone_name, cr.cart_condition AS return_condition,
                      cr.method AS return_method, cr.returned_at,
-                     dz.zone_name AS dropoff_zone_name, dz.zone_type AS dropoff_zone_type, dz.lat AS dropoff_lat, dz.lng AS dropoff_lng
+                     dz.zone_name AS dropoff_zone_name, dz.zone_type AS dropoff_zone_type, dz.lat AS dropoff_lat, dz.lng AS dropoff_lng,
+                     (SELECT cc.status FROM CART_COLLECTION cc WHERE cc.booking_id = b.booking_id ORDER BY cc.collection_id DESC LIMIT 1) AS coll_status,
+                     (SELECT cu.full_name FROM CART_COLLECTION cc JOIN `USER` cu ON cu.user_id = cc.driver_id WHERE cc.booking_id = b.booking_id ORDER BY cc.collection_id DESC LIMIT 1) AS coll_driver_name,
+                     (SELECT CONCAT(COALESCE(cu.country_code,'+966'), ' ', cu.phone) FROM CART_COLLECTION cc JOIN `USER` cu ON cu.user_id = cc.driver_id WHERE cc.booking_id = b.booking_id ORDER BY cc.collection_id DESC LIMIT 1) AS coll_driver_phone
               FROM BOOKING b
               LEFT JOIN `ZONE` z ON z.zone_id = b.zone_id
               LEFT JOIN `ZONE` dz ON dz.zone_id = b.dropoff_zone_id
@@ -648,7 +658,8 @@ function booking_public(array $b, $with_contact = false) {
         'due_seconds_left' => $b['status'] === 'active' ? max(0, (int)$b['due_seconds_left']) : null,
         'overdue_minutes' => $b['status'] === 'overdue' ? max(0, (int)$b['overdue_minutes']) : null,
         'driver' => $b['driver_id'] ? ['user_id' => (int)$b['driver_id'], 'full_name' => $b['driver_name'],
-                     'phone' => full_phone(['phone' => $b['driver_phone'], 'country_code' => $b['driver_cc']]), 'photo_url' => $b['driver_photo']] : null,
+                     'phone' => full_phone(['phone' => $b['driver_phone'], 'country_code' => $b['driver_cc']]), 'photo_url' => $b['driver_photo'],
+                     'sign_language' => (bool)($b['driver_sign'] ?? 0)] : null,
         'return_zone_name' => $b['return_zone_name'] ?? null, 'return_condition' => $b['return_condition'] ?? null,
         'returned_at' => $b['returned_at'] ?? null,
         'renter_name' => $b['renter_name'],
@@ -657,6 +668,8 @@ function booking_public(array $b, $with_contact = false) {
         'dropoff_place' => $b['dropoff_place'] ?? null, 'dropoff_label' => dropoff_label($b),
         'dropoff_lat' => isset($b['dropoff_lat']) ? (float)$b['dropoff_lat'] : null, 'dropoff_lng' => isset($b['dropoff_lng']) ? (float)$b['dropoff_lng'] : null,
         'return_method' => $b['return_method'] ?? null,
+        // التسليم في المكان: مين المتطوع اللي جاي يستلم (الحاج ينتظر لين يأكد)
+        'collection' => !empty($b['coll_status']) ? ['status' => $b['coll_status'], 'driver_name' => $b['coll_driver_name'] ?? null, 'driver_phone' => $b['coll_driver_phone'] ?? null] : null,
     ];
     if ($with_contact) {
         $out['renter'] = [
@@ -673,7 +686,7 @@ function booking_public(array $b, $with_contact = false) {
     return $out;
 }
 function open_booking_for_renter($user_id) {
-    $r = row("SELECT booking_id FROM BOOKING WHERE renter_id = ? AND status IN (" . OPEN_STATUSES . ") ORDER BY booking_id DESC LIMIT 1", 'i', [(int)$user_id]);
+    $r = row("SELECT booking_id FROM BOOKING WHERE renter_id = ? AND status IN (" . RENTER_OPEN_STATUSES . ") ORDER BY booking_id DESC LIMIT 1", 'i', [(int)$user_id]);
     return $r ? booking_detail($r['booking_id']) : null;
 }
 function bookings_for_renter($user_id, $limit = 30) {
@@ -789,23 +802,30 @@ function handover_here($user_id, $booking_id, $lat = null, $lng = null, $conditi
 
     $cid = in_tx(function () use ($b, $user_id, $lat, $lng, $place, $condition, $note, $zone_id) {
         global $conn;
-        $u = q("UPDATE BOOKING SET status='completed', ended_at=NOW(), driver_status=IF(driver_id IS NULL, 'not_requested', driver_status), fault_flag=? WHERE booking_id=? AND status IN ('active','overdue')",
+        // الحجز يبقى مفتوح (handover) لين المتطوع يأكد الاستلام
+        $u = q("UPDATE BOOKING SET status='handover', fault_flag=? WHERE booking_id=? AND status IN ('active','overdue')",
                'ii', [$condition === 'damaged' ? 1 : 0, (int)$b['booking_id']]);
         if ($u->affected_rows !== 1) return false;
         q("INSERT INTO CART_RETURN (booking_id, cart_id, zone_id, returned_by, method, cart_condition, issue_note) VALUES (?,?,?,?,'handover',?,?)",
           'iiiiss', [(int)$b['booking_id'], (int)$b['cart_id'], $zone_id, (int)$user_id, $condition, $note]);
         q("UPDATE CART SET zone_id=?, status='collection', light_status='red', maintenance_note=? WHERE cart_id=?",
           'isi', [$zone_id, $condition === 'damaged' ? $note : null, (int)$b['cart_id']]);
-        q("INSERT INTO CART_COLLECTION (cart_id, from_zone_id, booking_id, cart_condition, lat, lng, place_note) VALUES (?,?,?,?,?,?,?)",
-          'iiisdds', [(int)$b['cart_id'], $zone_id, (int)$b['booking_id'], $condition, $lat, $lng, $place]);
+        // لو معه متطوع دفّاع، هو اللي يستلمها ويأكد (المهمة له مباشرة)
+        $own = $b['driver_id'] ? (int)$b['driver_id'] : null;
+        q("INSERT INTO CART_COLLECTION (cart_id, from_zone_id, booking_id, cart_condition, lat, lng, place_note, driver_id, status, assigned_at) VALUES (?,?,?,?,?,?,?,?,?,IF(? IS NULL, NULL, NOW()))",
+          'iiisddsisi', [(int)$b['cart_id'], $zone_id, (int)$b['booking_id'], $condition, $lat, $lng, $place, $own, $own ? 'assigned' : 'waiting', $own]);
         $cid = (int)$conn->insert_id;
         q("UPDATE DRIVER_REQUEST SET status='expired', responded_at=NOW() WHERE booking_id=? AND status='offered'", 'i', [(int)$b['booking_id']]);
         return $cid;
     });
     if (!$cid) return [false, 'تم إنهاء هذا الحجز من قبل.', booking_public(booking_detail($b['booking_id']))];
-    $n = notify_collection_drivers_at($lat, $lng, $place, (int)$b['cart_id'], $zone_id);
-    if ($b['driver_id'] && (int)$b['driver_id'] !== (int)$user_id) notify((int)$b['driver_id'], 'booking', 'انتهت المهمة', 'الحاج سلّم العربة #' . $b['cart_id'] . ' عند «' . $place . '». شكرًا لتطوعك.', (int)$b['booking_id']);
-    $msg = 'تم تسليم العربة عند «' . $place . '». ' . ($n ? 'أرسلنا تنبيه لـ' . $n . ' من المتطوعين القريبين، وواحد منهم بيجي يستلمها.' : 'فريق خطوة حاج بيرسل متطوع يستلمها.') . ' تقدر تمشي الحين، رحلة سعيدة!';
+    if ($b['driver_id']) {
+        if ((int)$b['driver_id'] !== (int)$user_id) notify((int)$b['driver_id'], 'collection', 'أكّد استلام العربة', 'الحاج يبي يسلّمك العربة #' . $b['cart_id'] . ' عند «' . $place . '». استلمها واضغط «استلمت العربة».', (int)$b['booking_id']);
+        $msg = 'طلبنا من متطوعك ' . $b['driver_name'] . ' يستلم العربة. انتظر لين يأكد الاستلام، وبعدها تقدر تمشي.';
+    } else {
+        $n = notify_collection_drivers_at($lat, $lng, $place, (int)$b['cart_id'], $zone_id);
+        $msg = 'أرسلنا تنبيه لـ' . ($n ?: 'فريق') . ($n ? ' من المتطوعين القريبين' : ' خطوة حاج') . '. انتظر عند العربة لين يوصل المتطوع ويأكد الاستلام، وبعدها تقدر تمشي.';
+    }
     return [true, $msg, booking_public(booking_detail($b['booking_id']))];
 }
 
@@ -823,7 +843,9 @@ function finish_booking(array $b, array $z, $by_user, $method, $condition, $note
 
     $is_bus = ($z['zone_type'] ?? '') === 'bus';
     $done = in_tx(function () use ($b, $z, $by_user, $method, $condition, $note, $is_bus) {
-        $u = q("UPDATE BOOKING SET status='completed', ended_at=NOW(), driver_status=IF(driver_id IS NULL, 'not_requested', driver_status), fault_flag=? WHERE booking_id=? AND status IN ('active','overdue')",
+        $u = $is_bus
+            ? q("UPDATE BOOKING SET status='handover', fault_flag=? WHERE booking_id=? AND status IN ('active','overdue')", 'ii', [$condition === 'damaged' ? 1 : 0, (int)$b['booking_id']])
+            : q("UPDATE BOOKING SET status='completed', ended_at=NOW(), driver_status=IF(driver_id IS NULL, 'not_requested', driver_status), fault_flag=? WHERE booking_id=? AND status IN ('active','overdue')",
                'ii', [$condition === 'damaged' ? 1 : 0, (int)$b['booking_id']]);
         if ($u->affected_rows !== 1) return false;
         q("INSERT INTO CART_RETURN (booking_id, cart_id, zone_id, returned_by, method, cart_condition, issue_note) VALUES (?,?,?,?,?,?,?)",
@@ -848,7 +870,7 @@ function finish_booking(array $b, array $z, $by_user, $method, $condition, $note
     if ($is_bus) {
         notify_collection_drivers($z, (int)$b['cart_id']);
         if ($b['driver_id'] && (int)$b['driver_id'] !== (int)$by_user) notify((int)$b['driver_id'], 'booking', 'انتهت المهمة', 'الحاج سلّم العربة #' . $b['cart_id'] . ' في «' . $z['zone_name'] . '». شكرًا لتطوعك.', (int)$b['booking_id']);
-        return [true, 'تم التسليم الذاتي في «' . $z['zone_name'] . '». تقدر تركب الحافلة الحين، ومتطوع بيستلم العربة ويرجّعها. رحلة سعيدة!', booking_public(booking_detail($b['booking_id']))];
+        return [true, 'سجّلنا العربة عند «' . $z['zone_name'] . '». انتظر لين يوصل المتطوع ويأكد الاستلام، وبعدها تقدر تركب الحافلة.', booking_public(booking_detail($b['booking_id']))];
     }
     if ($condition === 'damaged') notify_staff($z['zone_id'], 'maintenance', 'عربة تحتاج صيانة', 'العربة #' . $b['cart_id'] . ' رجعت لـ«' . $z['zone_name'] . '» وفيها: ' . $note, (int)$b['booking_id']);
     if ($was_overdue && $method === 'zone_qr') notify_staff($b['zone_id'], 'returned', 'رجعت عربة متأخرة', 'العربة #' . $b['cart_id'] . ' رجعت لـ«' . $z['zone_name'] . '».', (int)$b['booking_id']);
@@ -928,6 +950,8 @@ function collection_accept($driver_id, $collection_id) {
     if (driver_is_busy($driver_id)) return [false, 'عندك مهمة مفتوحة، أنهِها أول.', null];
     $r = q("UPDATE CART_COLLECTION SET status='assigned', driver_id=?, assigned_at=NOW() WHERE collection_id=? AND status='waiting'", 'ii', [(int)$driver_id, (int)$collection_id]);
     if ($r->affected_rows !== 1) return [false, 'أخذها متطوع ثاني.', null];
+    $c = row("SELECT cc.booking_id, cc.cart_id, b.renter_id FROM CART_COLLECTION cc LEFT JOIN BOOKING b ON b.booking_id = cc.booking_id WHERE cc.collection_id = ?", 'i', [(int)$collection_id]);
+    if ($c && $c['renter_id']) notify((int)$c['renter_id'], 'collection', 'متطوع في الطريق', $u['full_name'] . ' جاي يستلم العربة #' . $c['cart_id'] . ' (جواله ' . full_phone($u) . '). انتظره عند العربة.', (int)$c['booking_id']);
     return [true, 'المهمة لك: افتح «الطريق» وتوجّه لمكان العربة، وأول ما تستلمها اضغط «استلمت العربة».', null];
 }
 function collection_release($driver_id, $collection_id) {
@@ -967,21 +991,47 @@ function collection_finish($driver_id, $collection_id, $code = '') {
         q("UPDATE CART_COLLECTION SET status='done', to_zone_id=?, done_at=NOW() WHERE collection_id=?", 'ii', [(int)$z['zone_id'], (int)$c['collection_id']]);
     });
     if ($damaged) notify_staff($z['zone_id'], 'maintenance', 'عربة تحتاج صيانة', 'العربة #' . $c['cart_id'] . ' رجعت لـ«' . $z['zone_name'] . '» وفيها عطل.');
+    if ($c['booking_id']) {
+        $done = q("UPDATE BOOKING SET status='completed', ended_at=NOW(), driver_status=IF(driver_id IS NULL, 'not_requested', driver_status) WHERE booking_id=? AND status='handover'", 'i', [(int)$c['booking_id']]);
+        $rid = scalar("SELECT renter_id FROM BOOKING WHERE booking_id = ?", 'i', [(int)$c['booking_id']]);
+        if ($done->affected_rows && $rid) notify((int)$rid, 'returned', 'المتطوع استلم العربة', 'تم استلام العربة #' . $c['cart_id'] . ' وأُغلق الحجز. تقدر تمشي الحين، تقبّل الله منك.', (int)$c['booking_id']);
+    }
     return [true, 'تم استلام العربة #' . $c['cart_id'] . ' وتسجيلها في «' . $z['zone_name'] . '». شكرًا لتطوعك.', null];
 }
+// «أحتاج مساعدة الحين»: تنبيه عاجل للمتطوع المعيّن وفريق العمليات (مع الموقع لو متاح)
+function booking_sos($user_id, $booking_id, $lat = null, $lng = null, $note = null) {
+    $b = booking_detail($booking_id);
+    if (!$b || (int)$b['renter_id'] !== (int)$user_id) return [false, 'الحجز غير موجود.', null];
+    if (!in_array($b['status'], ['pending_pickup', 'active', 'overdue', 'handover'], true)) return [false, 'الحجز منتهي.', null];
+    if (row("SELECT 1 FROM NOTIFICATION WHERE type = 'sos' AND booking_id = ? AND created_at > NOW() - INTERVAL 2 MINUTE LIMIT 1", 'i', [(int)$booking_id])) {
+        return [true, 'وصل طلبك قبل شوي، الفريق يتواصل معك. لو الحالة خطيرة اتصل على 911.', null];
+    }
+    $where = (is_numeric($lat) && is_numeric($lng)) ? ' الموقع: https://maps.google.com/?q=' . round((float)$lat, 6) . ',' . round((float)$lng, 6) : '';
+    $note = $note !== null ? mb_substr(trim(strip_tags($note)), 0, 200) : '';
+    $acc = access_needs_text($b['renter_access'] ?? null);
+    $body = $b['renter_name'] . ' (العربة #' . $b['cart_id'] . '، جوال ' . full_phone(['phone' => $b['renter_phone'], 'country_code' => $b['renter_cc']]) . ') يحتاج مساعدة الحين.'
+          . ($note ? ' «' . $note . '»' : '') . ($acc ? ' طريقة التواصل: ' . $acc . '.' : '') . $where;
+    if ($b['driver_id']) notify((int)$b['driver_id'], 'sos', 'الحاج يحتاج مساعدة الحين', $body, (int)$booking_id);
+    notify_staff($b['zone_id'], 'sos', 'طلب مساعدة عاجل', $body, (int)$booking_id);
+    return [true, 'وصل طلبك لفريق خطوة حاج' . ($b['driver_id'] ? ' ومتطوعك' : '') . '، وبيتواصلون معك الحين. لو الحالة خطيرة اتصل على 911.', null];
+}
+
 // يرسل الطلب لأقرب المتطوعين المتاحين (نفس المنطقة أولًا)، بحد أقصى 5
 function dispatch_driver($booking_id) {
     $b = booking_detail($booking_id);
     if (!$b || !in_array($b['status'], ['pending_pickup', 'active'], true) || $b['driver_id']) return false;
     $bz = row("SELECT * FROM `ZONE` WHERE zone_id = ?", 'i', [(int)$b['zone_id']]);
-    $cands = rows("SELECT d.driver_id, d.current_zone_id, z.lat, z.lng FROM DRIVER d
+    $deaf = (bool)array_intersect(['deaf', 'mute'], access_needs_array($b['renter_access'] ?? null));
+    $cands = rows("SELECT d.driver_id, d.current_zone_id, d.sign_language, z.lat, z.lng FROM DRIVER d
                    JOIN `USER` u ON u.user_id = d.driver_id
                    LEFT JOIN `ZONE` z ON z.zone_id = d.current_zone_id
                    WHERE d.status = 'approved' AND d.is_online = 1
                      AND d.driver_id NOT IN (SELECT driver_id FROM BOOKING WHERE driver_id IS NOT NULL AND status IN (" . OPEN_STATUSES . "))
                      AND d.driver_id NOT IN (SELECT driver_id FROM CART_COLLECTION WHERE driver_id IS NOT NULL AND status = 'assigned')
                      AND d.driver_id NOT IN (SELECT driver_id FROM DRIVER_REQUEST WHERE booking_id = ?)", 'i', [(int)$booking_id]);
-    usort($cands, function ($x, $y) use ($bz) {
+    usort($cands, function ($x, $y) use ($bz, $deaf) {
+        // الحاج الأصم أو الأبكم: المتطوع اللي يعرف لغة الإشارة أول
+        if ($deaf && (int)$x['sign_language'] !== (int)$y['sign_language']) return (int)$y['sign_language'] <=> (int)$x['sign_language'];
         $dx = (int)$x['current_zone_id'] === (int)$bz['zone_id'] ? -1 : zone_distance2($bz, $x);
         $dy = (int)$y['current_zone_id'] === (int)$bz['zone_id'] ? -1 : zone_distance2($bz, $y);
         return $dx <=> $dy;

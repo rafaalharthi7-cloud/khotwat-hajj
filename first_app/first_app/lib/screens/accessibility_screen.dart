@@ -87,6 +87,13 @@ class _AccessibilityScreenState extends State<AccessibilityScreen> {
                   const Text(
                       'في صفحة «تذكرتي» اضغط «اقرأ التذكرة» والجوال يقرأ لك كل التفاصيل. والتطبيق يشتغل مع قارئ الشاشة في الجوال (TalkBack وVoiceOver).',
                       style: TextStyle(color: AppTheme.muted, height: 1.6)),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: a.autoSpeak,
+                    onChanged: a.setAutoSpeak,
+                    title: const Text('اقرأ لي التذكرة تلقائيًا'),
+                    subtitle: const Text('كل ما تغيّرت حالة الحجز يقرأها الجوال (يتفعّل لحاله للكفيف)'),
+                  ),
                   const SizedBox(height: 8),
                   CustomButton(
                     text: 'جرّب القراءة',

@@ -24,7 +24,7 @@ class _SignupScreenState extends State<SignupScreen> {
   final conditionNote = TextEditingController();
   final campaignName = TextEditingController(), licenseNo = TextEditingController(), pilgrimsCount = TextEditingController(), permitNo = TextEditingController();
   String permitType = 'work';
-  bool fromOutside = false;
+  bool fromOutside = false, signLanguage = false;
   bool get isHajj => type == 'campaign' || type == 'hajj_volunteer';
   String countryCode = '+966', gender = 'male', staffRole = 'support';
   String? nationality, condition, blood;
@@ -60,7 +60,7 @@ class _SignupScreenState extends State<SignupScreen> {
         if (type == 'campaign') ...{'campaign_name': campaignName.text.trim(), 'license_no': licenseNo.text.trim(), 'pilgrims_count': int.tryParse(pilgrimsCount.text.trim())},
         if (type == 'hajj_volunteer') ...{'permit_no': permitNo.text.trim(), 'permit_type': permitType, 'license_no': licenseNo.text.trim(), 'from_outside': fromOutside},
         if (type == 'pilgrim') ...{'has_condition': hasCondition, 'condition_type': condition, 'condition_note': conditionNote.text.trim(), 'blood_type': blood, 'access_needs': accessNeeds.toList()},
-        if (type == 'driver') ...{'national_id': nationalId.text.trim(), 'organization_name': org.text.trim()},
+        if (type == 'driver') ...{'national_id': nationalId.text.trim(), 'organization_name': org.text.trim(), 'sign_language': signLanguage},
         if (type == 'staff') ...{'staff_role': staffRole, 'job_title': jobTitle.text.trim()},
       });
       if (!mounted) return;
@@ -153,6 +153,13 @@ class _SignupScreenState extends State<SignupScreen> {
               if (type == 'driver') ...[
                 CustomTextField(label: 'رقم الهوية / الإقامة * (10 أرقام)', controller: nationalId, keyboardType: TextInputType.number, icon: Icons.badge_outlined),
                 CustomTextField(label: 'الجهة التطوعية (اختياري)', controller: org, icon: Icons.apartment),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: signLanguage,
+                  onChanged: (v) => setState(() => signLanguage = v ?? false),
+                  title: const Text('أعرف لغة الإشارة'),
+                  subtitle: const Text('توصلك طلبات الحجاج الصم أول', style: TextStyle(fontSize: 12)),
+                ),
               ],
               PasswordField(controller: password, label: 'كلمة المرور * (8 أحرف على الأقل)'),
               PasswordField(controller: password2, label: 'تأكيد كلمة المرور *'),

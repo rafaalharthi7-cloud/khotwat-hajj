@@ -12,6 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $a = $_POST['action'] ?? '';
     if ($a === 'cancel' && $is_renter)        [$ok, $msg] = cancel_booking($me['user_id'], $b['booking_id']);
     elseif ($a === 'driver' && $is_renter)    [$ok, $msg] = request_driver($me['user_id'], $b['booking_id']);
+    elseif ($a === 'sos' && $is_renter)       [$ok, $msg] = booking_sos($me['user_id'], $b['booking_id'], $_POST['lat'] ?? null, $_POST['lng'] ?? null);
     elseif ($a === 'handover')                [$ok, $msg] = handover_here($me['user_id'], $b['booking_id'], $_POST['lat'] ?? null, $_POST['lng'] ?? null, $_POST['condition'] ?? 'good', $_POST['note'] ?? null);
     elseif ($a === 'rate' && $is_renter)      [$ok, $msg] = rate_booking($me['user_id'], $b['booking_id'], $_POST['stars'] ?? 5, $_POST['comment'] ?? null, $_POST['driver_stars'] ?? null);
     else { $ok = false; $msg = 'إجراء غير صحيح.'; }
@@ -80,6 +81,19 @@ require_once 'includes/header.php';
             </div>
         <?php elseif ($st === 'overdue'): ?>
             <?php echo show_alert('مرّت أكثر من ' . RETURN_DUE_HOURS . ' ساعات على استلام العربة ولم تُسلَّم. سلّمها في مكانك بزر «أبي أسلّم العربة هنا» أو رجّعها لأي باب حرم، وفريق خطوة حاج بيتواصل معك.', 'error'); ?>
+        <?php elseif ($st === 'handover'): $cl = booking_public($b)['collection']; ?>
+            <div class="handover-wait">
+                <i class="fa-solid fa-hourglass-half"></i>
+                <h4>انتظر عند العربة لين يوصل المتطوع</h4>
+                <p>لا تترك العربة. أول ما يستلمها المتطوع ويضغط «استلمت العربة» يقفل الحجز وتقدر تمشي.</p>
+                <?php if ($cl && $cl['driver_name']): ?>
+                    <div class="summary-row"><span>المتطوع الجاي</span><strong><?php echo e($cl['driver_name']); ?> · <a dir="ltr" href="tel:<?php echo e(preg_replace('/\s/', '', (string)$cl['driver_phone'])); ?>"><?php echo e($cl['driver_phone']); ?></a></strong></div>
+                <?php else: ?>
+                    <p class="muted"><i class="fa-solid fa-spinner fa-spin"></i> نبحث عن أقرب متطوع…</p>
+                <?php endif; ?>
+                <small class="muted">الصفحة تتحدث تلقائيًا.</small>
+            </div>
+            <script>setTimeout(function () { location.reload(); }, 20000);</script>
         <?php elseif ($st === 'expired'): ?>
             <?php echo show_alert('انتهت مهلة الاستلام (' . PICKUP_TIMEOUT_MIN . ' دقيقة) وانلغى الحجز، والعربة رجعت متاحة.', 'warning'); ?>
         <?php endif; ?>
@@ -135,8 +149,23 @@ require_once 'includes/header.php';
             </script>
         <?php endif; ?>
 
-        <?php if ($is_renter && in_array($st, ['pending_pickup', 'active', 'overdue'], true)): ?>
-        <details class="driver-box">
+        <?php if ($is_renter && in_array($st, ['pending_pickup', 'active', 'overdue', 'handover'], true)): ?>
+        <?php $deafMe = (bool)array_intersect(['deaf', 'mute'], access_needs_array($b['renter_access'] ?? null)); ?>
+        <form method="POST" id="sosForm" class="sos-box"><?php echo csrf_field(); ?><input type="hidden" name="action" value="sos">
+            <input type="hidden" name="lat" id="sosLat"><input type="hidden" name="lng" id="sosLng">
+            <button class="btn btn-block sos-btn"><i class="fa-solid fa-hand"></i> أحتاج مساعدة الحين</button>
+            <small class="muted">يوصل تنبيه عاجل لفريق خطوة حاج<?php echo $b['driver_id'] ? ' ولمتطوعك' : ''; ?> مع موقعك. للحالات الخطيرة اتصل على 911.</small>
+        </form>
+        <script>
+        document.getElementById('sosForm').addEventListener('submit', function (ev) {
+            var f = this; if (f.dataset.go) return; ev.preventDefault();
+            if (!confirm('نرسل طلب مساعدة عاجل لفريق خطوة حاج؟')) return;
+            function send() { f.dataset.go = 1; f.submit(); }
+            if (!navigator.geolocation) return send();
+            navigator.geolocation.getCurrentPosition(function (p) { document.getElementById('sosLat').value = p.coords.latitude; document.getElementById('sosLng').value = p.coords.longitude; send(); }, send, { timeout: 8000 });
+        });
+        </script>
+        <details class="driver-box" <?php echo $deafMe ? 'open' : ''; ?>>
             <summary><strong><i class="fa-solid fa-hands"></i> بطاقة التواصل</strong> <small class="muted">للصم والبكم: اضغط جملة وتطلع كبيرة على الشاشة، ورّها للمتطوع</small></summary>
             <div class="talk-card" style="margin-top:10px">
                 <?php foreach (['أنا أصم، تكلّم معي بالكتابة', 'أنا ما أقدر أتكلم', 'أحتاج مساعدة', 'وين العربة رقم ' . (int)$b['cart_id'] . '؟', 'أبي أسلّم العربة هنا', 'أحتاج أرتاح شوي', 'وين أقرب دورة مياه؟', 'وين أقرب نقطة حافلات؟', 'شكرًا لك، الله يجزاك خير'] as $ph): ?>
@@ -154,7 +183,7 @@ require_once 'includes/header.php';
             <?php if ($b['driver_id']): ?>
                 <div class="person-row">
                     <?php echo render_avatar($b['driver_photo'], 52); ?>
-                    <div><strong><?php echo e($b['driver_name']); ?></strong>
+                    <div><strong><?php echo e($b['driver_name']); ?></strong><?php if (!empty(booking_public($b)['driver']['sign_language'])): ?> <span class="pill ok"><i class="fa-solid fa-hands"></i> يعرف لغة الإشارة</span><?php endif; ?>
                         <a dir="ltr" href="tel:<?php echo e(preg_replace('/\s/', '', full_phone(['phone' => $b['driver_phone'], 'country_code' => $b['driver_cc']]))); ?>"><?php echo e(full_phone(['phone' => $b['driver_phone'], 'country_code' => $b['driver_cc']])); ?></a></div>
                 </div>
             <?php elseif ($b['driver_status'] === 'searching'): ?>

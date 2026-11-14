@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'a11y.dart';
 import 'config.dart';
 import 'models.dart';
 
@@ -47,6 +48,7 @@ class Api {
     try {
       final r = await get('me.php');
       user = AppUser.fromJson(r['user']);
+      AppA11y.I.adaptTo(user!.accessNeeds);
     } on ApiException catch (e) {
       if (e.unauthorized) await _clear();
       rethrow;
@@ -56,6 +58,7 @@ class Api {
   Future<void> _saveSession(String token, Map<String, dynamic> u) async {
     _token = token;
     user = AppUser.fromJson(u);
+    AppA11y.I.adaptTo(user!.accessNeeds);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_tokenKey, token);
   }

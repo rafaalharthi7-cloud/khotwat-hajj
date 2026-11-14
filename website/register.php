@@ -138,6 +138,7 @@ require_once 'includes/header.php';
                         <div class="form-group"><label>رقم الهوية / الإقامة * (10 أرقام)</label><input name="national_id" class="form-control" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" value="<?php echo $v('national_id'); ?>" required></div>
                         <div class="form-group"><label>الجهة التطوعية (اختياري)</label><input name="organization_name" class="form-control" value="<?php echo $v('organization_name'); ?>"></div>
                     </div>
+                    <label class="terms-check"><input type="checkbox" name="sign_language" value="1" <?php echo !empty($_POST['sign_language']) ? 'checked' : ''; ?>><span><i class="fa-solid fa-hands"></i> أعرف لغة الإشارة (توصلك طلبات الحجاج الصم أول)</span></label>
                     <div class="form-group"><label>صورتك الشخصية (اختياري، تظهر للحاج عشان يعرفك)</label><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="form-control"></div>
                 <?php endif; ?>
             <?php endif; ?>

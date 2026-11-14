@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS `DRIVER` (
     driver_id         INT PRIMARY KEY,
     organization_name VARCHAR(150) NULL,
     national_id       VARCHAR(20)  NULL,
+    sign_language     TINYINT(1)   NOT NULL DEFAULT 0,              -- يعرف لغة الإشارة (يوصله طلب الحاج الأصم أول)
     status            VARCHAR(12)  NOT NULL DEFAULT 'pending',     -- pending | approved | rejected | suspended
     is_online         TINYINT(1)   NOT NULL DEFAULT 0,
     current_zone_id   INT NULL,

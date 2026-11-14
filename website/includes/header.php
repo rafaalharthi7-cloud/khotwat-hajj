@@ -10,7 +10,7 @@ function nav_link($href, $icon, $label, $page) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="<?php echo current_lang(); ?>" dir="<?php echo current_lang() === 'en' ? 'ltr' : 'rtl'; ?>">
+<html lang="<?php echo current_lang(); ?>" dir="<?php echo current_lang() === 'en' ? 'ltr' : 'rtl'; ?>" data-needs="<?php echo e($__u['access_needs'] ?? ''); ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,7 +23,9 @@ function nav_link($href, $icon, $label, $page) {
 <link rel="icon" href="<?php echo asset('assets/images/favicon.png'); ?>">
 <link rel="stylesheet" href="<?php echo asset('assets/css/style.css'); ?>">
 <script>/* سهولة الوصول: حجم الخط والتباين (محفوظة في المتصفح) */
-try { var a = JSON.parse(localStorage.getItem('kh_a11y') || '{}'), r = document.documentElement;
+try { var a = JSON.parse(localStorage.getItem('kh_a11y') || 'null'), r = document.documentElement, needs = r.dataset.needs || '';
+  // يتكيّف مع الحاج: ضعف النظر أو كبير السن أو الكفيف → خط أكبر من البداية (لين يغيّره بنفسه)
+  if (!a) { a = {}; if (/low_vision|elderly|blind/.test(needs)) a.size = 'l'; if (/low_vision/.test(needs)) a.contrast = true; }
   if (a.size) r.dataset.size = a.size;
   ['contrast', 'font', 'spacing', 'links', 'still', 'cursor', 'guide', 'nopics'].forEach(function (k) { if (a[k]) r.setAttribute('data-a11y-' + k, '1'); });
   if (a.contrast) r.dataset.contrast = '1'; } catch (e) {}
@@ -94,31 +96,32 @@ try { var a = JSON.parse(localStorage.getItem('kh_a11y') || '{}'), r = document.
     </div>
 </header>
 
-<button type="button" class="a11y-fab" id="a11yFab" aria-haspopup="dialog" aria-controls="a11yPanel" aria-label="أدوات سهولة الوصول" onclick="khA11y.toggle()"><i class="fa-solid fa-universal-access"></i></button>
-<div class="a11y-panel" id="a11yPanel" role="dialog" aria-label="أدوات سهولة الوصول" hidden>
-    <div class="a11y-head"><strong><i class="fa-solid fa-universal-access"></i> أدوات سهولة الوصول</strong>
+<button type="button" class="a11y-fab" id="a11yFab" aria-haspopup="dialog" aria-controls="a11yPanel" aria-label="راحتك: تسهيلات لذوي الاحتياجات" onclick="khA11y.toggle()">
+    <img src="<?php echo asset('assets/images/logo.png'); ?>" alt=""><span>راحتك</span></button>
+<div class="a11y-panel" id="a11yPanel" role="dialog" aria-label="راحتك" hidden>
+    <div class="a11y-head"><strong>راحتك أولًا</strong>
         <button type="button" class="drawer-close" aria-label="إغلاق" onclick="khA11y.toggle(false)"><i class="fa-solid fa-xmark"></i></button></div>
-    <div class="a11y-row"><span>حجم الخط</span>
-        <div class="a11y-seg" role="group" aria-label="حجم الخط">
-            <button type="button" data-size="" onclick="khA11y.size('')">عادي</button>
-            <button type="button" data-size="l" onclick="khA11y.size('l')">كبير</button>
-            <button type="button" data-size="xl" onclick="khA11y.size('xl')">كبير جدًا</button>
-        </div></div>
-    <div class="a11y-grid">
-        <button type="button" data-tool="contrast"><i class="fa-solid fa-circle-half-stroke"></i><span>تباين عالي</span></button>
-        <button type="button" data-tool="font"><i class="fa-solid fa-font"></i><span>خط أوضح للقراءة</span></button>
-        <button type="button" data-tool="spacing"><i class="fa-solid fa-text-height"></i><span>تباعد الأسطر</span></button>
-        <button type="button" data-tool="links"><i class="fa-solid fa-link"></i><span>تمييز الروابط</span></button>
-        <button type="button" data-tool="guide"><i class="fa-solid fa-ruler-horizontal"></i><span>دليل القراءة</span></button>
-        <button type="button" data-tool="cursor"><i class="fa-solid fa-arrow-pointer"></i><span>مؤشر كبير</span></button>
-        <button type="button" data-tool="still"><i class="fa-solid fa-pause"></i><span>إيقاف الحركة</span></button>
-        <button type="button" data-tool="nopics"><i class="fa-regular fa-image"></i><span>إخفاء الصور</span></button>
-        <button type="button" id="a11yRead" onclick="khA11y.readToggle()"><i class="fa-solid fa-volume-high"></i><span>اقرأ الصفحة بصوت</span></button>
+    <p class="muted small-text">اختر اللي يناسبك، ونتذكّره لك.</p>
+    <div class="a11y-big">
+        <button type="button" id="a11ySizeBtn" onclick="khA11y.cycleSize()"><i class="fa-solid fa-magnifying-glass-plus"></i><span>كبّر لي الخط</span><small id="a11ySizeLbl">عادي</small></button>
+        <button type="button" id="a11yRead" onclick="khA11y.readToggle()"><i class="fa-solid fa-volume-high"></i><span>اقرأ لي بصوت</span><small>يقرأ الصفحة</small></button>
+        <button type="button" onclick="khA11y.talk()"><i class="fa-solid fa-hands"></i><span>ما أسمع / ما أتكلم</span><small>بطاقة التواصل</small></button>
     </div>
-    <button type="button" class="btn btn-ghost btn-block" onclick="khA11y.reset()"><i class="fa-solid fa-rotate-left"></i> إعادة الإعدادات</button>
-    <small class="muted">يشتغل الموقع مع قارئ الشاشة في الجوال (TalkBack وVoiceOver). وللصم والبكم: اختاروا «احتياجات التواصل» من الحساب، والمتطوع يتواصل كتابة.</small>
+    <label class="a11y-row a11y-switch"><span><i class="fa-solid fa-circle-half-stroke"></i> ألوان أوضح (تباين عالي)</span><input type="checkbox" id="a11yContrast" onchange="khA11y.contrast(this.checked)"></label>
+    <button type="button" class="btn btn-ghost btn-sm" onclick="khA11y.reset()"><i class="fa-solid fa-rotate-left"></i> رجّع الإعدادات</button>
 </div>
-<div class="a11y-guide" id="a11yGuide" aria-hidden="true"></div>
+<div class="talk-big" id="talkCardBig" hidden role="dialog" aria-label="بطاقة التواصل">
+    <div class="talk-wrap">
+        <div class="talk-top"><strong>بطاقة التواصل</strong><button type="button" class="drawer-close" aria-label="إغلاق" onclick="khA11y.talk(false)"><i class="fa-solid fa-xmark"></i></button></div>
+        <p class="muted">اضغط الجملة وتطلع كبيرة، ورّها للمتطوع.</p>
+        <div class="talk-card">
+            <?php foreach (['أنا أصم، تكلّم معي بالكتابة', 'أنا ما أقدر أتكلم', 'أحتاج مساعدة', 'أبي أسلّم العربة هنا', 'أحتاج أرتاح شوي', 'وين أقرب دورة مياه؟', 'وين أقرب نقطة حافلات؟', 'شكرًا لك، الله يجزاك خير'] as $ph): ?>
+                <button type="button" onclick="khA11y.showPhrase(this.textContent)"><?php echo e($ph); ?></button>
+            <?php endforeach; ?>
+        </div>
+        <div class="talk-phrase" id="talkPhrase" hidden onclick="this.hidden=true"></div>
+    </div>
+</div>
 
 <main class="site-main" id="main" tabindex="-1">
 <?php echo flash(); ?>

@@ -50,22 +50,26 @@ document.querySelectorAll('[data-countdown]').forEach(function (el) {
     }
     tick();
 });
-// سهولة الوصول (الزر الدائري في الزاوية)
+// «راحتك»: تسهيلات لذوي الاحتياجات (خط أكبر، قراءة بصوت، بطاقة التواصل، ألوان أوضح)
 var khA11y = (function () {
-    var root = document.documentElement, panel = document.getElementById('a11yPanel'), fab = document.getElementById('a11yFab'), guide = document.getElementById('a11yGuide');
-    var TOOLS = ['contrast', 'font', 'spacing', 'links', 'still', 'cursor', 'guide', 'nopics'];
-    function load() { try { return JSON.parse(localStorage.getItem('kh_a11y') || '{}'); } catch (e) { return {}; } }
+    var root = document.documentElement, panel = document.getElementById('a11yPanel'), fab = document.getElementById('a11yFab');
+    var SIZES = ['', 'l', 'xl'], LBL = {'': 'عادي', 'l': 'كبير', 'xl': 'كبير جدًا'};
+    function load() {
+        try { var a = JSON.parse(localStorage.getItem('kh_a11y') || 'null'); if (a) return a; } catch (e) {}
+        var n = root.dataset.needs || '', d = {}; if (/low_vision|elderly|blind/.test(n)) d.size = 'l'; if (/low_vision/.test(n)) d.contrast = true; return d;
+    }
     function save(a) { try { localStorage.setItem('kh_a11y', JSON.stringify(a)); } catch (e) {} }
     function apply() {
         var a = load();
         if (a.size) root.dataset.size = a.size; else delete root.dataset.size;
         if (a.contrast) root.dataset.contrast = '1'; else delete root.dataset.contrast;
-        TOOLS.forEach(function (k) { if (a[k]) root.setAttribute('data-a11y-' + k, '1'); else root.removeAttribute('data-a11y-' + k); });
-        panel.querySelectorAll('[data-size]').forEach(function (b) { b.setAttribute('aria-pressed', (a.size || '') === b.dataset.size); });
-        panel.querySelectorAll('[data-tool]').forEach(function (b) { b.setAttribute('aria-pressed', !!a[b.dataset.tool]); });
-        fab.classList.toggle('on', !!(a.size || TOOLS.some(function (k) { return a[k]; })));
+        document.getElementById('a11ySizeLbl').textContent = LBL[a.size || ''];
+        document.getElementById('a11ySizeBtn').setAttribute('aria-pressed', !!a.size);
+        document.getElementById('a11yContrast').checked = !!a.contrast;
+        fab.classList.toggle('on', !!(a.size || a.contrast));
     }
     var reading = false;
+    function setReading(on) { reading = on; var b = document.getElementById('a11yRead'); b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? 'أوقف القراءة' : 'اقرأ لي بصوت'; }
     function speak(text) {
         if (!('speechSynthesis' in window)) { alert('المتصفح ما يدعم القراءة بصوت.'); return; }
         speechSynthesis.cancel();
@@ -79,22 +83,17 @@ var khA11y = (function () {
         });
         setReading(true);
     }
-    function setReading(on) {
-        reading = on; var b = document.getElementById('a11yRead');
-        b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? 'إيقاف القراءة' : 'اقرأ الصفحة بصوت';
-    }
-    panel.querySelectorAll('[data-tool]').forEach(function (b) {
-        b.addEventListener('click', function () { var a = load(); a[b.dataset.tool] = !a[b.dataset.tool]; save(a); apply(); });
-    });
-    document.addEventListener('pointermove', function (e) { if (root.hasAttribute('data-a11y-guide')) guide.style.top = (e.clientY - 18) + 'px'; });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { panel.hidden = true; fab.focus(); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { panel.hidden = true; document.getElementById('talkCardBig').hidden = true; } });
     apply();
     return {
         toggle: function (on) { panel.hidden = on === undefined ? !panel.hidden : !on; fab.setAttribute('aria-expanded', !panel.hidden); },
+        cycleSize: function () { var a = load(); a.size = SIZES[(SIZES.indexOf(a.size || '') + 1) % SIZES.length]; save(a); apply(); },
         size: function (s) { var a = load(); a.size = s; save(a); apply(); },
         contrast: function (on) { var a = load(); a.contrast = on; save(a); apply(); },
         read: function (el) { speak((el || document.getElementById('main')).innerText.replace(/\s+\n/g, '\n')); },
         readToggle: function () { if (reading) { speechSynthesis.cancel(); setReading(false); } else this.read(); },
+        talk: function (on) { document.getElementById('talkCardBig').hidden = on === false; if (on !== false) panel.hidden = true; },
+        showPhrase: function (t) { var p = document.getElementById('talkPhrase'); p.textContent = t; p.hidden = false; },
         speak: speak,
         stop: function () { if ('speechSynthesis' in window) speechSynthesis.cancel(); setReading(false); },
         reset: function () { save({}); this.stop(); apply(); }

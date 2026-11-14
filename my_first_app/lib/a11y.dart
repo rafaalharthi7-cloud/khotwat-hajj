@@ -13,6 +13,9 @@ class AppA11y extends ChangeNotifier {
 
   double textScale = 1.0;
   bool boldText = false;
+  /// الكفيف: التطبيق يقرأ التذكرة لحاله كل ما تغيّرت حالتها
+  bool autoSpeak = false;
+  bool _manual = false; // الحاج غيّر الحجم بنفسه → ما نغيّره عنه
   final FlutterTts _tts = FlutterTts();
   bool _ttsReady = false;
 
@@ -20,11 +23,29 @@ class AppA11y extends ChangeNotifier {
     try {
       final p = await SharedPreferences.getInstance();
       textScale = p.getDouble('a11y_scale') ?? 1.0;
+      autoSpeak = p.getBool('a11y_speak') ?? false;
+      _manual = p.containsKey('a11y_scale');
       boldText = p.getBool('a11y_bold') ?? false;
     } catch (_) {}
   }
 
+  /// يتكيّف مع احتياجات الحاج (من حسابه): ضعف النظر / كبير السن / الكفيف → خط أكبر، والكفيف → قراءة تلقائية
+  void adaptTo(List<String> needs) {
+    if (!_manual && needs.any((n) => n == 'low_vision' || n == 'elderly' || n == 'blind') && textScale < 1.2) textScale = 1.2;
+    if (needs.contains('blind')) autoSpeak = true;
+    notifyListeners();
+  }
+
+  Future<void> setAutoSpeak(bool v) async {
+    autoSpeak = v;
+    notifyListeners();
+    try {
+      (await SharedPreferences.getInstance()).setBool('a11y_speak', v);
+    } catch (_) {}
+  }
+
   Future<void> setScale(double v) async {
+    _manual = true;
     textScale = v;
     notifyListeners();
     try {
@@ -67,5 +88,7 @@ const accessNeedsLabels = {
   'deaf': 'أصم (ما يسمع)',
   'mute': 'أبكم (ما يتكلم)',
   'blind': 'كفيف',
-  'low_vision': 'ضعف نظر'
+  'low_vision': 'ضعف نظر',
+  'elderly': 'كبير سن',
+  'cognitive': 'صعوبة إدراك أو تذكّر',
 };

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -21,6 +23,8 @@ class TicketScreen extends StatefulWidget {
 class _TicketScreenState extends State<TicketScreen> {
   Future<(Booking?, bool)>? future;
   bool busy = false;
+  Timer? _poll; // ينتظر تأكيد المتطوع (handover)
+  String? _spoken; // آخر حالة قرأناها للكفيف
   int stars = 5, driverStars = 5;
   final comment = TextEditingController();
 
@@ -34,7 +38,19 @@ class _TicketScreenState extends State<TicketScreen> {
 
   Future<void> _load() async {
     setState(() => future = Api.I.booking(widget.bookingId));
-    await future;
+    final (b, _) = await future!;
+    if (b != null && AppA11y.I.autoSpeak && '${b.id}:${b.status}:${b.collectionDriverName}' != _spoken) {
+      _spoken = '${b.id}:${b.status}:${b.collectionDriverName}';
+      AppA11y.I.speak(_speech(b));
+    }
+    _poll?.cancel();
+    if (b?.status == 'handover') _poll = Timer(const Duration(seconds: 20), () => mounted ? _load() : null);
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
   }
 
   Future<void> _do(Booking b, String action, [Map<String, dynamic> extra = const {}]) async {
@@ -217,6 +233,7 @@ class _TicketScreenState extends State<TicketScreen> {
               Text(b.status == 'pending_pickup' ? 'بعد ما تاخذ العربة: امسح QR نقطة الاستلام.' : 'رجّعت العربة لباب حرم؟ امسح QR المنطقة وحدد حالة العربة.',
                   textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
             ],
+            if (isRenter && (b.isOpen || b.status == 'handover')) _sosButton(b),
             if (isRenter) ..._driverSection(b),
             if (isRenter && b.status == 'completed' && !rated) _rateBox(b),
           ]),
@@ -241,6 +258,8 @@ class _TicketScreenState extends State<TicketScreen> {
       if (b.status == 'pending_pickup' && b.pickupSecondsLeft != null) 'باقي على مهلة الاستلام ${dur(b.pickupSecondsLeft!)}.',
       if (b.status == 'active' && b.dueSecondsLeft != null) 'باقي على تسليم العربة ${dur(b.dueSecondsLeft!)}. لما توصل اضغط زر أبي أسلّم العربة هنا.',
       if (b.status == 'overdue') 'مرّت المهلة. سلّم العربة في مكانك أو رجّعها لأي باب حرم.',
+      if (b.status == 'handover') 'انتظر عند العربة لين يوصل المتطوع ويأكد الاستلام.${b.collectionDriverName != null ? ' المتطوع الجاي: ${b.collectionDriverName}.' : ''}',
+      if (b.status == 'completed') 'انتهى الحجز. شكرًا لك.',
       if (b.driver != null) 'المتطوع: ${b.driver!.fullName}.',
     ];
     return p.join(' ');
@@ -264,11 +283,33 @@ class _TicketScreenState extends State<TicketScreen> {
         ];
       case 'overdue':
         return [const Notice('مرّت المهلة ولم تُسلَّم العربة. سلّمها في مكانك بزر «أبي أسلّم العربة هنا» أو رجّعها لأي باب حرم، وفريق خطوة حاج بيتواصل معك.', error: true)];
+      case 'handover':
+        return [
+          Container(
+            padding: const EdgeInsets.all(16),
+            margin: const EdgeInsets.only(bottom: 10),
+            decoration: BoxDecoration(color: AppTheme.goldLight, borderRadius: BorderRadius.circular(18)),
+            child: Column(children: [
+              const Icon(Icons.hourglass_top, color: AppTheme.secondaryColor, size: 34),
+              const SizedBox(height: 6),
+              const Text('انتظر عند العربة لين يوصل المتطوع', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16), textAlign: TextAlign.center),
+              const SizedBox(height: 4),
+              const Text('لا تترك العربة. أول ما يستلمها المتطوع ويضغط «استلمت العربة» يقفل الحجز وتقدر تمشي.',
+                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, height: 1.6)),
+              const SizedBox(height: 8),
+              if (b.collectionDriverName != null)
+                InfoRow('المتطوع الجاي', '${b.collectionDriverName} ${b.collectionDriverPhone ?? ''}',
+                    onTap: b.collectionDriverPhone == null ? null : () => callPhone(b.collectionDriverPhone!))
+              else
+                const Text('نبحث عن أقرب متطوع…', style: TextStyle(color: AppTheme.muted)),
+            ]),
+          ),
+        ];
       case 'expired':
         return [const Notice('انتهت مهلة الاستلام وانلغى الحجز، والعربة رجعت متاحة.', warning: true)];
       case 'completed':
         if (b.returnMethod == 'handover') {
-          return [const Notice('سلّمت العربة في مكانك، ومتطوع قريب بيستلمها. شكرًا لك ورحلة سعيدة!')];
+          return [const Notice('المتطوع استلم العربة وأُغلق الحجز. شكرًا لك، وتقبّل الله منك!')];
         }
         return [Notice(b.returnCondition == 'damaged' ? 'تم الإرجاع مع بلاغ عطل — شكرًا لك، العربة تحولت للصيانة.' : 'تم إرجاع العربة. شكرًا لك!')];
       default:
@@ -303,6 +344,55 @@ class _TicketScreenState extends State<TicketScreen> {
         ]),
       );
 
+  /// «أحتاج مساعدة الحين»: تنبيه عاجل لفريق خطوة حاج ومتطوعه مع الموقع
+  Widget _sosButton(Booking b) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: AppTheme.red, minimumSize: const Size.fromHeight(54)),
+            icon: const Icon(Icons.pan_tool_outlined),
+            label: const Text('أحتاج مساعدة الحين', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            onPressed: busy ? null : () => _sos(b),
+          ),
+          const SizedBox(height: 4),
+          const Text('يوصل تنبيه عاجل لفريق خطوة حاج ومتطوعك مع موقعك. للحالات الخطيرة اتصل على 911.',
+              textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 12)),
+        ]),
+      );
+
+  Future<void> _sos(Booking b) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('نرسل طلب مساعدة عاجل؟'),
+        content: const Text('يوصل لفريق خطوة حاج ومتطوعك مع موقعك.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('لا')),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: AppTheme.red), onPressed: () => Navigator.pop(c, true), child: const Text('أرسل')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => busy = true);
+    double? lat, lng;
+    try {
+      if (await Geolocator.isLocationServiceEnabled()) {
+        var perm = await Geolocator.checkPermission();
+        if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+        if (perm == LocationPermission.always || perm == LocationPermission.whileInUse) {
+          final p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 8)));
+          lat = p.latitude;
+          lng = p.longitude;
+        }
+      }
+    } catch (_) {}
+    final r = await Api.I.bookingAction(b.id, 'sos', {'lat': lat, 'lng': lng});
+    if (!mounted) return;
+    setState(() => busy = false);
+    await showAlertDialog(context, r.message);
+    if (AppA11y.I.autoSpeak) AppA11y.I.speak(r.message);
+  }
+
   List<Widget> _driverSection(Booking b) => [
         const Divider(height: 30),
         const Text('المتطوع الدفّاع', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
@@ -312,8 +402,12 @@ class _TicketScreenState extends State<TicketScreen> {
             contentPadding: EdgeInsets.zero,
             leading: Avatar(size: 52, photoUrl: b.driver!.photoUrl),
             title: Text(b.driver!.fullName, style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text(b.driver!.phone, textDirection: TextDirection.ltr, textAlign: TextAlign.right),
-            trailing: IconButton.filledTonal(icon: const Icon(Icons.call), onPressed: () => callPhone(b.driver!.phone)),
+            subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(b.driver!.phone, textDirection: TextDirection.ltr),
+              if (b.driver!.signLanguage)
+                const Text('🤟 يعرف لغة الإشارة', style: TextStyle(color: AppTheme.olive, fontWeight: FontWeight.w600)),
+            ]),
+            trailing: IconButton.filledTonal(tooltip: 'اتصال', icon: const Icon(Icons.call), onPressed: () => callPhone(b.driver!.phone)),
           )
         else if (b.driverStatus == 'searching')
           const Row(children: [
