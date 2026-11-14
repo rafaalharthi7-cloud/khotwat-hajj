@@ -3,9 +3,12 @@
 قاعدة بيانات **واحدة** يستخدمها الموقع (`website/`) والتطبيق (`first_app/` عن طريق `api/`).
 المصدر: [`database/schema.sql`](../database/schema.sql) — والقواعد كلها في `website/includes/core.php`.
 
-![مخطط قاعدة البيانات](erd.png)
+![مخطط قاعدة البيانات](khatwa_hajj_ERD.png)
 
-الصورة مرسومة بـ Graphviz من [`erd.dot`](erd.dot) (ونسخة [`erd.svg`](erd.svg) تتكبّر بدون ما تضيع).
+- للطباعة: [`khatwa_hajj_ERD.pdf`](khatwa_hajj_ERD.pdf) (A2 بالعرض).
+- مرسوم بـ Graphviz من [`erd.dot`](erd.dot)، ونسخة [`erd.svg`](erd.svg) تتكبّر بدون ما تضيع.
+- لإعادة الرسم بعد أي تعديل على الجداول:
+  `cd docs && python3 erd_generate.py && dot -Tsvg:cairo erd.dot -o erd.svg && python3 erd_page.py`
 
 ```mermaid
 erDiagram
@@ -30,9 +33,19 @@ erDiagram
     USER ||--o{ SUPPORT_MESSAGE : "يراسل"
     USER ||--o{ PASSWORD_RESETS : "يطلب"
     USER ||--o{ EMERGENCY_CONTACT : "جهات الطوارئ (حتى 3)"
-    CART ||--o{ CART_COLLECTION : "تُستلم من نقطة حافلات"
-    ZONE ||--o{ CART_COLLECTION : "نقطة الحافلات"
-    USER ||--o{ CART_COLLECTION : "الدفّاع اللي يستلمها"
+    CART ||--o{ CART_COLLECTION : "تُستلم من مكان الحاج"
+    ZONE ||--o{ CART_COLLECTION : "نقطة الحافلات (اختياري)"
+    USER ||--o{ CART_COLLECTION : "المتطوع اللي يستلمها"
+    BOOKING ||--o| CART_COLLECTION : "التسليم في المكان"
+    ZONE ||--o{ BOOKING : "مكان التسليم (dropoff_zone_id)"
+    USER ||--o| CAMPAIGN : "حساب حملة حج"
+    CAMPAIGN ||--o{ HAJJ_VOLUNTEER : "متطوعوها (بتصريح)"
+    CAMPAIGN ||--o{ HAJJ_REQUEST : "تطلب عربات"
+    ZONE ||--o{ HAJJ_REQUEST : "نقطة الحج"
+    HAJJ_REQUEST ||--o{ HAJJ_CART : "العهدة"
+    CART ||--o{ HAJJ_CART : "العربة"
+    HAJJ_VOLUNTEER ||--o{ HAJJ_CART : "مسؤول عنها"
+    HAJJ_CART ||--o{ HAJJ_CHECK : "التفقّد اليومي"
     USER ||--o{ SUPPORT_MESSAGE : "يرد (موظف الدعم)"
 
     USER {
@@ -42,13 +55,14 @@ erDiagram
         varchar password "password_hash"
         varchar phone
         varchar country_code
-        varchar user_type "renter | driver | staff"
+        varchar user_type "renter | driver | staff | campaign | hajjvol"
         varchar nationality
         varchar gender
         tinyint has_condition
         varchar condition_type
         varchar condition_note "شرح الحالة (إلزامي مع «أخرى»)"
         varchar blood_type
+        varchar access_needs "deaf,mute,blind,low_vision,elderly,cognitive"
         varchar photo_url
         timestamp created_at
     }
@@ -56,6 +70,7 @@ erDiagram
         int driver_id PK,FK "USER.user_id"
         varchar national_id
         varchar organization_name
+        tinyint sign_language "يعرف لغة الإشارة"
         varchar status "pending | approved | rejected | suspended (رجال فقط)"
         tinyint is_online
         int current_zone_id FK
@@ -108,15 +123,18 @@ erDiagram
         int renter_id FK "الحاج"
         int driver_id FK "المتطوع (اختياري)"
         int zone_id FK "منطقة الاستلام"
-        varchar status "pending_pickup | active | overdue | completed | cancelled | expired | lost"
+        varchar status "pending_pickup | active | handover | overdue | completed | cancelled | expired | lost"
         varchar driver_status "not_requested | searching | assigned | none_available"
         timestamp created_at
         datetime pickup_deadline "الحجز + 30 دقيقة"
         datetime picked_up_at
-        datetime due_at "الاستلام + 6 ساعات"
+        datetime due_at "الاستلام + 4 ساعات"
         datetime overdue_at
         datetime ended_at
         tinyint fault_flag
+        varchar dropoff_type "zone | bus | hotel | other"
+        int dropoff_zone_id FK
+        varchar dropoff_place "اسم الفندق أو المكان"
     }
     CART_RETURN {
         int return_id PK
@@ -181,15 +199,60 @@ erDiagram
     CART_COLLECTION {
         int collection_id PK
         int cart_id FK
-        int from_zone_id FK "نقطة الحافلات (zone_type = bus)"
+        int from_zone_id FK "نقطة الحافلات أو المنطقة (أو فاضي لو فندق)"
         int booking_id FK
-        int driver_id FK "الدفّاع"
+        int driver_id FK "المتطوع اللي يستلمها"
+        double lat "موقع الحاج لحظة التسليم"
+        double lng
+        varchar place_note "فندق، نقطة حافلات…"
         varchar status "waiting | assigned | done | cancelled"
         varchar cart_condition "good | damaged"
         int to_zone_id FK
         timestamp created_at
         datetime assigned_at
         datetime done_at
+    }
+    CAMPAIGN {
+        int campaign_id PK,FK "USER.user_id"
+        varchar campaign_name
+        varchar license_no UK "رقم الحملة"
+        int pilgrims_count
+        varchar status "pending | approved | rejected | suspended"
+    }
+    HAJJ_VOLUNTEER {
+        int volunteer_id PK,FK "USER.user_id"
+        int campaign_id FK
+        varchar permit_no "رقم التصريح"
+        varchar permit_type "work | hajj"
+        tinyint from_outside
+        varchar status "pending | approved | rejected"
+    }
+    HAJJ_REQUEST {
+        int request_id PK
+        int campaign_id FK
+        int zone_id FK "نقطة الحج"
+        int carts_count
+        date pickup_date
+        date return_date
+        varchar status "pending | approved | handed | returned | rejected | cancelled"
+    }
+    HAJJ_CART {
+        int hc_id PK
+        int request_id FK
+        int campaign_id FK
+        int cart_id FK
+        varchar pilgrim_name
+        varchar pilgrim_phone
+        varchar camp_no "رقم المخيم"
+        int volunteer_id FK
+        varchar status "active | returned | replaced | lost"
+        date last_check_date
+    }
+    HAJJ_CHECK {
+        int check_id PK
+        int hc_id FK
+        date check_date
+        varchar status "good | damaged | lost"
     }
     EMERGENCY_CONTACT {
         int contact_id PK
@@ -222,8 +285,10 @@ stateDiagram-v2
     pending_pickup --> active: مسح QR منطقة الاستلام
     pending_pickup --> cancelled: الحاج ألغى
     pending_pickup --> expired: مرّت 30 دقيقة بدون استلام (تلقائي)
-    active --> completed: مسح QR أي منطقة فيها مكان + حالة العربة
-    active --> overdue: مرّت 6 ساعات بدون إرجاع (تلقائي)
+    active --> completed: مسح QR أي باب حرم فيه مكان + حالة العربة
+    active --> handover: «أبي أسلّم العربة هنا» (الموقع بالـ GPS)
+    handover --> completed: المتطوع يأكد «استلمت العربة»
+    active --> overdue: مرّت 4 ساعات بدون إرجاع (تلقائي)
     overdue --> completed: الحاج رجّعها / الفريق استلمها
     overdue --> lost: الفريق سجّلها مفقودة
     completed --> [*]
@@ -234,11 +299,32 @@ stateDiagram-v2
 - **overdue («لم تُسلَّم»)**: يظهر في مركز العمليات مع **اسم وإيميل وجوال وجنسية وحالة** آخر حاج استلم العربة، ويوصل تنبيه للمدير ولمشرف المنطقة وللحاج. الحاج ما يقدر يحجز من جديد لين يرجّعها.
 - **completed**: العربة تنتقل لمنطقة الإرجاع، و`available` لو سليمة أو `maintenance` لو فيها عطل (مع تنبيه للفريق).
 - منطقة الإرجاع ممتلئة أو مغلقة → يرفض ويقترح أقرب منطقة فيها مكان.
+- **handover («بانتظار استلام المتطوع»)**: الحاج سلّم العربة في مكانه (فندق، نقطة حافلات…). ينحفظ موقعه في `CART_COLLECTION`، ويوصل تنبيه للمتطوعين في حدود 2 كم (أو لمتطوعه لو معه دفّاع). **الحاج ما يمشي ولا يحجز من جديد لين المتطوع يأكد الاستلام.**
+
+## موسم الحج (للحملات فقط)
+
+- المديرة تحدد أيام الموسم (`APP_META`)، وخلالها يتوقف الحجز الفردي.
+- الحملة (`CAMPAIGN`) تسجّل برقمها وتعتمدها المديرة. متطوع الحج (`HAJJ_VOLUNTEER`) يسجّل برقم تصريحه ورقم الحملة، والحملة تعتمده.
+- الحملة تطلب عربات (`HAJJ_REQUEST`) من نقطة حج (`ZONE.zone_type = hajj`) ← الفريق يعتمد ويسلّم ← كل عربة عهدة مربوطة بحاج ومتطوع (`HAJJ_CART`).
+- التفقّد اليومي إجباري (`HAJJ_CHECK`)، والعطل أو الفقدان ينتقل لقائمة الاستبدال عند الفريق.
+
+## ذوي الاحتياجات
+
+| الاحتياج | وش يتغير |
+|---|---|
+| أصم / أبكم | بطاقة التواصل مفتوحة في التذكرة، المتطوع يتواصل كتابة (زر رسالة نصية)، والطلب يوصل أول للمتطوع اللي يعرف لغة الإشارة |
+| كفيف | التطبيق يقرأ التذكرة بصوت لحاله كل ما تغيّرت حالتها، والمتطوع يعرّف بنفسه بصوت واضح |
+| ضعف نظر | خط أكبر وألوان أوضح من البداية |
+| كبير سن | خط أكبر، والمتطوع يمشي بهدوء ويعطي استراحات |
+| صعوبة إدراك أو تذكّر | المتطوع ما يتركه لحاله ويتواصل مع جهة الطوارئ لو ضاع |
+| الكل | زر «أحتاج مساعدة الحين» يرسل تنبيه عاجل مع الموقع، وزر «راحتك» (كبّر الخط، اقرأ لي بصوت، ما أسمع / ما أتكلم) |
 
 ## الأدوار والصلاحيات
 
 | الدور | اختيار الحساب عند الدخول/التسجيل | الصلاحيات |
 |---|---|---|
+| حملة حج (`campaign`) | حملة حج | تطلب عربات، تربط كل عربة بحاج ومتطوع، التفقّد اليومي، تعتمد متطوعيها |
+| متطوع حج (`hajjvol`) | متطوع حج | يشوف العربات والحجاج اللي معه ويتفقّدها يوميًا |
 | حاج (`renter`) | حاج / معتمر | يحجز، يستلم ويرجّع بالـ QR، يطلب دفّاع، يلغي قبل الاستلام، يقيّم، يعدّل بياناته وحالته الصحية |
 | متطوع (`driver`، رجال فقط) | متطوع دفّاع | يقدّم طلب تطوع ← بعد اعتماد المدير: متاح/غير متاح في منطقة، يقبل/يعتذر، يشوف جوال الحاج وحالته الصحية |
 | مدير النظام (`staff` + `admin`) | فريق خطوة حاج | كل شي: «لم تُسلَّم»، الصيانة، اعتماد المتطوعين وطلبات الموظفين، فريق العمل، المناطق والعربات، رموز QR، الدعم |
@@ -270,3 +356,7 @@ stateDiagram-v2
 | فريق العمل | `ops_staff.php` | `ops_staff.dart` | `ops.php?view=staff` | STAFF |
 | المناطق والعربات | `admin_zones.php` | (الموقع فقط) | — | ZONE, CART |
 | رموز QR | `ops_qr.php` | (الموقع فقط) | — | ZONE |
+| لوحة الحملة | `campaign.php` | `hajj/campaign_home.dart` | `hajj.php` | CAMPAIGN, HAJJ_REQUEST, HAJJ_CART, HAJJ_CHECK, HAJJ_VOLUNTEER |
+| متطوع الحج | `hajj_volunteer.php` | `hajj/hajj_volunteer_home.dart` | `hajj.php` | HAJJ_CART, HAJJ_CHECK |
+| موسم الحج (الفريق) | `ops_hajj.php` | `hajj/ops_hajj_screen.dart` | `hajj.php` | كل جداول الحج |
+| سهولة الوصول | زر «راحتك» | `accessibility_screen.dart`, `talk_card_screen.dart` | `me.php` | USER.access_needs |

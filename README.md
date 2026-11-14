@@ -1,54 +1,158 @@
-# خطوة حاج — Khatwa Hajj
+<div align="center">
 
-موقع وتطبيق لحجز عربات الحجاج والمعتمرين في مكة المكرمة، مع متطوعين «دفّاعين» ومركز عمليات لفريق العمل.
-**الموقع والتطبيق مربوطين بنفس قاعدة البيانات ونفس القواعد** (الكود المشترك في `website/includes/core.php`).
+<img src="docs/brand/logo.svg" alt="خطوة حاج" width="120">
 
+# خطوة حاج · Khatwa Hajj
+
+**يا ضيف الرحمن، خطوتك علينا**
+*Guest of the Most Merciful, your steps are on us*
+
+[العربية](#العربية) · [English](#english)
+
+</div>
+
+---
+
+## العربية
+
+### نبذة
+**خطوة حاج** منصة مجانية (موقع وتطبيق جوال) لحجز عربات كبار السن وذوي الاحتياجات الخاصة من الحجاج والمعتمرين في مكة المكرمة.
+يحجز الحاج أقرب عربة متاحة عند أبواب المسجد الحرام، ويقدر يطلب متطوعًا «دفّاعًا» يرافقه ويدفع العربة عنه.
+ولما يخلص، ما يحتاج يرجع للحرم: يسلّم العربة في المكان اللي اختاره (فندقه أو محطة الباص)، والمتطوع القريب يجي يستلمها.
+
+### المشكلة
+- كبار السن وذوو الاحتياجات يتعبون في المشي بين الفندق والحرم وأثناء الطواف والسعي.
+- ما يعرفون وين يلقون عربة متاحة، ولا مين يدفعها عنهم.
+- بعد ما يخلصون لازم يرجعون العربة لمكانها، وهذا مشوار ثاني.
+- الصم والمكفوفين يصعب عليهم التواصل مع اللي يساعدهم.
+
+### الحل وما يميّزنا
+| الميزة | الشرح |
+|---|---|
+| **سلّم وانتظر المتطوع** | يختار الحاج مكان التسليم وقت الحجز. لما يوصل يضغط «أبي أسلّم العربة هنا»، فيتحدد موقعه وينبَّه أقرب المتطوعين (في حدود ٢ كم). الحجز ما يقفل لين المتطوع يأكد «استلمت العربة». |
+| **متطوع يعرف الحاج قبل ما يوصله** | الحالة الصحية، وجهات اتصال الطوارئ، وطريقة التواصل المناسبة تظهر للمتطوع المعيّن فقط. |
+| **لذوي الاحتياجات** | المتطوع اللي يعرف لغة الإشارة يوصله طلب الحاج الأصم أول. بطاقة تواصل بجمل جاهزة تطلع كبيرة أو ينطقها الجوال. التطبيق يقرأ التذكرة بصوت للكفيف، ويكبّر الخط لضعيف النظر وكبير السن من البداية. زر «أحتاج مساعدة الحين» يرسل تنبيهًا عاجلًا مع الموقع. |
+| **موسم الحج للحملات** | في أيام الحج الخدمة لحملات الحج فقط: الحملة تستلم العربات عهدة، وكل عربة مربوطة بحاج معيّن ومتطوع بتصريح، مع تفقّد يومي إجباري واستبدال للعربة العطلانة. |
+| **مجانية بالكامل** | العربات ملك خطوة حاج، والمتطوعون معتمدون من الإدارة. |
+
+### من يستخدمها
+| الدور | ماذا يفعل |
+|---|---|
+| الحاج / المعتمر | يحجز، يستلم بمسح QR المنطقة، يطلب دفّاعًا، يسلّم في مكانه، يقيّم |
+| المتطوع الدفّاع | يستقبل طلبات المساعدة القريبة، يرافق الحاج، يستلم العربات المسلّمة |
+| حملة الحج | تطلب عربات لحجاجها وتربط كل عربة بحاج، وتتفقّدها يوميًا |
+| متطوع الحج | يدير العربات والحجاج اللي معه داخل حملته |
+| فريق خطوة حاج | مدير النظام، مشرف المنطقة، موظف الدعم: متابعة كل عربة، الصيانة، الاعتمادات، الدعم |
+
+### التقنيات
+- **الموقع:** PHP 8 و MySQL / MariaDB.
+- **التطبيق:** Flutter (أندرويد و iOS).
+- **قاعدة بيانات واحدة** للموقع والتطبيق، والتطبيق يتصل عن طريق `api/` (JSON و Bearer token)، ويستخدم نفس القواعد في `website/includes/core.php`.
+- **لغتان:** عربي وإنجليزي.
+
+### هيكل المشروع
 ```
-database/schema.sql        قاعدة البيانات الوحيدة (للتثبيت الجديد)
-website/                   الموقع (PHP)
-  config/db.php            الاتصال — مشترك مع التطبيق
-  includes/core.php        قواعد النظام كلها (مشتركة مع api/)
+database/schema.sql        قاعدة البيانات (23 جدول)
+website/                   الموقع
+  includes/core.php        قواعد النظام (مشتركة مع التطبيق)
+  includes/hajj.php        موسم الحج والحملات
   includes/schema.php      ترقية تلقائية لأي قاعدة قديمة بدون حذف بيانات
-api/                       واجهة التطبيق (JSON + Bearer token) — تستدعي نفس دوال core.php
-first_app/first_app/       التطبيق (Flutter)
-docs/ERD.md                مخطط قاعدة البيانات + دورة حياة الحجز + الصلاحيات
+  lang/en.php              الترجمة الإنجليزية
+api/                       واجهة التطبيق
+my_first_app/              تطبيق الجوال (Flutter)
+docs/                      مخطط قاعدة البيانات (ERD) والتوثيق
 ```
+مخطط قاعدة البيانات: [`docs/khatwa_hajj_ERD.pdf`](docs/khatwa_hajj_ERD.pdf) · الشرح الكامل: [`docs/ERD.md`](docs/ERD.md)
 
-## الدخول (نفسه في الموقع والتطبيق)
-1. **مستخدمو خطوة حاج** ← يختار: **حاج / معتمر** أو **متطوع دفّاع**
-2. **مركز العمليات** ← لفريق خطوة حاج. الصلاحية (مدير النظام / مشرف منطقة) محفوظة في الحساب وتتحدد تلقائيًا.
+### قواعد النظام
+| القاعدة | القيمة |
+|---|---|
+| مهلة استلام العربة بعد الحجز | 30 دقيقة، وبعدها ينلغي الحجز تلقائيًا |
+| مهلة تسليم العربة | 4 ساعات من الاستلام، وبعدها تُسجَّل «لم تُسلَّم» |
+| مهلة رد المتطوع على الطلب | 5 دقائق، ثم ينتقل لغيره |
+| تنبيه المتطوعين عند التسليم في المكان | في حدود 2 كم |
 
-## قواعد النظام
-| القاعدة | القيمة | مكانها |
-|---|---|---|
-| إلغاء الحجز لو ما تأكد الاستلام | 30 دقيقة | `PICKUP_TIMEOUT_MIN` |
-| «لم تُسلَّم» لو ما رجعت العربة | 6 ساعات من الاستلام | `RETURN_DUE_HOURS` |
-| مهلة رد المتطوع على الطلب | 5 دقائق ثم ينتقل لغيره | `DRIVER_OFFER_MIN` |
+### التشغيل
+**الموقع:** ارفع `index.php` والمجلدات `website` و `api` و `database` للاستضافة، واكتب بيانات الاتصال في `website/config/db.php`. أول فتح للموقع ينشئ الجداول أو يرقّيها تلقائيًا.
 
-- الاستلام والإرجاع: مسح **QR ثابت** معلّق في كل منطقة (يُطبع من مركز العمليات ← رموز QR). الـ QR رابط للموقع، فيشتغل من كاميرا الجوال أو من التطبيق.
-- المتطوع: يسجّل بنفسه ← يعتمده المدير ← يصير متاح ← النظام يرسل الطلب لأقرب المتطوعين، وأول واحد يقبل يتعيّن. التطوع مجاني.
-- المهام التلقائية (الإلغاء بعد 30 دقيقة و«لم تُسلَّم» بعد 6 ساعات) تشتغل مع كل طلب للموقع أو التطبيق، ما تحتاج cron.
-
-## التشغيل على XAMPP
-1. انسخ المجلد إلى `htdocs/khotwat-hajj`.
-2. أنشئ قاعدة `khotwat_hajj` من phpMyAdmin (واستورد `database/schema.sql`، أو خلّ الموقع ينشئ الجداول تلقائيًا).
-   - عندك قاعدة قديمة؟ ما تحتاج تسوي شي: أول فتح للموقع يرقّيها تلقائيًا (الأدمن القديم يصير «مدير النظام»، والمتطوعين القدامى معتمدين).
-3. لو بيانات الاتصال مختلفة: انسخ `website/config/db.local.example.php` إلى `db.local.php` وعدّلها.
-4. افتح `http://localhost/khotwat-hajj/website/`
-5. أول مدير: من «مركز العمليات» اضغط «إنشاء حساب المدير الأول» (يتقفل بعد أول مدير).
-6. للتجربة فقط: افتح `website/seed.php` من نفس الجهاز ← عربات + 5 متطوعين معتمدين + مدير + مشرف + حاج.
-   كلمة المرور لكل الحسابات التجريبية: `Khatwa@2026` (`pilgrim@` / `volunteer1@`…`volunteer5@` / `admin@` / `supervisor@khatwa-hajj.sa`). **احذف seed.php قبل الرفع.**
-
-## التطبيق
+**التطبيق:**
 ```bash
-cd first_app/first_app
+cd my_first_app
 flutter pub get
-# محاكي أندرويد + XAMPP على نفس الجهاز (الافتراضي):
 flutter run
-# سيرفر حقيقي:
-flutter run --dart-define=KH_API=https://your-domain.com/khotwat-hajj/api/
 ```
+عنوان السيرفر في `lib/config.dart`، أو وقت التشغيل:
+`flutter run --dart-define=KH_API=https://your-domain.com/api/`
 
-## الاختبار
-تم اختبار كل الأدوار على MariaDB حقيقية: 57 اختبار للـ API، و42 اختبار لصفحات الموقع، وتشغيل التطبيق (نسخة الويب)
-ضد نفس السيرفر: حجز ← استلام بالكود ← إرجاع مع بلاغ عطل ← العربة تحوّلت للصيانة.
+---
+
+## English
+
+### About
+**Khatwa Hajj** is a free platform (website and mobile app) for booking carts for elderly pilgrims and people with special needs in Makkah.
+Pilgrims book the nearest available cart at the gates of the Grand Mosque and can ask for a volunteer to walk with them and push the cart.
+When they finish, they do not need to go back: they hand the cart over where they chose (their hotel or a bus station), and the nearest volunteer comes to collect it.
+
+### The problem
+- Elderly pilgrims and people with disabilities struggle with the walk between their hotel and the Haram, and during tawaf and sa'i.
+- They do not know where to find an available cart, or who could push it.
+- After finishing, they have to take the cart back, which is another long walk.
+- Deaf and blind pilgrims find it hard to communicate with the people helping them.
+
+### Our solution and what makes it different
+| Feature | Details |
+|---|---|
+| **Hand over and wait for the volunteer** | The pilgrim picks the hand-over place when booking. On arrival they tap "Hand over the cart here": their location is captured and the nearest volunteers (within 2 km) are alerted. The booking only closes when a volunteer confirms "I collected the cart". |
+| **Volunteers know the pilgrim before they arrive** | Health condition, emergency contacts and the right way to communicate are shown only to the assigned volunteer. |
+| **Built for special needs** | Requests from deaf pilgrims reach volunteers who know sign language first. A communication card shows ready phrases in large text or speaks them aloud. The app reads the ticket aloud for blind users and starts with larger text for low-vision and elderly users. An "I need help now" button sends an urgent alert with location. |
+| **Hajj season for campaigns** | During Hajj the service is for Hajj campaigns only: carts are handed over as custody, each linked to a named pilgrim and a permitted volunteer, with a mandatory daily check and replacement of faulty carts. |
+| **Completely free** | Carts belong to Khatwa Hajj and volunteers are approved by the team. |
+
+### Who uses it
+| Role | What they do |
+|---|---|
+| Pilgrim | Books, picks up by scanning the zone QR, asks for a volunteer, hands over where they are, rates the service |
+| Volunteer | Receives nearby help requests, accompanies pilgrims, collects handed-over carts |
+| Hajj campaign | Requests carts for its pilgrims, links each cart to a pilgrim, checks them daily |
+| Hajj volunteer | Manages the carts and pilgrims assigned to them in their campaign |
+| Khatwa Hajj team | Admin, zone supervisor, support: tracks every cart, maintenance, approvals and support |
+
+### Tech stack
+- **Website:** PHP 8 with MySQL / MariaDB.
+- **Mobile app:** Flutter (Android and iOS).
+- **One database** for the website and the app; the app talks to `api/` (JSON with a Bearer token) and uses the same rules in `website/includes/core.php`.
+- **Two languages:** Arabic and English.
+
+### Project structure
+```
+database/schema.sql        the database (23 tables)
+website/                   the website
+  includes/core.php        business rules (shared with the app)
+  includes/hajj.php        Hajj season and campaigns
+  includes/schema.php      automatic, non-destructive upgrade of older databases
+  lang/en.php              English translation
+api/                       the app API
+my_first_app/              the mobile app (Flutter)
+docs/                      database diagram (ERD) and documentation
+```
+Database diagram: [`docs/khatwa_hajj_ERD.pdf`](docs/khatwa_hajj_ERD.pdf) · full description: [`docs/ERD.md`](docs/ERD.md)
+
+### System rules
+| Rule | Value |
+|---|---|
+| Time to pick up a booked cart | 30 minutes, then the booking is cancelled automatically |
+| Time to hand the cart over | 4 hours from pickup, then it is marked "not returned" |
+| Time for a volunteer to answer a request | 5 minutes, then it moves to the next volunteer |
+| Volunteers alerted on a hand-over | within 2 km |
+
+### Running it
+**Website:** upload `index.php` and the `website`, `api` and `database` folders to your host, and set the connection details in `website/config/db.php`. The first visit creates or upgrades the tables automatically.
+
+**App:**
+```bash
+cd my_first_app
+flutter pub get
+flutter run
+```
+Set the server address in `lib/config.dart`, or at run time:
+`flutter run --dart-define=KH_API=https://your-domain.com/api/`
