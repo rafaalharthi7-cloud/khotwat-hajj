@@ -4,7 +4,7 @@
 // المصدر الوحيد للجداول: database/schema.sql
 // الرقم SCHEMA_VERSION محفوظ في جدول APP_META، فالترقية تنفّذ مرة وحدة لكل قاعدة.
 // =====================================================================
-const SCHEMA_VERSION = '2026.11.14';
+const SCHEMA_VERSION = '2026.11.14b';
 
 function ensure_schema($conn) {
     static $done = false;
@@ -160,18 +160,30 @@ function ensure_default_zones($conn) {
         ['منى',                 'mashair', 'closed', 21.4133, 39.8933],
         ['عرفات',               'mashair', 'closed', 21.3549, 39.9842],
         ['مزدلفة',              'mashair', 'closed', 21.3860, 39.9360],
-        // محطات الباصات الرئيسية حول الحرم (حافلات مكة) — المواقع تقريبية، المديرة تعدّلها من «المناطق والعربات»
+        // محطات تنزيل الحافلات جنب الحرم فقط (اللي تنزّل الحجاج القادمين من خارج الحرم) — المواقع تقريبية، المديرة تعدّلها من «المناطق والعربات» — المواقع تقريبية، المديرة تعدّلها من «المناطق والعربات»
         ['محطة باب علي - الغزة (العزيزية والعوالي وطريق الطائف)',   'bus', 'available', 21.4262, 39.8302],
         ['محطة أجياد المصافي (جنوب الحرم وبرج الساعة)',            'bus', 'available', 21.4168, 39.8256],
         ['محطة جبل الكعبة - جرول (طريق المدينة ومواقف الزاهر)',     'bus', 'available', 21.4318, 39.8196],
-        ['محطة كدي (مواقف كدي)',                                    'bus', 'available', 21.4012, 39.8238],
-        ['محطة محبس الجن (العزيزية ومحبس الجن)',                    'bus', 'available', 21.4128, 39.8418],
         ['محطة الشبيكة (النقل الداخلي وقطار الحرمين)',              'bus', 'available', 21.4236, 39.8184],
         ['محطة ريع بخش - وادي إبراهيم (الأحياء الشمالية والغربية)', 'bus', 'available', 21.4196, 39.8160],
         // نقاط الحج (أمثلة — المديرة تعدّل): الحملات تستلم منها العربات عهدة وترجّعها لها
         ['نقطة خطوة حاج - العزيزية (منطقة الحملات)', 'hajj', 'available', 21.4053, 39.8784],
         ['نقطة خطوة حاج - منى (قرب الجمرات)',       'hajj', 'available', 21.4225, 39.8728],
     ];
+    // كدي ومحبس الجن مواقف بعيدة تطلع منها الحافلات، مو محطات تنزيل جنب الحرم → نشيلها
+    // (العربات اللي فيها تنتقل لمحطة أجياد المصافي، والحجوزات القديمة تبقى في السجل)
+    foreach (['محطة كدي (مواقف كدي)', 'محطة محبس الجن (العزيزية ومحبس الجن)'] as $gone) {
+        $g = $conn->prepare("SELECT zone_id FROM `ZONE` WHERE zone_name = ? AND zone_type = 'bus'");
+        $g->bind_param('s', $gone); $g->execute(); $gr = $g->get_result()->fetch_assoc();
+        if (!$gr) continue;
+        $gid = (int)$gr['zone_id'];
+        $to = $conn->query("SELECT zone_id FROM `ZONE` WHERE zone_type = 'bus' AND zone_name LIKE 'محطة أجياد%' LIMIT 1")->fetch_assoc();
+        $tid = $to ? (int)$to['zone_id'] : null;
+        if ($tid) $conn->query("UPDATE CART SET zone_id = $tid WHERE zone_id = $gid");
+        $conn->query("UPDATE DRIVER SET current_zone_id = NULL WHERE current_zone_id = $gid");
+        try { $conn->query("DELETE FROM `ZONE` WHERE zone_id = $gid"); }
+        catch (Throwable $e) { $conn->query("UPDATE `ZONE` SET status = 'closed', zone_type = 'retired', notes = 'محطة أُزيلت (مو محطة تنزيل جنب الحرم)' WHERE zone_id = $gid"); }
+    }
     $chk = $conn->prepare("SELECT 1 FROM `ZONE` WHERE zone_name = ? LIMIT 1");
     $ins = $conn->prepare("INSERT INTO `ZONE` (zone_name, zone_type, status, lat, lng, capacity, notes) VALUES (?, ?, ?, ?, ?, ?, ?)");
     foreach ($defaults as $d) {

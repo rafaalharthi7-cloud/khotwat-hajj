@@ -192,7 +192,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: CustomTextField(
-              label: dropType == 'hotel' ? 'اسم الفندق' : 'مثال: مواقف كدي، سكن الحملة…',
+              label: dropType == 'hotel' ? 'اسم الفندق' : 'مثال: سكن الحملة، مدخل العمارة…',
               controller: place,
               icon: dropType == 'hotel' ? Icons.hotel_outlined : Icons.place_outlined,
             ),

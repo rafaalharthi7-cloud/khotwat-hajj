@@ -18,7 +18,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect('driver_requests.php');
 }
 $d = driver_dashboard($me['user_id']);
-$zones = array_filter(zone_overview(), function ($z) { return $z['status'] !== 'closed'; });
+// المتطوع يقف عند أبواب الحرم أو محطات تنزيل الحافلات (نقاط الحج للحملات فقط)
+$zones = array_filter(zone_overview(), function ($z) { return $z['status'] !== 'closed' && in_array($z['zone_type'] ?? 'gate', ['gate', 'bus', 'district'], true); });
 $task = $d['current_task'];
 $coll = $d['current_collection'];
 $page_title = 'لوحة المتطوع';

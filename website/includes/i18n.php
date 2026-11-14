@@ -52,6 +52,12 @@ function kh_tr($s) {
     if (preg_match('/^([●·•—–\-©✓✔✖#]+ ?)(.+)$/u', $core, $x) && kh_has_ar($x[2])) {
         $t = kh_tr($x[2]); if ($t !== $x[2]) return $pre . $x[1] . $t . $post;
     }
+    // «نص (تفاصيل)»: نترجم الجزأين
+    if (preg_match('/^(.+) \(([^()]+)\)$/u', $core, $b)) {
+        $a1 = kh_tr($b[1]); $a2 = kh_tr($b[2]); $a3 = kh_tr('(' . $b[2] . ')');
+        if ($a3 !== '(' . $b[2] . ')' && $a1 !== $b[1]) return $pre . $a1 . ' ' . $a3 . $post;
+        if ($a1 !== $b[1] || $a2 !== $b[2]) return $pre . $a1 . ' (' . $a2 . ')' . $post;
+    }
     // جمل مركّبة: نترجم كل جزء لحاله
     foreach ([' · ', ' — ', ' – ', ' | ', '، ', ': ', ' - ', '؟ ', '. ', ' / '] as $sep) {
         if (mb_strpos($core, $sep) !== false) {

@@ -66,7 +66,7 @@ require_once 'includes/header.php';
                     <?php foreach ($dz as $z) if ($z['zone_type'] === 'bus') echo '<option value="' . (int)$z['zone_id'] . '"' . ((int)$pv('dropoff_bus') === (int)$z['zone_id'] ? ' selected' : '') . '>' . e($z['zone_name']) . '</option>'; ?>
                 </select></div>
                 <div class="drop-more" data-for="hotel"><input type="text" name="dropoff_hotel" class="form-control" maxlength="150" placeholder="اسم الفندق" value="<?php echo e($pv('dropoff_hotel')); ?>"></div>
-                <div class="drop-more" data-for="other"><input type="text" name="dropoff_other" class="form-control" maxlength="150" placeholder="مثال: مواقف كدي، سكن الحملة…" value="<?php echo e($pv('dropoff_other')); ?>"></div>
+                <div class="drop-more" data-for="other"><input type="text" name="dropoff_other" class="form-control" maxlength="150" placeholder="مثال: سكن الحملة، مدخل العمارة…" value="<?php echo e($pv('dropoff_other')); ?>"></div>
             </div>
             <script>
             (function () {
