@@ -46,7 +46,7 @@ require_once 'includes/header.php';
             <div class="summary-row"><span>وقت الحجز</span><strong><?php echo fmt_time($b['created_at']); ?></strong></div>
             <?php if ($b['picked_up_at']): ?><div class="summary-row"><span>وقت الاستلام</span><strong><?php echo fmt_time($b['picked_up_at']); ?></strong></div><?php endif; ?>
             <?php if ($b['ended_at']): ?><div class="summary-row"><span>وقت الانتهاء</span><strong><?php echo fmt_time($b['ended_at']); ?></strong></div><?php endif; ?>
-            <?php if (($b['return_method'] ?? '') === 'handover'): ?><div class="summary-row"><span>سُلّمت عند</span><strong><?php echo e(dropoff_label($b) ?: 'مكان الحاج'); ?></strong></div>
+            <?php if (($b['return_method'] ?? '') === 'handover' && $st === 'completed'): ?><div class="summary-row"><span>سُلّمت عند</span><strong><?php echo e(dropoff_label($b) ?: 'مكان الحاج'); ?></strong></div>
             <?php elseif ($b['return_zone_name']): ?><div class="summary-row"><span>أُرجعت إلى</span><strong><?php echo e($b['return_zone_name']); ?></strong></div><?php endif; ?>
             <button type="button" class="btn btn-ghost btn-sm" onclick="khA11y.read(document.querySelector('.ticket'))"><i class="fa-solid fa-volume-high"></i> اقرأ التذكرة بصوت</button>
         </div>
@@ -87,7 +87,7 @@ require_once 'includes/header.php';
                 <h4>انتظر عند العربة لين يوصل المتطوع</h4>
                 <p>لا تترك العربة. أول ما يستلمها المتطوع ويضغط «استلمت العربة» يقفل الحجز وتقدر تمشي.</p>
                 <?php if ($cl && $cl['driver_name']): ?>
-                    <div class="summary-row"><span>المتطوع الجاي</span><strong><?php echo e($cl['driver_name']); ?> · <a dir="ltr" href="tel:<?php echo e(preg_replace('/\s/', '', (string)$cl['driver_phone'])); ?>"><?php echo e($cl['driver_phone']); ?></a></strong></div>
+                    <div class="summary-row"><span>المتطوع الجاي</span><strong><?php echo e($cl['driver_name']); ?><br><a dir="ltr" style="white-space:nowrap" href="tel:<?php echo e(preg_replace('/\s/', '', (string)$cl['driver_phone'])); ?>"><?php echo e($cl['driver_phone']); ?></a></strong></div>
                 <?php else: ?>
                     <p class="muted"><i class="fa-solid fa-spinner fa-spin"></i> نبحث عن أقرب متطوع…</p>
                 <?php endif; ?>
