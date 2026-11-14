@@ -13,12 +13,29 @@
 
 ---
 
+### 🔗 روابط المشروع · Project links
+
+| | |
+|---|---|
+| 🌐 **الموقع · Website** | [khotwat-haj.atwebpages.com/website](http://khotwat-haj.atwebpages.com/website/) |
+| 📱 **التطبيق (نسخة الويب) · App (web)** | [khotwat-haj.atwebpages.com/app](http://khotwat-haj.atwebpages.com/app/) |
+| 📲 **كود التطبيق · App source (Flutter)** | [`my_first_app/`](my_first_app/) |
+| 🗄️ **قاعدة البيانات · Database (MySQL, 21 tables)** | [`database/schema.sql`](database/schema.sql) |
+| 🧩 **مخطط ERD** | [`docs/khatwa_hajj_ERD.pdf`](docs/khatwa_hajj_ERD.pdf) · [`docs/ERD.md`](docs/ERD.md) |
+| 🔌 **الواجهة البرمجية · REST API** | [`api/`](api/) |
+
+<div align="center">
+<img src="docs/khatwa_hajj_ERD.png" alt="ERD" width="900">
+</div>
+
+---
+
 ## العربية
 
 ### نبذة
 **خطوة حاج** منصة مجانية (موقع وتطبيق جوال) لحجز عربات كبار السن وذوي الاحتياجات الخاصة من الحجاج والمعتمرين في مكة المكرمة.
 يحجز الحاج أقرب عربة متاحة عند أبواب المسجد الحرام، ويقدر يطلب متطوعًا «دفّاعًا» يرافقه ويدفع العربة عنه.
-ولما يخلص، ما يحتاج يرجع للحرم: يسلّم العربة في المكان اللي اختاره (فندقه أو محطة الباص)، والمتطوع القريب يجي يستلمها.
+ولما يخلص، ما يحتاج يرجع للحرم: يحدد موقعه ويسلّم العربة مكانه (والفندق خيار احتياطي)، والمتطوع القريب يجي ويأكد الاستلام بمسح رمز QR اللي على العربة.
 
 ### المشكلة
 - كبار السن وذوو الاحتياجات يتعبون في المشي بين الفندق والحرم وأثناء الطواف والسعي.
@@ -91,7 +108,7 @@ flutter run
 ### About
 **Khatwa Hajj** is a free platform (website and mobile app) for booking carts for elderly pilgrims and people with special needs in Makkah.
 Pilgrims book the nearest available cart at the gates of the Grand Mosque and can ask for a volunteer to walk with them and push the cart.
-When they finish, they do not need to go back: they hand the cart over where they chose (their hotel or a bus station), and the nearest volunteer comes to collect it.
+When they finish, they do not need to go back: they share their location and hand the cart over right there (their hotel is a backup option), and the nearest volunteer comes and confirms the pickup by scanning the QR sticker on the cart.
 
 ### The problem
 - Elderly pilgrims and people with disabilities struggle with the walk between their hotel and the Haram, and during tawaf and sa'i.
