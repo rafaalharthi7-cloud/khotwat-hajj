@@ -440,6 +440,13 @@ return [
 'بطاقة التواصل' => 'Communication card', 'للصم والبكم: اضغط جملة وتطلع كبيرة على الشاشة، ورّها للمتطوع' => 'For deaf and mute users: tap a phrase to show it big on screen to the volunteer',
 'أنا أصم، تكلّم معي بالكتابة' => 'I am deaf, please write to me', 'أنا ما أقدر أتكلم' => 'I cannot speak', 'أحتاج مساعدة' => 'I need help', 'وين العربة رقم {0}؟' => 'Where is cart number {0}?',
 'أحتاج أرتاح شوي' => 'I need to rest a little', 'وين أقرب دورة مياه؟' => 'Where is the nearest restroom?', 'وين أقرب نقطة حافلات؟' => 'Where is the nearest bus point?', 'شكرًا لك، الله يجزاك خير' => 'Thank you, may Allah reward you',
+'يا ضيف الرحمن، خطوتك علينا' => 'Guest of the Most Merciful, your steps are on us',
+'عربات مجهّزة تنتظرك عند أبواب المسجد الحرام، ومتطوعون معتمدون يرافقونك ويعينونك، لتؤدي مناسكك براحة وطمأنينة.' => 'Equipped carts wait for you at the gates of the Grand Mosque, and certified volunteers accompany and assist you, so you can perform your rites in comfort and peace.',
+'لماذا خطوة حاج؟' => 'Why Khatwa Hajj?', 'تبي تتطوع معنا؟' => 'Want to volunteer with us?', 'انضم كمتطوع دفّاع' => 'Join as a volunteer pusher',
+'عربات مجهّزة وآمنة' => 'Equipped, safe carts', 'جميع العربات مملوكة لخطوة حاج وتُفحص قبل كل استخدام.' => 'All carts are owned by Khatwa Hajj and checked before every use.',
+'متطوع مرافق مجانًا' => 'A free volunteer companion', 'يصل طلبك إلى أقرب متطوع معتمد ومتاح.' => 'Your request reaches the nearest available certified volunteer.',
+'تسليم في مكانك' => 'Hand over where you are', 'سلّم العربة عند فندقك أو نقطة الحافلات، ويستلمها أقرب متطوع.' => 'Hand the cart over at your hotel or bus point, and the nearest volunteer collects it.',
+'سهولة الوصول' => 'Accessibility', 'تكبير الخط، والقراءة بصوت، وبطاقة تواصل للصم والبكم.' => 'Larger text, read aloud, and a communication card for deaf and mute users.',
 '~' => [
     '/^تم تسليم العربة عند «(.+)»\. أرسلنا تنبيه لـ(\d+) من المتطوعين القريبين، وواحد منهم بيجي يستلمها\. تقدر تمشي الحين، رحلة سعيدة!$/u' => 'Cart handed over at “$1”. We alerted $2 nearby volunteers and one of them will come to collect it. You can go now, have a good trip!',
     '/^تم تسليم العربة عند «(.+)»\. فريق خطوة حاج بيرسل متطوع يستلمها\. تقدر تمشي الحين، رحلة سعيدة!$/u' => 'Cart handed over at “$1”. The Khatwa Hajj team will send a volunteer to collect it. You can go now, have a good trip!',

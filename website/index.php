@@ -62,29 +62,30 @@ require_once 'includes/header.php';
 </div>
 
 <!-- خدماتنا -->
-<h2 class="section-title"><i class="fa-solid fa-hand-holding-heart"></i> ليش خطوة حاج؟</h2>
+<h2 class="section-title"><i class="fa-solid fa-hand-holding-heart"></i> لماذا خطوة حاج؟</h2>
 <div class="services-grid">
     <div class="service-card">
         <i class="fa-solid fa-wheelchair"></i>
-        <h3>عربات لذوي الاحتياجات</h3>
-        <p>كل العربات ملك خطوة حاج، تفحصها الشركة قبل ما تنزل للاستخدام، وبعضها متبرَّع بها من أفراد أو جهات خيرية.</p>
+        <h3>عربات مجهّزة وآمنة</h3>
+        <p>جميع العربات مملوكة لخطوة حاج وتُفحص قبل كل استخدام.</p>
     </div>
     <div class="service-card">
         <i class="fa-solid fa-person-walking-luggage"></i>
-        <h3>دفّاع اختياري</h3>
-        <p>متطوعين معتمدين من خطوة حاج يدفعون لك العربة مجانًا. النظام يرسل طلبك لأقرب متطوع متاح.</p>
+        <h3>متطوع مرافق مجانًا</h3>
+        <p>يصل طلبك إلى أقرب متطوع معتمد ومتاح.</p>
     </div>
     <div class="service-card">
-        <i class="fa-solid fa-location-dot"></i>
-        <h3>مناطق ونقاط تجميع منظمة</h3>
-        <p>سلّم واستلم العربة من نقاط محددة وقريبة منك.</p>
+        <i class="fa-solid fa-location-crosshairs"></i>
+        <h3>تسليم في مكانك</h3>
+        <p>سلّم العربة عند فندقك أو نقطة الحافلات، ويستلمها أقرب متطوع.</p>
     </div>
     <div class="service-card">
-        <i class="fa-solid fa-hand-holding-heart"></i>
-        <h3>تطوّع معنا</h3>
-        <p>انضم كمتطوع دفّاع، وبعد اعتماد حسابك تستقبل طلبات المساعدة في منطقتك. <a href="register.php?type=driver">سجّل الآن</a></p>
+        <i class="fa-solid fa-universal-access"></i>
+        <h3>سهولة الوصول</h3>
+        <p>تكبير الخط، والقراءة بصوت، وبطاقة تواصل للصم والبكم.</p>
     </div>
 </div>
+<p style="text-align:center;margin:-6px 0 18px;">تبي تتطوع معنا؟ <a href="register.php?type=driver">انضم كمتطوع دفّاع</a></p>
 
 <div style="text-align:center;margin:10px 0 36px;">
     <a href="about.php" class="btn btn-outline"><i class="fa-solid fa-circle-info"></i> <?php echo t('nav_about'); ?></a>
