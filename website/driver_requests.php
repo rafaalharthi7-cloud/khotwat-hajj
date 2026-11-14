@@ -74,7 +74,8 @@ require_once 'includes/header.php';
                 <div class="summary-row"><span>المطلوب</span><strong>روح لمكان الحاج، واستلم العربة منه، وامسح QR الملصق على العربة</strong></div>
                 <?php if (!empty($coll['note'])): ?><div class="summary-row"><span>ملاحظة الحاج</span><strong><?php echo e($coll['note']); ?></strong></div><?php endif; ?>
                 <?php if ($coll['cart_condition'] === 'damaged'): ?><div class="summary-row"><span>حالة العربة</span><strong class="text-red">بلّغ الحاج عن عطل</strong></div><?php endif; ?>
-                <?php if ($coll['lat'] !== null): ?><div class="summary-row"><span>الموقع</span><strong><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<?php echo $coll['lat'] . ',' . $coll['lng']; ?>">افتح الطريق في الخرائط</a></strong></div><?php endif; ?>
+                <?php if ($coll['lat'] !== null): ?><div class="summary-row"><span>موقع الحاج</span><strong><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<?php echo $coll['lat'] . ',' . $coll['lng']; ?>">افتح الطريق في الخرائط</a></strong></div><?php endif; ?>
+                <?php if (!empty($coll['hotel_name'])): ?><div class="summary-row"><span>فندقه (احتياط)</span><strong><?php echo e($coll['hotel_name']); ?><?php if ($coll['hotel_lat'] !== null): ?> · <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<?php echo $coll['hotel_lat'] . ',' . $coll['hotel_lng']; ?>">الطريق</a><?php endif; ?></strong></div><?php endif; ?>
             </div>
             <a href="scan.php" class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-qrcode"></i> امسح QR العربة #<?php echo $coll['cart_id']; ?> (استلمتها)</a>
             <p class="muted small-text">الحاج ما يمشي لين تمسح QR العربة. أو اكتب الكود المطبوع تحت الـ QR على العربة:</p>

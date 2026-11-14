@@ -85,6 +85,7 @@ class Zone {
 
   /// نقطة حافلات: للتسليم الذاتي فقط (ما ينحجز منها)
   bool get isBusPoint => type == 'bus';
+  bool get isHotel => type == 'hotel'; // فندق حول الحرم: تسليم فقط
   /// نقطة استلام عربات حملات الحج (ما تنحجز فرديًا)
   bool get isHajjPoint => type == 'hajj';
 }
@@ -217,8 +218,8 @@ class CartCollection {
   final int id, cartId, minutesWaiting;
   final int? fromZoneId, distanceM;
   final String status, fromZoneName, cartCondition;
-  final String? driverName, note;
-  final double? lat, lng;
+  final String? driverName, note, hotelName;
+  final double? lat, lng, hotelLat, hotelLng;
   CartCollection.fromJson(Map<String, dynamic> j)
       : id = _i(j['collection_id']),
         cartId = _i(j['cart_id']),
@@ -231,7 +232,10 @@ class CartCollection {
         cartCondition = _s(j['cart_condition']),
         driverName = _sn(j['driver_name']),
         lat = _d(j['lat']),
-        lng = _d(j['lng']);
+        lng = _d(j['lng']),
+        hotelName = _sn(j['hotel_name']), // احتياط: فندق الحاج
+        hotelLat = _d(j['hotel_lat']),
+        hotelLng = _d(j['hotel_lng']);
   bool get damaged => cartCondition == 'damaged';
   String? get distanceText => distanceM == null ? null : (distanceM! < 1000 ? '$distanceM م' : '${(distanceM! / 1000).toStringAsFixed(1)} كم');
 }

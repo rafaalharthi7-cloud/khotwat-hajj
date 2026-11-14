@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'الرجاء الموافقة على الشروط والأحكام';
     } else {
         $dt = $_POST['dropoff_type'] ?? 'zone';
-        $drop = ['dropoff_type' => $dt, 'dropoff_zone_id' => (int)($dt === 'bus' ? ($_POST['dropoff_bus'] ?? 0) : ($_POST['dropoff_zone'] ?? 0)),
+        $drop = ['dropoff_type' => $dt, 'dropoff_zone_id' => (int)($dt === 'bus' ? ($_POST['dropoff_bus'] ?? 0) : ($dt === 'hotel' ? ($_POST['dropoff_hotel_zone'] ?? 0) : ($_POST['dropoff_zone'] ?? 0))),
                  'dropoff_place' => $dt === 'hotel' ? ($_POST['dropoff_hotel'] ?? '') : ($_POST['dropoff_other'] ?? '')];
         [$ok, $msg, $b] = create_booking($me['user_id'], $zone_id, ($_POST['want_driver'] ?? 'no') === 'yes', $drop);
         if ($ok) { unset($_SESSION['booking_zone']); flash($msg); redirect('ticket.php?id=' . $b['booking_id']); }
@@ -54,18 +54,25 @@ require_once 'includes/header.php';
             <div class="form-group dropoff-box">
                 <label>وين بتسلّم العربة لما تخلص؟</label>
                 <small class="muted">لما توصل تضغط «أبي أسلّم العربة هنا» في تذكرتك، ونرسل موقعك لأقرب المتطوعين يجون يستلمونها.</small>
-                <?php $dt = $pv('dropoff_type', 'zone'); foreach (['zone' => ['fa-mosque', 'نفس منطقة الاستلام أو أي باب حرم'], 'bus' => ['fa-bus', 'نقطة حافلات (توديك لمواقف السيارات)'], 'hotel' => ['fa-hotel', 'الفندق'], 'other' => ['fa-location-dot', 'مكان آخر']] as $k => $v): ?>
+                <?php $dt = $pv('dropoff_type', 'zone'); foreach (['zone' => ['fa-mosque', 'نفس منطقة الاستلام أو أي باب حرم'], 'bus' => ['fa-bus', 'نقطة حافلات (توديك لمواقف السيارات)'], 'hotel' => ['fa-hotel', 'فندقي (الفنادق حول الحرم)'], 'other' => ['fa-location-dot', 'مكان آخر']] as $k => $v): ?>
                     <label class="choice choice-sm"><span class="choice-icon"><i class="fa-solid <?php echo $v[0]; ?>"></i></span>
                         <span><strong><?php echo $v[1]; ?></strong></span>
                         <input type="radio" name="dropoff_type" value="<?php echo $k; ?>" <?php echo $dt === $k ? 'checked' : ''; ?>></label>
                 <?php endforeach; ?>
                 <div class="drop-more" data-for="zone"><select name="dropoff_zone" class="form-control">
-                    <?php foreach ($dz as $z) if ($z['zone_type'] !== 'bus') echo '<option value="' . (int)$z['zone_id'] . '"' . ((int)$pv('dropoff_zone', $zone_id) === (int)$z['zone_id'] ? ' selected' : '') . '>' . e($z['zone_name']) . '</option>'; ?>
+                    <?php foreach ($dz as $z) if (!in_array($z['zone_type'], ['bus', 'hotel'], true)) echo '<option value="' . (int)$z['zone_id'] . '"' . ((int)$pv('dropoff_zone', $zone_id) === (int)$z['zone_id'] ? ' selected' : '') . '>' . e($z['zone_name']) . '</option>'; ?>
                 </select></div>
                 <div class="drop-more" data-for="bus"><select name="dropoff_bus" class="form-control">
                     <?php foreach ($dz as $z) if ($z['zone_type'] === 'bus') echo '<option value="' . (int)$z['zone_id'] . '"' . ((int)$pv('dropoff_bus') === (int)$z['zone_id'] ? ' selected' : '') . '>' . e($z['zone_name']) . '</option>'; ?>
                 </select></div>
-                <div class="drop-more" data-for="hotel"><input type="text" name="dropoff_hotel" class="form-control" maxlength="150" placeholder="اسم الفندق" value="<?php echo e($pv('dropoff_hotel')); ?>"></div>
+                <div class="drop-more" data-for="hotel">
+                    <select name="dropoff_hotel_zone" class="form-control" id="hotelPick">
+                        <?php foreach ($dz as $z) if ($z['zone_type'] === 'hotel') echo '<option value="' . (int)$z['zone_id'] . '"' . ((int)$pv('dropoff_hotel_zone') === (int)$z['zone_id'] ? ' selected' : '') . '>' . e($z['zone_name']) . '</option>'; ?>
+                        <option value="0" <?php echo $pv('dropoff_hotel_zone') === '0' ? 'selected' : ''; ?>>فندق ثاني (اكتب اسمه)</option>
+                    </select>
+                    <input type="text" name="dropoff_hotel" id="hotelName" class="form-control" maxlength="150" placeholder="اسم الفندق" value="<?php echo e($pv('dropoff_hotel')); ?>" style="margin-top:8px">
+                    <script>(function () { var s = document.getElementById('hotelPick'), t = document.getElementById('hotelName'); function f() { t.style.display = s.value === '0' ? '' : 'none'; } s.addEventListener('change', f); f(); })();</script>
+                </div>
                 <div class="drop-more" data-for="other"><input type="text" name="dropoff_other" class="form-control" maxlength="150" placeholder="مثال: سكن الحملة، مدخل العمارة…" value="<?php echo e($pv('dropoff_other')); ?>"></div>
             </div>
             <script>

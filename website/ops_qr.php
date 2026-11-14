@@ -4,7 +4,7 @@ require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
 $me = require_staff('qr');
 $zones = !($me['role'] === 'supervisor' && $me['staff_zone_id'])
-    ? rows("SELECT zone_id, zone_name, qr_code, status FROM `ZONE` ORDER BY zone_name")
+    ? rows("SELECT zone_id, zone_name, qr_code, status FROM `ZONE` WHERE zone_type NOT IN ('hotel', 'retired') ORDER BY zone_name")
     : rows("SELECT zone_id, zone_name, qr_code, status FROM `ZONE` WHERE zone_id = ?", 'i', [(int)$me['staff_zone_id']]);
 $carts = !($me['role'] === 'supervisor' && $me['staff_zone_id'])
     ? rows("SELECT cart_id, qr_code FROM CART WHERE status <> 'lost' AND qr_code IS NOT NULL ORDER BY cart_id")

@@ -70,7 +70,7 @@ class _DriverHomeState extends State<DriverHome> {
   Future<void> _load() async {
     setState(() => future = () async {
           final d = await Api.I.driverDashboard();
-          final z = (await Api.I.zones()).where((z) => z.status != 'closed' && !z.isHajjPoint).toList(); // أبواب الحرم ومحطات تنزيل الحافلات
+          final z = (await Api.I.zones()).where((z) => z.status != 'closed' && !z.isHajjPoint && !z.isHotel).toList(); // أبواب الحرم ومحطات تنزيل الحافلات
           return (d, z);
         }());
     final (d, _) = await future!;
@@ -107,7 +107,8 @@ class _DriverHomeState extends State<DriverHome> {
             const InfoRow('المطلوب', 'روح لمكان الحاج، واستلم العربة منه، وامسح QR الملصق على العربة'),
             if (c.note != null) InfoRow('ملاحظة الحاج', c.note!),
             if (c.damaged) const InfoRow('حالة العربة', 'بلّغ الحاج عن عطل', valueColor: AppTheme.red),
-            if (c.lat != null) InfoRow('الموقع', 'افتح الطريق', onTap: () => openDirections(c.lat!, c.lng!)),
+            if (c.lat != null) InfoRow('موقع الحاج', 'افتح الطريق', onTap: () => openDirections(c.lat!, c.lng!)),
+            if (c.hotelName != null) InfoRow('فندقه (احتياط)', c.hotelName!, onTap: c.hotelLat == null ? null : () => openDirections(c.hotelLat!, c.hotelLng!)),
             const SizedBox(height: 8),
             CustomButton(text: 'امسح QR العربة (استلمتها)', icon: Icons.qr_code_scanner, loading: busy, onPressed: () => _finishCollection(c)),
             const Text('الحاج ما يمشي لين تمسح QR الملصق على العربة.', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 12)),

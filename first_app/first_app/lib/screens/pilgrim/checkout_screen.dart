@@ -22,7 +22,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   // مكان التسليم: zone | bus | hotel | other
   String dropType = 'zone';
-  int? dropZoneId, dropBusId;
+  int? dropZoneId, dropBusId, dropHotelId; // dropHotelId = 0: فندق ثاني يكتب اسمه
   final place = TextEditingController();
   List<Zone> zones = const [];
 
@@ -36,6 +36,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         zones = z.where((x) => x.status != 'closed' && !x.isHajjPoint).toList();
         final bus = zones.where((x) => x.isBusPoint);
         if (bus.isNotEmpty) dropBusId = bus.first.id;
+        final hotels = zones.where((x) => x.isHotel);
+        dropHotelId = hotels.isNotEmpty ? hotels.first.id : 0;
       });
     }).catchError((_) {});
     Api.I.info().then((i) {
@@ -48,8 +50,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       await showAlertDialog(context, 'الرجاء الموافقة على الشروط والأحكام');
       return;
     }
-    if ((dropType == 'hotel' || dropType == 'other') && place.text.trim().length < 2) {
-      await showAlertDialog(context, dropType == 'hotel' ? 'اكتب اسم الفندق.' : 'اكتب وصف مكان التسليم.');
+    final typedHotel = dropType == 'hotel' && (dropHotelId ?? 0) == 0;
+    if ((typedHotel || dropType == 'other') && place.text.trim().length < 2) {
+      await showAlertDialog(context, dropType == 'hotel' ? 'اختر الفندق من القائمة أو اكتب اسمه.' : 'اكتب وصف مكان التسليم.');
       return;
     }
     if (!mounted) return;
@@ -59,8 +62,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     });
     final r = await Api.I.createBooking(widget.zone.id, wantDriver, {
       'dropoff_type': dropType,
-      'dropoff_zone_id': dropType == 'zone' ? dropZoneId : (dropType == 'bus' ? dropBusId : null),
-      'dropoff_place': (dropType == 'hotel' || dropType == 'other') ? place.text.trim() : null,
+      'dropoff_zone_id': dropType == 'zone' ? dropZoneId : (dropType == 'bus' ? dropBusId : (dropType == 'hotel' && (dropHotelId ?? 0) > 0 ? dropHotelId : null)),
+      'dropoff_place': (typedHotel || dropType == 'other') ? place.text.trim() : null,
     });
     if (!mounted) return;
     setState(() => loading = false);
@@ -139,7 +142,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   /// «وين بتسلّم العربة لما تخلص؟» — نفس checkout.php
   Widget _dropoffCard() {
-    final gates = zones.where((z) => !z.isBusPoint && !z.isHajjPoint).toList();
+    final gates = zones.where((z) => !z.isBusPoint && !z.isHajjPoint && !z.isHotel).toList();
+    final hotels = zones.where((z) => z.isHotel).toList();
     final buses = zones.where((z) => z.isBusPoint).toList();
     Widget opt(String v, String title, IconData icon) {
       final sel = dropType == v;
@@ -186,9 +190,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         if (dropType == 'zone' && gates.isNotEmpty) dropdown(gates, dropZoneId, (v) => setState(() => dropZoneId = v)),
         if (buses.isNotEmpty) opt('bus', 'نقطة حافلات (توديك لمواقف السيارات)', Icons.directions_bus_outlined),
         if (dropType == 'bus' && buses.isNotEmpty) dropdown(buses, dropBusId, (v) => setState(() => dropBusId = v)),
-        opt('hotel', 'الفندق', Icons.hotel_outlined),
+        opt('hotel', 'فندقي (الفنادق حول الحرم)', Icons.hotel_outlined),
+        if (dropType == 'hotel')
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 8),
+            child: DropdownButtonFormField<int>(
+              initialValue: dropHotelId ?? 0,
+              isExpanded: true,
+              items: [
+                for (final z in hotels) DropdownMenuItem(value: z.id, child: Text(z.name, overflow: TextOverflow.ellipsis)),
+                const DropdownMenuItem(value: 0, child: Text('فندق ثاني (اكتب اسمه)')),
+              ],
+              onChanged: (v) => setState(() => dropHotelId = v),
+            ),
+          ),
         opt('other', 'مكان آخر', Icons.place_outlined),
-        if (dropType == 'hotel' || dropType == 'other')
+        if ((dropType == 'hotel' && (dropHotelId ?? 0) == 0) || dropType == 'other')
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: CustomTextField(
