@@ -40,7 +40,7 @@ require_once 'includes/header.php';
 </div>
 
 <h2 class="section-title small"><i class="fa-solid fa-users"></i> كل المتطوعين</h2>
-<div class="table-wrap"><table class="data-table">
+<div class="table-wrap"><table class="data-table stack">
     <thead><tr><th>المتطوع</th><th>الجوال</th><th>الحالة</th><th>متاح الآن</th><th>مهام منجزة</th><th></th></tr></thead>
     <tbody>
     <?php if (!$others): ?><tr><td colspan="6" class="muted center">لا يوجد</td></tr><?php endif; ?>

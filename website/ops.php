@@ -82,7 +82,7 @@ function contact_block(array $b) {
 
 <section class="ops-section">
     <h2 class="section-title small"><i class="fa-solid fa-person-walking"></i> قيد الاستخدام (<?php echo count($d['active']); ?>)</h2>
-    <div class="table-wrap"><table class="data-table">
+    <div class="table-wrap"><table class="data-table stack">
         <thead><tr><th>العربة</th><th>الحاج</th><th>الجوال</th><th>المنطقة</th><th>الاستلام</th><th>المتبقي</th></tr></thead>
         <tbody>
         <?php if (!$d['active']): ?><tr><td colspan="6" class="muted center">لا يوجد</td></tr><?php endif; ?>
@@ -96,7 +96,7 @@ function contact_block(array $b) {
 
 <section class="ops-section">
     <h2 class="section-title small"><i class="fa-solid fa-hourglass-half"></i> بانتظار الاستلام (<?php echo count($d['pending']); ?>)</h2>
-    <div class="table-wrap"><table class="data-table">
+    <div class="table-wrap"><table class="data-table stack">
         <thead><tr><th>العربة</th><th>الحاج</th><th>المنطقة</th><th>الدفّاع</th><th>تنلغي خلال</th></tr></thead>
         <tbody>
         <?php if (!$d['pending']): ?><tr><td colspan="5" class="muted center">لا يوجد</td></tr><?php endif; ?>

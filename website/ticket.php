@@ -109,7 +109,7 @@ require_once 'includes/header.php';
             </div>
             <div class="scan-box" id="scanBox" hidden>
                 <h4><i class="fa-solid fa-qrcode"></i> <?php echo $pick ? 'امسح QR نقطة الاستلام (' . e($b['zone_name']) . ')' : 'امسح QR نقطة التسليم (أي منطقة)'; ?></h4>
-                <p class="muted small-text">QR معلّق في كل نقطة. افتحي الكاميرا ووجّهيها عليه، أو اكتبي الكود المطبوع تحته.</p>
+                <p class="muted small-text">QR معلّق في كل نقطة. افتح الكاميرا ووجّهها عليه، أو اكتب الكود المطبوع تحته.</p>
                 <button type="button" class="btn btn-primary btn-block" onclick="startScan()"><i class="fa-solid fa-camera"></i> فتح الكاميرا</button>
                 <div id="reader" hidden></div>
                 <form method="GET" action="scan.php" class="manual-code">

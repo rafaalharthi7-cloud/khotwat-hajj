@@ -21,7 +21,7 @@ if (!function_exists('kh_error_log')) {
         echo '<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
            . '<title>خطوة حاج</title><body style="font-family:Tahoma,sans-serif;background:#F3EDE3;color:#292A27;text-align:center;padding:60px 16px">'
            . '<h2>صار خطأ غير متوقع</h2><p>رمز الخطأ: <b dir="ltr">' . htmlspecialchars($ref) . '</b></p>'
-           . '<p>افتحي صفحة <a href="health.php" style="color:#A87552">فحص الموقع</a> عشان تشوفين السبب، أو ارجعي <a href="index.php" style="color:#A87552">للرئيسية</a>.</p></body></html>';
+           . '<p>افتح صفحة <a href="health.php" style="color:#A87552">فحص الموقع</a> عشان تشوف السبب، أو ارجع <a href="index.php" style="color:#A87552">للرئيسية</a>.</p></body></html>';
     }
 
     set_exception_handler(function ($ex) {

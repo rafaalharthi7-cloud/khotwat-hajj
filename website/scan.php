@@ -46,10 +46,30 @@ $page_title = 'مسح QR المنطقة';
 require_once 'includes/header.php';
 ?>
 <div class="kz-wrap">
-    <h2 class="section-title"><i class="fa-solid fa-qrcode"></i> <?php echo $zone ? e($zone['zone_name']) : 'كود غير صحيح'; ?></h2>
+    <h2 class="section-title"><i class="fa-solid fa-qrcode"></i> <?php echo $zone ? e($zone['zone_name']) : ($code === '' ? 'امسح QR المنطقة' : 'كود غير صحيح'); ?></h2>
     <?php if ($error) echo show_alert(e($error), 'error'); ?>
 
-    <?php if (!$zone): ?>
+    <?php if ($code === ''): ?>
+        <div class="form-card scan-box">
+            <p class="muted">QR معلّق في كل نقطة استلام وتسليم. افتح الكاميرا ووجّهها عليه، أو اكتب الكود المطبوع تحته.</p>
+            <button type="button" class="btn btn-primary btn-block btn-lg" onclick="startScan()"><i class="fa-solid fa-camera"></i> فتح الكاميرا</button>
+            <div id="reader" hidden></div>
+            <form method="GET" class="manual-code"><input name="code" class="form-control" placeholder="أو اكتب كود النقطة (يبدأ بـ KZ)" required><button class="btn btn-outline">متابعة</button></form>
+        </div>
+        <script src="<?php echo asset('assets/vendor/qr/html5-qrcode.min.js'); ?>"></script>
+        <script>
+        function startScan() {
+            var el = document.getElementById('reader'); el.hidden = false;
+            if (typeof Html5Qrcode === 'undefined') { alert('افتح كاميرا الجوال وامسح QR المنطقة مباشرة، أو اكتب الكود.'); return; }
+            var qr = new Html5Qrcode('reader');
+            qr.start({ facingMode: 'environment' }, { fps: 10, qrbox: 230 }, function (text) {
+                qr.stop(); var m = text.match(/KZ[0-9A-Z]{4,18}/i);
+                location.href = 'scan.php?code=' + encodeURIComponent(m ? m[0] : text);
+            }).catch(function () { alert('ما قدرنا نفتح الكاميرا. اسمح بالوصول للكاميرا أو اكتب الكود.'); });
+        }
+        </script>
+
+    <?php elseif (!$zone): ?>
         <div class="form-card empty-state"><i class="fa-solid fa-circle-xmark"></i>
             <p>ما تعرّفنا على هذا الكود. امسح QR المنطقة الموجود في نقطة الاستلام/الإرجاع، أو اكتب الكود المطبوع تحته.</p>
             <form method="GET" class="manual-code"><input name="code" class="form-control" placeholder="كود المنطقة" required><button class="btn btn-primary">متابعة</button></form>
