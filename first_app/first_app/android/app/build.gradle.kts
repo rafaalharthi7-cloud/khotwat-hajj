@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.example.first_app"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
 
     compileOptions {
         // مطلوب لمكتبة التنبيهات flutter_local_notifications
