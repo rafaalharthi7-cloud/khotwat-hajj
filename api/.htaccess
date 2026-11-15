@@ -1,0 +1,9 @@
+# يمرّر رمز الدخول (Authorization) للـ PHP — بعض الاستضافات تشيله، فيطلع التطبيق من الحساب بعد الدخول
+<IfModule mod_setenvif.c>
+  SetEnvIf Authorization "(.+)" HTTP_AUTHORIZATION=$1
+</IfModule>
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP:Authorization} .+
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+</IfModule>
