@@ -77,6 +77,8 @@ class Api {
         'X-Lang': L.I.lang, // السيرفر يرد بالإنجليزي لو اختار English
         'Accept': 'application/json',
         if (_token != null) 'Authorization': 'Bearer $_token',
+        // بعض الاستضافات (مثل AwardSpace) تشيل Authorization، فنرسل الرمز كمان في هيدر ثاني
+        'X-Auth-Token': ?_token,
       };
 
   Future<Map<String, dynamic>> get(String path) async {
