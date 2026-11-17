@@ -15,6 +15,10 @@ function nav_link($href, $icon, $label, $page) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#292A27">
+<meta name="description" content="<?php echo e($page_description ?? 'خطوة حاج: احجز عربة مجانية لكبار السن وذوي الإعاقة عند أبواب المسجد الحرام، مع متطوع يدفعها وتسليم في مكانك. موقع وتطبيق بقاعدة بيانات واحدة.'); ?>">
+<meta property="og:title" content="<?php echo e(($page_title ?? '') ? $page_title . ' | خطوة حاج' : 'خطوة حاج'); ?>">
+<meta property="og:description" content="عربات مجانية لكبار السن وذوي الإعاقة عند المسجد الحرام، مع متطوع وتسليم في مكانك.">
+<meta property="og:image" content="<?php echo e(asset('assets/images/logo.png')); ?>">
 <title><?php echo isset($page_title) ? e($page_title) . ' | ' : ''; ?>خطوة حاج</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

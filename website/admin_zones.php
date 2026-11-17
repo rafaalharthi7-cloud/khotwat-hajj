@@ -108,21 +108,21 @@ require_once 'includes/header.php';
         <?php echo csrf_field(); ?>
         <input type="hidden" name="action" value="zone_save">
         <input type="hidden" name="zone_id" value="<?php echo (int)$z['zone_id']; ?>">
-        <div class="form-group"><label>اسم المنطقة</label><input type="text" name="zone_name" class="form-control" value="<?php echo e($z['zone_name']); ?>" maxlength="150" required></div>
+        <div class="form-group"><label for="adm_zone_name_<?php echo (int)$z['zone_id']; ?>">اسم المنطقة</label><input id="adm_zone_name_<?php echo (int)$z['zone_id']; ?>" type="text" name="zone_name" class="form-control" value="<?php echo e($z['zone_name']); ?>" maxlength="150" required></div>
         <div class="grid-2">
-            <div class="form-group"><label>النوع</label><select name="zone_type" class="form-control">
+            <div class="form-group"><label for="adm_zone_type_<?php echo (int)$z['zone_id']; ?>">النوع</label><select id="adm_zone_type_<?php echo (int)$z['zone_id']; ?>" name="zone_type" class="form-control">
                 <?php foreach ($type_labels as $k => $l): ?><option value="<?php echo $k; ?>" <?php echo $z['zone_type'] === $k ? 'selected' : ''; ?>><?php echo e($l); ?></option><?php endforeach; ?></select></div>
-            <div class="form-group"><label>الحالة</label><select name="status" class="form-control">
+            <div class="form-group"><label for="adm_status_<?php echo (int)$z['zone_id']; ?>">الحالة</label><select id="adm_status_<?php echo (int)$z['zone_id']; ?>" name="status" class="form-control">
                 <?php foreach (['available' => 'متاحة', 'maintenance' => 'تحت الصيانة', 'closed' => 'مغلقة'] as $k => $l): ?><option value="<?php echo $k; ?>" <?php echo $z['status'] === $k ? 'selected' : ''; ?>><?php echo $l; ?></option><?php endforeach; ?></select></div>
-            <div class="form-group"><label>حالة المكان</label><select name="condition_status" class="form-control">
+            <div class="form-group"><label for="adm_condition_status_<?php echo (int)$z['zone_id']; ?>">حالة المكان</label><select id="adm_condition_status_<?php echo (int)$z['zone_id']; ?>" name="condition_status" class="form-control">
                 <option value="good" <?php echo $z['condition_status'] === 'good' ? 'selected' : ''; ?>>جيدة</option>
                 <option value="bad" <?php echo $z['condition_status'] === 'bad' ? 'selected' : ''; ?>>تحتاج فحص</option></select></div>
-            <div class="form-group"><label>الطاقة القصوى (عربة)</label><input type="number" name="capacity" min="0" class="form-control" value="<?php echo (int)$z['capacity']; ?>"></div>
-            <div class="form-group"><label>خط العرض (Latitude)</label><input type="text" name="lat" class="form-control" dir="ltr" inputmode="decimal" value="<?php echo e($z['lat']); ?>"></div>
-            <div class="form-group"><label>خط الطول (Longitude)</label><input type="text" name="lng" class="form-control" dir="ltr" inputmode="decimal" value="<?php echo e($z['lng']); ?>"></div>
+            <div class="form-group"><label for="adm_capacity_<?php echo (int)$z['zone_id']; ?>">الطاقة القصوى (عربة)</label><input id="adm_capacity_<?php echo (int)$z['zone_id']; ?>" type="number" name="capacity" min="0" class="form-control" value="<?php echo (int)$z['capacity']; ?>"></div>
+            <div class="form-group"><label for="adm_lat_<?php echo (int)$z['zone_id']; ?>">خط العرض (Latitude)</label><input id="adm_lat_<?php echo (int)$z['zone_id']; ?>" type="text" name="lat" class="form-control" dir="ltr" inputmode="decimal" value="<?php echo e($z['lat']); ?>"></div>
+            <div class="form-group"><label for="adm_lng_<?php echo (int)$z['zone_id']; ?>">خط الطول (Longitude)</label><input id="adm_lng_<?php echo (int)$z['zone_id']; ?>" type="text" name="lng" class="form-control" dir="ltr" inputmode="decimal" value="<?php echo e($z['lng']); ?>"></div>
         </div>
         <?php if ($z['lat'] && $z['lng']): ?><p class="small-text"><a href="https://www.google.com/maps?q=<?php echo e($z['lat']); ?>,<?php echo e($z['lng']); ?>" target="_blank" rel="noopener"><i class="fa-solid fa-map-location-dot"></i> تأكد من الموقع في خرائط Google</a></p><?php endif; ?>
-        <div class="form-group"><label>ملاحظات</label><input type="text" name="notes" class="form-control" maxlength="255" value="<?php echo e($z['notes']); ?>"></div>
+        <div class="form-group"><label for="adm_notes_<?php echo (int)$z['zone_id']; ?>">ملاحظات</label><input id="adm_notes_<?php echo (int)$z['zone_id']; ?>" type="text" name="notes" class="form-control" maxlength="255" value="<?php echo e($z['notes']); ?>"></div>
         <div class="btn-row">
             <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> حفظ</button>
             <?php if ((int)$z['carts_total'] === 0): ?>
@@ -139,14 +139,14 @@ require_once 'includes/header.php';
     <h3 class="form-title small">إضافة عربات لمنطقة</h3>
     <div class="form-group"><select name="zone_id" class="form-control">
         <?php foreach ($zones as $z): ?><option value="<?php echo (int)$z['zone_id']; ?>"><?php echo e($z['zone_name']); ?></option><?php endforeach; ?></select></div>
-    <div class="form-group"><label>العدد</label><input type="number" name="count" min="1" max="50" value="5" class="form-control"></div>
+    <div class="form-group"><label for="adm_new_count">العدد</label><input id="adm_new_count" type="number" name="count" min="1" max="50" value="5" class="form-control"></div>
     <button type="submit" class="btn btn-outline btn-block"><i class="fa-solid fa-plus"></i> إضافة</button>
 </form>
 <form method="POST" class="form-card">
     <?php echo csrf_field(); ?><input type="hidden" name="action" value="zone_add">
     <h3 class="form-title small">إضافة منطقة</h3>
     <div class="form-group"><input type="text" name="zone_name" class="form-control" placeholder="اسم المنطقة" required maxlength="150"></div>
-    <div class="form-group"><label>الطاقة القصوى</label><input type="number" name="capacity" min="1" value="20" class="form-control"></div>
+    <div class="form-group"><label for="adm_new_capacity">الطاقة القصوى</label><input id="adm_new_capacity" type="number" name="capacity" min="1" value="20" class="form-control"></div>
     <button type="submit" class="btn btn-outline btn-block"><i class="fa-solid fa-plus"></i> إضافة</button>
 </form>
 </div>

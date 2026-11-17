@@ -33,7 +33,7 @@ require_once 'includes/header.php';
             <div><span>الجوال</span><strong dir="ltr"><?php echo e($v['full_phone']); ?></strong></div>
         </div>
         <form method="POST"><?php echo csrf_field(); ?><input type="hidden" name="user_id" value="<?php echo (int)$v['user_id']; ?>">
-            <div class="form-group"><input name="note" class="form-control" maxlength="255" placeholder="سبب الرفض (لو رفضت)"></div>
+            <div class="form-group"><input type="text" name="note" class="form-control" maxlength="255" placeholder="سبب الرفض (لو رفضت)"></div>
             <div class="btn-row">
                 <button name="decision" value="approve" class="btn btn-primary"><i class="fa-solid fa-check"></i> اعتماد</button>
                 <button name="decision" value="reject" class="btn btn-outline text-red">رفض</button>

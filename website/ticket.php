@@ -113,7 +113,7 @@ require_once 'includes/header.php';
                 <button type="button" class="btn btn-primary btn-block" onclick="startScan()"><i class="fa-solid fa-camera"></i> فتح الكاميرا</button>
                 <div id="reader" hidden></div>
                 <form method="GET" action="scan.php" class="manual-code">
-                    <input name="code" class="form-control" placeholder="أو اكتب كود النقطة (يبدأ بـ KZ)" required>
+                    <input type="text" name="code" class="form-control" placeholder="أو اكتب كود النقطة (يبدأ بـ KZ)" required>
                     <button class="btn btn-outline">متابعة</button>
                 </form>
             </div>
@@ -130,7 +130,7 @@ require_once 'includes/header.php';
                 <form method="POST" id="handoverForm"><?php echo csrf_field(); ?><input type="hidden" name="action" value="handover">
                     <input type="hidden" name="lat" id="hoLat"><input type="hidden" name="lng" id="hoLng">
                     <select name="condition" class="form-control"><option value="good">العربة سليمة</option><option value="damaged">فيها عطل</option></select>
-                    <input name="note" class="form-control" maxlength="255" placeholder="ملاحظة للمتطوع (اختياري): مثال عند بوابة الفندق">
+                    <input type="text" name="note" class="form-control" maxlength="255" placeholder="ملاحظة للمتطوع (اختياري): مثال عند بوابة الفندق">
                     <button class="btn btn-primary btn-block btn-lg" id="hoBtn"><i class="fa-solid fa-hand-point-up"></i> أبي أسلّم العربة هنا</button>
                 </form>
             </div>

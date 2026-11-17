@@ -80,7 +80,7 @@ require_once 'includes/header.php';
             <a href="scan.php" class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-qrcode"></i> امسح QR العربة #<?php echo $coll['cart_id']; ?> (استلمتها)</a>
             <p class="muted small-text">الحاج ما يمشي لين تمسح QR العربة. أو اكتب الكود المطبوع تحت الـ QR على العربة:</p>
             <form method="POST" class="manual-code"><?php echo csrf_field(); ?><input type="hidden" name="action" value="collect_finish"><input type="hidden" name="collection_id" value="<?php echo $coll['collection_id']; ?>">
-                <input name="code" class="form-control" placeholder="كود العربة (KC…)" required dir="ltr">
+                <input type="text" name="code" class="form-control" placeholder="كود العربة (KC…)" required dir="ltr">
                 <button class="btn btn-outline">تأكيد</button>
             </form>
             <form method="POST" style="margin-top:8px"><?php echo csrf_field(); ?><input type="hidden" name="action" value="collect_release"><input type="hidden" name="collection_id" value="<?php echo $coll['collection_id']; ?>">

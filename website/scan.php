@@ -55,7 +55,7 @@ require_once 'includes/header.php';
             <p class="muted">QR معلّق في كل نقطة استلام وتسليم. افتح الكاميرا ووجّهها عليه، أو اكتب الكود المطبوع تحته.</p>
             <button type="button" class="btn btn-primary btn-block btn-lg" onclick="startScan()"><i class="fa-solid fa-camera"></i> فتح الكاميرا</button>
             <div id="reader" hidden></div>
-            <form method="GET" class="manual-code"><input name="code" class="form-control" placeholder="أو اكتب كود النقطة (يبدأ بـ KZ)" required><button class="btn btn-outline">متابعة</button></form>
+            <form method="GET" class="manual-code"><input type="text" name="code" class="form-control" placeholder="أو اكتب كود النقطة (يبدأ بـ KZ)" required><button class="btn btn-outline">متابعة</button></form>
         </div>
         <script src="<?php echo asset('assets/vendor/qr/html5-qrcode.min.js'); ?>"></script>
         <script>
@@ -94,7 +94,7 @@ require_once 'includes/header.php';
     <?php elseif (!$zone): ?>
         <div class="form-card empty-state"><i class="fa-solid fa-circle-xmark"></i>
             <p>ما تعرّفنا على هذا الكود. امسح QR المنطقة الموجود في نقطة الاستلام/الإرجاع، أو اكتب الكود المطبوع تحته.</p>
-            <form method="GET" class="manual-code"><input name="code" class="form-control" placeholder="كود المنطقة" required><button class="btn btn-primary">متابعة</button></form>
+            <form method="GET" class="manual-code"><input type="text" name="code" class="form-control" placeholder="كود المنطقة" required><button class="btn btn-primary">متابعة</button></form>
         </div>
 
     <?php elseif (!$b && $coll): ?>
@@ -136,7 +136,7 @@ require_once 'includes/header.php';
                 <label class="choice"><input type="radio" name="condition" value="good" checked onchange="noteBox.hidden=true"><span><strong><i class="fa-solid fa-circle-check text-green"></i> سليمة</strong></span></label>
                 <label class="choice"><input type="radio" name="condition" value="damaged" onchange="noteBox.hidden=false"><span><strong><i class="fa-solid fa-screwdriver-wrench text-red"></i> فيها عطل</strong><small>بتتحول للصيانة وما تنحجز لين تنصلح</small></span></label>
             </div>
-            <div class="form-group" id="noteBox" hidden><label>وش العطل؟</label><input name="note" class="form-control" maxlength="255" placeholder="مثال: عجلة مكسورة"></div>
+            <div class="form-group" id="noteBox" hidden><label for="sca_note_1">وش العطل؟</label><input type="text" id="sca_note_1" name="note" class="form-control" maxlength="255" placeholder="مثال: عجلة مكسورة"></div>
             <button class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-flag-checkered"></i> تأكيد الإرجاع</button>
         </form>
     <?php endif; ?>

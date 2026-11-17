@@ -50,18 +50,22 @@ class KhotwatHajApp extends StatelessWidget {
               lang: L.I.lang,
               child: Directionality(
                 textDirection: L.I.en ? TextDirection.ltr : TextDirection.rtl,
-                // زر سهولة الوصول الدائري في الزاوية (نفس الموقع)
-                child: Stack(
-                  children: [
-                    // تغيير اللغة يعيد بناء الشاشات كلها بالنصوص الجديدة
-                    child!,
-                    Positioned(
-                      right: L.I.en ? null : 12,
-                      left: L.I.en ? 12 : null,
-                      bottom: mq.padding.bottom + 92,
-                      child: const RahatakButton(),
-                    ),
-                  ],
+                // ترتيب التنقل بين العناصر حسب ترتيبها في الشاشة (يمنع خطأ التركيز في نسخة الويب مع الصفحات المخفية)
+                child: FocusTraversalGroup(
+                  policy: WidgetOrderTraversalPolicy(),
+                  // زر سهولة الوصول الدائري في الزاوية (نفس الموقع)
+                  child: Stack(
+                    children: [
+                      // تغيير اللغة يعيد بناء الشاشات كلها بالنصوص الجديدة
+                      child!,
+                      Positioned(
+                        right: L.I.en ? null : 12,
+                        left: L.I.en ? 12 : null,
+                        bottom: mq.padding.bottom + 92,
+                        child: const RahatakButton(),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

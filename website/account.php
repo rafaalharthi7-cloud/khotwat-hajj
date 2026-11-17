@@ -52,23 +52,23 @@ require_once 'includes/header.php';
         <?php if ($error) echo modal_alert([$error]); ?>
         <?php echo csrf_field(); ?><input type="hidden" name="action" value="profile">
         <div class="grid-2">
-            <div class="form-group"><label>الاسم الكامل</label><input name="full_name" class="form-control" value="<?php echo $v('full_name'); ?>" required minlength="3"></div>
-            <div class="form-group"><label>البريد الإلكتروني</label><input class="form-control" value="<?php echo e($me['email']); ?>" disabled><small class="muted">لتغيير البريد تواصل مع الدعم</small></div>
+            <div class="form-group"><label for="acc_full_name_1">الاسم الكامل</label><input type="text" id="acc_full_name_1" name="full_name" class="form-control" value="<?php echo $v('full_name'); ?>" required minlength="3"></div>
+            <div class="form-group"><label for="acc_f_2">البريد الإلكتروني</label><input type="text" id="acc_f_2" class="form-control" value="<?php echo e($me['email']); ?>" disabled><small class="muted">لتغيير البريد تواصل مع الدعم</small></div>
         </div>
         <div class="form-group"><label>رقم الجوال</label>
             <div class="phone-row">
                 <select name="country_code" class="form-control"><?php foreach (country_codes() as $cc => $lbl): ?><option value="<?php echo e($cc); ?>" <?php echo ($val['country_code'] ?? '+966') === $cc ? 'selected' : ''; ?>><?php echo e($lbl); ?></option><?php endforeach; ?></select>
-                <input name="phone" class="form-control" inputmode="numeric" value="<?php echo $v('phone'); ?>" required>
+                <input type="text" name="phone" class="form-control" inputmode="numeric" value="<?php echo $v('phone'); ?>" required>
             </div>
         </div>
         <?php if (in_array($me['role'], ['pilgrim', 'driver', 'hajj_volunteer'], true)): ?>
         <div class="grid-2">
-            <div class="form-group"><label>الجنسية</label><select name="nationality" class="form-control"><option value="">اختر</option>
+            <div class="form-group"><label for="acc_nationality_3">الجنسية</label><select id="acc_nationality_3" name="nationality" class="form-control"><option value="">اختر</option>
                 <?php foreach (nationality_list() as $n): ?><option <?php echo ($val['nationality'] ?? '') === $n ? 'selected' : ''; ?>><?php echo e($n); ?></option><?php endforeach; ?></select></div>
             <?php if (in_array($me['role'], ['driver', 'hajj_volunteer'], true)): ?>
-            <div class="form-group"><label>الجنس</label><input class="form-control" value="ذكر" disabled></div>
+            <div class="form-group"><label for="acc_f_4">الجنس</label><input type="text" id="acc_f_4" class="form-control" value="ذكر" disabled></div>
             <?php else: ?>
-            <div class="form-group"><label>الجنس</label><select name="gender" class="form-control">
+            <div class="form-group"><label for="acc_gender_5">الجنس</label><select id="acc_gender_5" name="gender" class="form-control">
                 <option value="male" <?php echo ($val['gender'] ?? '') === 'male' ? 'selected' : ''; ?>>ذكر</option><option value="female" <?php echo ($val['gender'] ?? '') === 'female' ? 'selected' : ''; ?>>أنثى</option></select></div>
             <?php endif; ?>
         </div>
@@ -76,8 +76,8 @@ require_once 'includes/header.php';
         <?php if ($me['role'] === 'pilgrim') echo condition_fields($val); ?>
         <?php if ($me['role'] === 'driver'): ?>
             <div class="grid-2">
-                <div class="form-group"><label>رقم الهوية / الإقامة</label><input class="form-control" value="<?php echo e($me['national_id']); ?>" disabled></div>
-                <div class="form-group"><label>الجهة التطوعية</label><input name="organization_name" class="form-control" value="<?php echo $v('organization_name'); ?>"></div>
+                <div class="form-group"><label for="acc_f_6">رقم الهوية / الإقامة</label><input type="text" id="acc_f_6" class="form-control" value="<?php echo e($me['national_id']); ?>" disabled></div>
+                <div class="form-group"><label for="acc_organization_name_7">الجهة التطوعية</label><input type="text" id="acc_organization_name_7" name="organization_name" class="form-control" value="<?php echo $v('organization_name'); ?>"></div>
             </div>
             <input type="hidden" name="sign_language" value="0">
             <label class="terms-check"><input type="checkbox" name="sign_language" value="1" <?php echo !empty($val['sign_language']) ? 'checked' : ''; ?>><span><i class="fa-solid fa-hands"></i> أعرف لغة الإشارة (توصلني طلبات الحجاج ذوي الإعاقة السمعية أول)</span></label>
@@ -87,9 +87,9 @@ require_once 'includes/header.php';
             <label class="terms-check"><input type="checkbox" name="first_aid" value="1" <?php echo !empty($val['first_aid']) ? 'checked' : ''; ?>><span><i class="fa-solid fa-kit-medical"></i> عندي خبرة بالإسعافات الأولية</span></label>
         <?php endif; ?>
         <?php if (is_staff_role($me['role'])): ?>
-            <div class="form-group"><label>المسمى الوظيفي</label><input name="job_title" class="form-control" value="<?php echo $v('job_title'); ?>"></div>
+            <div class="form-group"><label for="acc_job_title_8">المسمى الوظيفي</label><input type="text" id="acc_job_title_8" name="job_title" class="form-control" value="<?php echo $v('job_title'); ?>"></div>
         <?php else: ?>
-            <div class="form-group"><label>الصورة الشخصية</label><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="form-control"></div>
+            <div class="form-group"><label for="acc_photo_9">الصورة الشخصية</label><input id="acc_photo_9" type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="form-control"></div>
         <?php endif; ?>
         <button class="btn btn-primary btn-block"><i class="fa-solid fa-floppy-disk"></i> حفظ التعديلات</button>
     </form>
@@ -129,13 +129,13 @@ require_once 'includes/header.php';
         <form method="POST" style="margin-top:12px">
             <?php echo csrf_field(); ?><input type="hidden" name="action" value="emergency_add">
             <div class="grid-2">
-                <div class="form-group"><label>الاسم</label><input name="contact_name" class="form-control" required minlength="2" maxlength="100"></div>
-                <div class="form-group"><label>صلة القرابة (اختياري)</label><input name="relation" class="form-control" maxlength="40" placeholder="مثال: ابن، زوجة، مرافق"></div>
+                <div class="form-group"><label for="acc_contact_name_10">الاسم</label><input type="text" id="acc_contact_name_10" name="contact_name" class="form-control" required minlength="2" maxlength="100"></div>
+                <div class="form-group"><label for="acc_relation_11">صلة القرابة (اختياري)</label><input type="text" id="acc_relation_11" name="relation" class="form-control" maxlength="40" placeholder="مثال: ابن، زوجة، مرافق"></div>
             </div>
             <div class="form-group"><label>رقم الجوال</label>
                 <div class="phone-row">
                     <select name="country_code" class="form-control"><?php foreach (country_codes() as $cc => $lbl): ?><option value="<?php echo e($cc); ?>" <?php echo $cc === '+966' ? 'selected' : ''; ?>><?php echo e($lbl); ?></option><?php endforeach; ?></select>
-                    <input name="contact_phone" class="form-control" inputmode="numeric" required>
+                    <input type="text" name="contact_phone" class="form-control" inputmode="numeric" required>
                 </div>
             </div>
             <button class="btn btn-outline btn-block"><i class="fa-solid fa-plus"></i> إضافة جهة اتصال</button>

@@ -205,8 +205,8 @@ function verify_fields(array $v, $required = true) {
         $h .= '<label class="choice choice-sm"><span><strong>' . e($l) . '</strong></span><input type="radio" name="verify_type" value="' . $k . '" ' . ($t === $k ? 'checked' : '') . '></label>';
     }
     $h .= '</div><div class="grid-2">'
-        . '<div class="form-group"><label>سنة الميلاد (مطلوبة لكبار السن)</label><input name="birth_year" class="form-control" inputmode="numeric" maxlength="4" placeholder="مثال: 1955" value="' . e($v['birth_year'] ?? '') . '" dir="ltr"></div>'
-        . '<div class="form-group"><label>صورة الإثبات' . ($required ? ' *' : '') . '</label><input type="file" name="verify_doc" accept="image/jpeg,image/png,image/webp,application/pdf" class="form-control" ' . $req . '><small class="muted">صورة واضحة أو PDF، حتى 6 ميقا</small></div></div>';
+        . '<div class="form-group"><label for="fun_birth_year_1">سنة الميلاد (مطلوبة لكبار السن)</label><input type="text" id="fun_birth_year_1" name="birth_year" class="form-control" inputmode="numeric" maxlength="4" placeholder="مثال: 1955" value="' . e($v['birth_year'] ?? '') . '" dir="ltr"></div>'
+        . '<div class="form-group"><label for="fun_verify_doc_2">صورة الإثبات' . ($required ? ' *' : '') . '</label><input id="fun_verify_doc_2" type="file" name="verify_doc" accept="image/jpeg,image/png,image/webp,application/pdf" class="form-control" ' . $req . '><small class="muted">صورة واضحة أو PDF، حتى 6 ميقا</small></div></div>';
     return $h;
 }
 
@@ -229,7 +229,7 @@ function condition_fields(array $v) {
        . '<small class="muted">تظهر للمتطوع اللي يساعدك ولفريق العمليات فقط، عشان يخدمونك صح.</small></div>'
        . '<div id="condBox" ' . ($has ? '' : 'hidden') . '><div class="grid-2"><div class="form-group"><label>نوع الحالة</label><select name="condition_type" id="condType" class="form-control" onchange="khCondType()"><option value="">اختر</option>';
     foreach (condition_types() as $c) $o .= '<option ' . (($v['condition_type'] ?? '') === $c ? 'selected' : '') . '>' . e($c) . '</option>';
-    $o .= '</select></div><div class="form-group"><label>فصيلة الدم</label><select name="blood_type" class="form-control"><option value="">غير معروفة</option>';
+    $o .= '</select></div><div class="form-group"><label for="fun_blood_type_3">فصيلة الدم</label><select id="fun_blood_type_3" name="blood_type" class="form-control"><option value="">غير معروفة</option>';
     foreach (blood_types() as $b) $o .= '<option ' . (($v['blood_type'] ?? '') === $b ? 'selected' : '') . '>' . e($b) . '</option>';
     $o .= '</select></div></div><div class="form-group"><label id="condNoteLabel">شرح الحالة (اختياري)</label>'
        . '<textarea name="condition_note" id="condNote" class="form-control" rows="2" maxlength="255" placeholder="مثال: أحتاج أستريح كل ربع ساعة، أو عندي حساسية من…">' . e($v['condition_note'] ?? '') . '</textarea></div></div>'

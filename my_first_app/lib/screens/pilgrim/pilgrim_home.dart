@@ -64,7 +64,8 @@ class _PilgrimHomeState extends State<PilgrimHome> {
           ),
         ],
       ),
-      body: IndexedStack(index: tab, children: pages),
+      // الصفحات المخفية ما تاخذ التركيز (يمنع خطأ ترتيب التركيز في نسخة الويب)
+      body: IndexedStack(index: tab, children: [for (var i = 0; i < pages.length; i++) ExcludeFocus(excluding: i != tab, child: pages[i])]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() {

@@ -79,9 +79,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     await AppA11y.I.stop();
     setState(() => listening = true);
     await _stt.listen(
-      localeId: L.I.en ? 'en_US' : 'ar_SA',
-      listenFor: const Duration(seconds: 12),
-      pauseFor: const Duration(seconds: 3),
+      listenOptions: SpeechListenOptions(localeId: L.I.en ? 'en_US' : 'ar_SA', listenFor: const Duration(seconds: 12), pauseFor: const Duration(seconds: 3)),
       onResult: (r) {
         if (r.finalResult) {
           setState(() => listening = false);

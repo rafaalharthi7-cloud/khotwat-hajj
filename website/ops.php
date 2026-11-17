@@ -100,7 +100,7 @@ function contact_block(array $b) {
                     <select name="zone_id" class="form-control"><?php foreach ($zones as $z): ?><option value="<?php echo (int)$z['zone_id']; ?>" <?php echo (int)$z['zone_id'] === (int)$b['zone_id'] ? 'selected' : ''; ?>>رجعت إلى: <?php echo e($z['zone_name']); ?></option><?php endforeach; ?></select>
                     <?php endif; ?>
                     <select name="condition" class="form-control"><option value="good">العربة سليمة</option><option value="damaged">فيها عطل → صيانة</option></select>
-                    <input name="note" class="form-control" placeholder="ملاحظة (اختياري)" maxlength="255">
+                    <input type="text" name="note" class="form-control" placeholder="ملاحظة (اختياري)" maxlength="255">
                     <div class="btn-row">
                         <button name="action" value="recovered" class="btn btn-primary"><i class="fa-solid fa-check"></i> تم استلام العربة</button>
                         <button name="action" value="lost" class="btn btn-outline text-red" onclick="return confirm('تسجيل العربة كمفقودة؟');">مفقودة</button>
@@ -154,7 +154,7 @@ function contact_block(array $b) {
     <?php if ($canMaint): ?><form method="POST" class="form-card inline-form">
         <?php echo csrf_field(); ?><input type="hidden" name="action" value="maint_on">
         <input name="cart_id" type="number" min="1" class="form-control" placeholder="رقم العربة" required>
-        <input name="note" class="form-control" placeholder="سبب الصيانة" maxlength="255" required>
+        <input type="text" name="note" class="form-control" placeholder="سبب الصيانة" maxlength="255" required>
         <button class="btn btn-outline">تحويل للصيانة</button>
     </form><?php endif; ?>
     <?php foreach ($d['maintenance'] as $c): ?>

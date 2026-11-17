@@ -66,9 +66,9 @@ require_once 'includes/header.php';
             </div>
             <details><summary>ربط بحاج ومتطوع</summary>
                 <form method="POST" class="assign-form"><?php echo csrf_field(); ?><input type="hidden" name="action" value="assign"><input type="hidden" name="hc_id" value="<?php echo $c['hc_id']; ?>">
-                    <input name="pilgrim_name" class="form-control" placeholder="اسم الحاج *" value="<?php echo e($c['pilgrim_name']); ?>" required>
-                    <div class="grid-2"><input name="pilgrim_phone" class="form-control" placeholder="جوال الحاج" dir="ltr" value="<?php echo e($c['pilgrim_phone']); ?>">
-                        <input name="camp_no" class="form-control" placeholder="رقم المخيم" value="<?php echo e($c['camp_no']); ?>"></div>
+                    <input type="text" name="pilgrim_name" class="form-control" placeholder="اسم الحاج *" value="<?php echo e($c['pilgrim_name']); ?>" required>
+                    <div class="grid-2"><input type="text" name="pilgrim_phone" class="form-control" placeholder="جوال الحاج" dir="ltr" value="<?php echo e($c['pilgrim_phone']); ?>">
+                        <input type="text" name="camp_no" class="form-control" placeholder="رقم المخيم" value="<?php echo e($c['camp_no']); ?>"></div>
                     <div class="grid-2">
                         <select name="pilgrim_nationality" class="form-control"><option value="">الجنسية</option>
                             <?php foreach (nationality_list() as $n): ?><option <?php echo $c['pilgrim_nationality'] === $n ? 'selected' : ''; ?>><?php echo e($n); ?></option><?php endforeach; ?></select>
@@ -83,7 +83,7 @@ require_once 'includes/header.php';
                     <div class="access-pick">
                         <?php foreach (access_needs_list() as $k => $l): ?><label class="chip-check"><input type="checkbox" name="pilgrim_access[]" value="<?php echo $k; ?>" <?php echo in_array($k, $c['pilgrim_access'], true) ? 'checked' : ''; ?>> <?php echo e($l); ?></label><?php endforeach; ?>
                     </div>
-                    <input name="pilgrim_note" class="form-control" placeholder="ملاحظة إضافية (اختياري)" value="<?php echo e($c['pilgrim_note']); ?>">
+                    <input type="text" name="pilgrim_note" class="form-control" placeholder="ملاحظة إضافية (اختياري)" value="<?php echo e($c['pilgrim_note']); ?>">
                     <select name="volunteer_id" class="form-control"><option value="">المتطوع (اختياري)</option>
                         <?php foreach ($approvedVols as $v): ?><option value="<?php echo $v['volunteer_id']; ?>" <?php echo $c['volunteer_id'] === $v['volunteer_id'] ? 'selected' : ''; ?>><?php echo e($v['full_name']) . ($v['first_aid'] ? ' (إسعافات أولية)' : ''); ?></option><?php endforeach; ?>
                     </select>
@@ -104,12 +104,12 @@ require_once 'includes/header.php';
                     <?php foreach ($d['points'] as $p): ?><option value="<?php echo $p['zone_id']; ?>"><?php echo e($p['zone_name']); ?> (متاح <?php echo $p['available']; ?>)</option><?php endforeach; ?>
                 </select></div>
             <div class="grid-2">
-                <div class="form-group"><label>عدد العربات</label><input type="number" name="carts_count" min="1" max="<?php echo HAJJ_MAX_CARTS; ?>" class="form-control" required></div>
-                <div class="form-group"><label>ملاحظة (اختياري)</label><input name="note" class="form-control" maxlength="255"></div>
+                <div class="form-group"><label for="cam_carts_count_1">عدد العربات</label><input id="cam_carts_count_1" type="number" name="carts_count" min="1" max="<?php echo HAJJ_MAX_CARTS; ?>" class="form-control" required></div>
+                <div class="form-group"><label for="cam_note_2">ملاحظة (اختياري)</label><input type="text" id="cam_note_2" name="note" class="form-control" maxlength="255"></div>
             </div>
             <div class="grid-2">
-                <div class="form-group"><label>تاريخ الاستلام</label><input type="date" name="pickup_date" class="form-control" value="<?php echo e($season['start'] ?: date('Y-m-d')); ?>" required></div>
-                <div class="form-group"><label>تاريخ الإرجاع</label><input type="date" name="return_date" class="form-control" value="<?php echo e($season['end'] ?: date('Y-m-d', strtotime('+5 days'))); ?>" required></div>
+                <div class="form-group"><label for="cam_pickup_date_3">تاريخ الاستلام</label><input id="cam_pickup_date_3" type="date" name="pickup_date" class="form-control" value="<?php echo e($season['start'] ?: date('Y-m-d')); ?>" required></div>
+                <div class="form-group"><label for="cam_return_date_4">تاريخ الإرجاع</label><input id="cam_return_date_4" type="date" name="return_date" class="form-control" value="<?php echo e($season['end'] ?: date('Y-m-d', strtotime('+5 days'))); ?>" required></div>
             </div>
             <button class="btn btn-primary btn-block"><i class="fa-solid fa-paper-plane"></i> إرسال الطلب</button>
         </form>
@@ -132,13 +132,13 @@ require_once 'includes/header.php';
     <p class="muted">أضيفوا متطوعيكم بأنفسكم من هنا، أو يسجّل المتطوع من «حساب جديد ← متطوع ← الحج مع حملة» برقم تصريحه ورقم حملتكم <strong dir="ltr"><?php echo e($d['campaign']['license_no']); ?></strong>، وأنتم تعتمدونه.</p>
     <details class="form-card"><summary><strong><i class="fa-solid fa-user-plus"></i> إضافة متطوع من الحملة</strong></summary>
         <form method="POST" class="assign-form"><?php echo csrf_field(); ?><input type="hidden" name="action" value="vol_add">
-            <div class="grid-2"><input name="full_name" class="form-control" placeholder="اسم المتطوع *" required minlength="3">
-                <input name="permit_no" class="form-control" placeholder="رقم التصريح *" dir="ltr" required></div>
+            <div class="grid-2"><input type="text" name="full_name" class="form-control" placeholder="اسم المتطوع *" required minlength="3">
+                <input type="text" name="permit_no" class="form-control" placeholder="رقم التصريح *" dir="ltr" required></div>
             <div class="grid-2"><input type="email" name="email" class="form-control" placeholder="البريد (للدخول) *" dir="ltr" required>
                 <div class="phone-row"><select name="country_code" class="form-control"><?php foreach (country_codes() as $cc => $lbl): ?><option value="<?php echo e($cc); ?>"><?php echo e($lbl); ?></option><?php endforeach; ?></select>
-                <input name="phone" class="form-control" placeholder="الجوال *" inputmode="numeric" dir="ltr" required></div></div>
+                <input type="text" name="phone" class="form-control" placeholder="الجوال *" inputmode="numeric" dir="ltr" required></div></div>
             <div class="grid-2"><select name="permit_type" class="form-control"><?php foreach (permit_types() as $k => $l): ?><option value="<?php echo $k; ?>"><?php echo e($l); ?></option><?php endforeach; ?></select>
-                <input name="password" class="form-control" placeholder="كلمة مرور له (8 أحرف) *" minlength="8" required></div>
+                <input type="text" name="password" class="form-control" placeholder="كلمة مرور له (8 أحرف) *" minlength="8" required></div>
             <label class="terms-check"><input type="checkbox" name="first_aid" value="1"><span><i class="fa-solid fa-kit-medical"></i> عنده خبرة بالإسعافات الأولية</span></label>
             <button class="btn btn-primary btn-block"><i class="fa-solid fa-user-plus"></i> إضافة المتطوع (معتمد مباشرة)</button>
         </form>

@@ -7,7 +7,7 @@
             <p>عربات مجهّزة ومتطوعون معتمدون عند أبواب المسجد الحرام، نرافق كبار السن وذوي الإعاقة في عمرتهم طوال العام، ونخدم حجاج الحملات في موسم الحج. الخدمة مجانية بالكامل.</p>
         </div>
         <div>
-            <h4>روابط سريعة</h4>
+            <h2 class="foot-title">روابط سريعة</h2>
             <a href="carts.php">احجز عربة</a>
             <a href="map.php">الخريطة</a>
             <a href="about.php">من نحن</a>
@@ -15,14 +15,14 @@
         </div>
         <?php if (!current_user()): ?>
         <div>
-            <h4>الحساب</h4>
+            <h2 class="foot-title">الحساب</h2>
             <a href="login.php?portal=users">دخول الحجاج والمتطوعين</a>
             <a href="register.php?type=driver">انضم كمتطوع</a>
             <a href="login.php?portal=staff">مركز العمليات</a>
         </div>
         <?php endif; ?>
         <div>
-            <h4>تواصل معنا</h4>
+            <h2 class="foot-title">تواصل معنا</h2>
             <a href="contact.php">الدعم والأسئلة الشائعة</a>
             <a href="terms.php">الشروط والأحكام</a>
             <span>support@khatwa-hajj.sa</span>

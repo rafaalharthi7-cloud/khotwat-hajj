@@ -87,7 +87,7 @@ require_once 'includes/header.php';
                 </div></div>
             <?php endif; ?>
             <div class="grid-2">
-                <div class="form-group"><label><?php echo $type === 'campaign' ? 'اسم مشرف الحملة *' : 'الاسم الكامل *'; ?></label><input name="full_name" class="form-control" value="<?php echo $v('full_name'); ?>" required minlength="3"></div>
+                <div class="form-group"><label><?php echo $type === 'campaign' ? 'اسم مشرف الحملة *' : 'الاسم الكامل *'; ?></label><input type="text" name="full_name" class="form-control" value="<?php echo $v('full_name'); ?>" required minlength="3"></div>
                 <div class="form-group"><label><?php echo $type === 'staff' ? 'البريد الوظيفي *' : 'البريد الإلكتروني *'; ?></label><input type="email" name="email" class="form-control" value="<?php echo $v('email'); ?>" required></div>
             </div>
             <div class="form-group"><label>رقم الجوال *</label>
@@ -95,23 +95,23 @@ require_once 'includes/header.php';
                     <select name="country_code" class="form-control">
                         <?php foreach (country_codes() as $cc => $lbl): ?><option value="<?php echo e($cc); ?>" <?php echo ($_POST['country_code'] ?? '+966') === $cc ? 'selected' : ''; ?>><?php echo e($lbl); ?></option><?php endforeach; ?>
                     </select>
-                    <input name="phone" class="form-control" inputmode="numeric" value="<?php echo $v('phone'); ?>" required placeholder="5XXXXXXXX">
+                    <input type="text" name="phone" class="form-control" inputmode="numeric" value="<?php echo $v('phone'); ?>" required placeholder="5XXXXXXXX">
                 </div>
             </div>
 
             <?php if ($type === 'campaign'): ?>
                 <div class="grid-2">
-                    <div class="form-group"><label>اسم الحملة *</label><input name="campaign_name" class="form-control" value="<?php echo $v('campaign_name'); ?>" required minlength="3"></div>
-                    <div class="form-group"><label>رقم الحملة / الترخيص *</label><input name="license_no" class="form-control" value="<?php echo $v('license_no'); ?>" required dir="ltr"></div>
+                    <div class="form-group"><label for="reg_campaign_name_1">اسم الحملة *</label><input type="text" id="reg_campaign_name_1" name="campaign_name" class="form-control" value="<?php echo $v('campaign_name'); ?>" required minlength="3"></div>
+                    <div class="form-group"><label for="reg_license_no_2">رقم الحملة / الترخيص *</label><input type="text" id="reg_license_no_2" name="license_no" class="form-control" value="<?php echo $v('license_no'); ?>" required dir="ltr"></div>
                 </div>
-                <div class="form-group"><label>عدد حجاج الحملة (تقريبًا)</label><input type="number" min="0" name="pilgrims_count" class="form-control" value="<?php echo $v('pilgrims_count'); ?>"></div>
+                <div class="form-group"><label for="reg_pilgrims_count_3">عدد حجاج الحملة (تقريبًا)</label><input id="reg_pilgrims_count_3" type="number" min="0" name="pilgrims_count" class="form-control" value="<?php echo $v('pilgrims_count'); ?>"></div>
             <?php endif; ?>
             <?php if ($type === 'driver'): ?>
             <div data-vk="hajj">
                 <?php echo show_alert('للتطوع في المشاعر لازم يكون معك تصريح (تصريح عمل/تطوع من منصة «تصريح»، أو تصريح حج من نسك).', 'info'); ?>
                 <div class="grid-2">
-                    <div class="form-group"><label>رقم التصريح *</label><input name="permit_no" class="form-control" value="<?php echo $v('permit_no'); ?>" required dir="ltr"></div>
-                    <div class="form-group"><label>رقم الحملة اللي تخدم معها *</label><input name="license_no" class="form-control" value="<?php echo $v('license_no'); ?>" required dir="ltr"></div>
+                    <div class="form-group"><label for="reg_permit_no_4">رقم التصريح *</label><input type="text" id="reg_permit_no_4" name="permit_no" class="form-control" value="<?php echo $v('permit_no'); ?>" required dir="ltr"></div>
+                    <div class="form-group"><label for="reg_license_no_5">رقم الحملة اللي تخدم معها *</label><input type="text" id="reg_license_no_5" name="license_no" class="form-control" value="<?php echo $v('license_no'); ?>" required dir="ltr"></div>
                 </div>
                 <div class="form-group"><label>نوع التصريح</label>
                     <?php foreach (permit_types() as $k => $l): ?>
@@ -122,7 +122,7 @@ require_once 'includes/header.php';
             <?php endif; ?>
             <?php if ($type === 'staff'): ?>
                 <div class="grid-2">
-                    <div class="form-group"><label>المسمى الوظيفي</label><input name="job_title" class="form-control" value="<?php echo $v('job_title'); ?>"></div>
+                    <div class="form-group"><label for="reg_job_title_6">المسمى الوظيفي</label><input type="text" id="reg_job_title_6" name="job_title" class="form-control" value="<?php echo $v('job_title'); ?>"></div>
                     <?php if (!$first_admin): ?>
                     <div class="form-group"><label>الدور المطلوب</label>
                         <select name="staff_role" class="form-control">
@@ -141,7 +141,7 @@ require_once 'includes/header.php';
                             <?php foreach (nationality_list() as $n): ?><option <?php echo ($_POST['nationality'] ?? '') === $n ? 'selected' : ''; ?>><?php echo e($n); ?></option><?php endforeach; ?>
                         </select></div>
                     <?php if ($type === 'driver'): ?>
-                    <div class="form-group"><label>الجنس</label><input class="form-control" value="ذكر" disabled><input type="hidden" name="gender" value="male"></div>
+                    <div class="form-group"><label for="reg_f_7">الجنس</label><input type="text" id="reg_f_7" class="form-control" value="ذكر" disabled><input type="hidden" name="gender" value="male"></div>
                     <?php else: ?>
                     <div class="form-group"><label>الجنس</label>
                         <select name="gender" class="form-control">
@@ -157,11 +157,11 @@ require_once 'includes/header.php';
                     <?php echo verify_fields($_POST); ?>
                 <?php else: ?>
                     <div class="grid-2">
-                        <div class="form-group"><label>رقم الهوية / الإقامة * (10 أرقام)</label><input name="national_id" class="form-control" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" value="<?php echo $v('national_id'); ?>" required></div>
-                        <div class="form-group"><label>الجهة التطوعية (اختياري)</label><input name="organization_name" class="form-control" value="<?php echo $v('organization_name'); ?>"></div>
+                        <div class="form-group"><label for="reg_national_id_8">رقم الهوية / الإقامة * (10 أرقام)</label><input type="text" id="reg_national_id_8" name="national_id" class="form-control" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" value="<?php echo $v('national_id'); ?>" required></div>
+                        <div class="form-group"><label for="reg_organization_name_9">الجهة التطوعية (اختياري)</label><input type="text" id="reg_organization_name_9" name="organization_name" class="form-control" value="<?php echo $v('organization_name'); ?>"></div>
                     </div>
                     <label class="terms-check"><input type="checkbox" name="sign_language" value="1" <?php echo !empty($_POST['sign_language']) ? 'checked' : ''; ?>><span><i class="fa-solid fa-hands"></i> أعرف لغة الإشارة (توصلك طلبات الحجاج ذوي الإعاقة السمعية أول)</span></label>
-                    <div class="form-group"><label>صورتك الشخصية (اختياري، تظهر للحاج عشان يعرفك)</label><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="form-control"></div>
+                    <div class="form-group"><label for="reg_photo_10">صورتك الشخصية (اختياري، تظهر للحاج عشان يعرفك)</label><input id="reg_photo_10" type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="form-control"></div>
                 <?php endif; ?>
                 </div>
             <?php endif; ?>

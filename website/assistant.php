@@ -30,7 +30,7 @@ require_once 'includes/header.php';
             <button type="button" class="btn btn-outline" id="noBtn">إلغاء</button>
         </div>
         <form id="typeForm" style="margin-top:12px;display:flex;gap:8px">
-            <input id="typeIn" class="form-control" style="flex:1" placeholder="أو اكتب طلبك…" autocomplete="off">
+            <input type="text" id="typeIn" class="form-control" style="flex:1" placeholder="أو اكتب طلبك…" autocomplete="off">
             <button class="btn btn-outline"><i class="fa-solid fa-paper-plane"></i></button>
         </form>
     </div>

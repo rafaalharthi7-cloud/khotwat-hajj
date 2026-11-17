@@ -18,7 +18,7 @@ require_once 'includes/header.php';
         <?php else: ?>
             <p class="muted">اكتب بريدك المسجّل، وفريق الدعم بيتواصل معك بكلمة مرور مؤقتة تغيّرها بعدين من «حسابي».</p>
             <form method="POST"><?php echo csrf_field(); ?>
-                <div class="form-group"><label>البريد الإلكتروني</label><input type="email" name="email" class="form-control" required></div>
+                <div class="form-group"><label for="f_email">البريد الإلكتروني</label><input type="email" id="f_email" name="email" class="form-control" required></div>
                 <button class="btn btn-primary btn-block btn-lg">إرسال الطلب</button>
             </form>
         <?php endif; ?>
