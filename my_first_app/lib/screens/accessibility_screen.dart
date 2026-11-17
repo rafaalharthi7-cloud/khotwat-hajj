@@ -75,7 +75,7 @@ class _AccessibilityScreenState extends State<AccessibilityScreen> {
                     value: a.boldText,
                     onChanged: a.setBold,
                     title: const Text('خط عريض'),
-                    subtitle: const Text('يساعد ضعاف النظر'),
+                    
                   ),
                 ]),
           ),
@@ -85,15 +85,12 @@ class _AccessibilityScreenState extends State<AccessibilityScreen> {
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                      'في صفحة «تذكرتي» اضغط «اقرأ التذكرة» والجوال يقرأ لك كل التفاصيل. والتطبيق يشتغل مع قارئ الشاشة في الجوال (TalkBack وVoiceOver).',
-                      style: TextStyle(color: AppTheme.muted, height: 1.6)),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     value: a.autoSpeak,
                     onChanged: a.setAutoSpeak,
                     title: const Text('اقرأ لي التذكرة تلقائيًا'),
-                    subtitle: const Text('كل ما تغيّرت حالة الحجز يقرأها الجوال (يتفعّل لحاله للكفيف)'),
+                    subtitle: const Text('عند كل تحديث للحجز'),
                   ),
                   const SizedBox(height: 8),
                   CustomButton(
@@ -103,6 +100,10 @@ class _AccessibilityScreenState extends State<AccessibilityScreen> {
                     onPressed: () => a.speak(
                         'أهلًا بك في خطوة حاج. المشوار علينا، وأنت تفرّغ لعبادتك.'),
                   ),
+                  const SizedBox(height: 6),
+                  const Text('ما طلع صوت؟ تأكد أن الجوال ليس على الصامت.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppTheme.muted, fontSize: 12)),
                 ]),
           ),
           const SectionTitle('لذوي الإعاقة السمعية وصعوبة النطق', icon: Icons.sign_language_outlined),
@@ -111,7 +112,7 @@ class _AccessibilityScreenState extends State<AccessibilityScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                      'بطاقة التواصل فيها جمل جاهزة: اضغط الجملة وتطلع كبيرة على الشاشة توريها للمتطوع، أو خلّ الجوال ينطقها عنك.',
+                      'جمل جاهزة تعرضها للمتطوع أو ينطقها الجوال عنك.',
                       style: TextStyle(color: AppTheme.muted, height: 1.6)),
                   const SizedBox(height: 8),
                   CustomButton(
@@ -132,7 +133,7 @@ class _AccessibilityScreenState extends State<AccessibilityScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const Text(
-                        'نبلّغ المتطوع عشان يتواصل معك بالطريقة اللي تريحك: كتابة بدل الاتصال، أو يعرّفك بنفسه بصوت واضح.',
+                        'يعرف المتطوع طريقة التواصل المناسبة لك.',
                         style: TextStyle(color: AppTheme.muted, height: 1.6)),
                     const SizedBox(height: 8),
                     Wrap(spacing: 8, runSpacing: 8, children: [

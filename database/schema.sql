@@ -334,3 +334,29 @@ CREATE TABLE IF NOT EXISTS `HAJJ_CHECK` (
     CONSTRAINT fk_check_hc FOREIGN KEY (hc_id) REFERENCES `HAJJ_CART`(hc_id) ON DELETE CASCADE
 ) CHARACTER SET utf8mb4;
 
+-- الذكاء الاصطناعي (1): توقع الطلب لكل منطقة بالساعة — يتعلّم من سجل الحجوزات وأوقات الصلاة والموسم
+CREATE TABLE IF NOT EXISTS `DEMAND_FORECAST` (
+    forecast_id         INT AUTO_INCREMENT PRIMARY KEY,
+    zone_id             INT NOT NULL,
+    forecast_hour       DATETIME NOT NULL,                         -- بداية الساعة المتوقعة
+    expected_bookings   DECIMAL(6,2) NOT NULL DEFAULT 0,
+    expected_volunteers DECIMAL(6,2) NOT NULL DEFAULT 0,
+    prayer              VARCHAR(10) NULL,                          -- لو الساعة قريبة من صلاة: fajr | dhuhr | asr | maghrib | isha
+    model_version       VARCHAR(20) NOT NULL,
+    created_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_forecast_zone_hour (zone_id, forecast_hour),
+    CONSTRAINT fk_forecast_zone FOREIGN KEY (zone_id) REFERENCES `ZONE`(zone_id) ON DELETE CASCADE
+) CHARACTER SET utf8mb4;
+
+-- الذكاء الاصطناعي (2): سجل المساعد الصوتي — وش قال الحاج ووش فهم النظام (لتحسين الفهم)
+CREATE TABLE IF NOT EXISTS `ASSISTANT_LOG` (
+    log_id      INT AUTO_INCREMENT PRIMARY KEY,
+    user_id     INT NOT NULL,
+    utterance   VARCHAR(255) NOT NULL,
+    intent      VARCHAR(20) NOT NULL,                              -- book | status | cancel | handover | emergency | help | unknown ...
+    zone_id     INT NULL,
+    created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_assistant_user (user_id),
+    CONSTRAINT fk_assistant_user FOREIGN KEY (user_id) REFERENCES `USER`(user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_assistant_zone FOREIGN KEY (zone_id) REFERENCES `ZONE`(zone_id) ON DELETE SET NULL
+) CHARACTER SET utf8mb4;

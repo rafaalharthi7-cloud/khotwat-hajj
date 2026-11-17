@@ -17,6 +17,10 @@
 	</dict>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>نحتاج الصور لاختيار صورة إثبات الاستحقاق (الهوية أو بطاقة الإعاقة).</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>نحتاج الميكروفون عشان تكلّم المساعد الصوتي وتحجز بصوتك.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>نحوّل كلامك لنص عشان المساعد الصوتي يفهم طلبك.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>نستخدم الكاميرا لمسح QR المنطقة عند استلام العربة وإرجاعها</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

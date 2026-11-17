@@ -206,6 +206,11 @@ class Api {
   Future<ApiResult> support(String name, String email, String subject, String message) =>
       send('support.php', {'name': name, 'email': email, 'subject': subject, 'message': message});
 
+  // ---------------- المساعد الصوتي (ذكاء اصطناعي) ----------------
+  /// يرسل كلام الحاج (بعد تحويله لنص) أو تأكيد إجراء، ويرجع: reply, intent, action?, open?
+  Future<Map<String, dynamic>> assistant({String? text, Map<String, dynamic>? confirm, double? lat, double? lng}) =>
+      post('assistant.php', {'text': ?text, 'confirm': ?confirm, 'lang': L.I.lang, 'lat': ?lat, 'lng': ?lng});
+
   // ---------------- الحاج ----------------
   /// dropoff: {dropoff_type: zone|bus|hotel|other, dropoff_zone_id, dropoff_place}
   Future<ApiResult> createBooking(int zoneId, bool wantDriver, [Map<String, dynamic> dropoff = const {}]) =>
@@ -250,6 +255,9 @@ class Api {
 
   Future<List<SupportMessage>> supportMessages() async =>
       ((await get('ops.php?view=support'))['messages'] as List).map((m) => SupportMessage.fromJson(m)).toList();
+
+  /// توقع الطلب بالذكاء الاصطناعي (لوحة العمليات)
+  Future<Map<String, dynamic>> forecast() async => Map<String, dynamic>.from((await get('ops.php?view=forecast'))['forecast']);
 
   Future<ApiResult> opsAction(String action, Map<String, dynamic> extra) => send('ops.php', {'action': action, ...extra});
 }

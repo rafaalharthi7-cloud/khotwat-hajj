@@ -45,6 +45,10 @@ erDiagram
     HAJJ_VOLUNTEER ||--o{ HAJJ_CART : "مسؤول عنها"
     HAJJ_CART ||--o{ HAJJ_CHECK : "التفقّد اليومي"
     USER ||--o{ SUPPORT_MESSAGE : "يرد (موظف الدعم)"
+    ZONE ||--o{ DEMAND_FORECAST : "توقع الطلب (ذكاء اصطناعي)"
+    USER ||--o{ ASSISTANT_LOG : "يكلّم المساعد الصوتي"
+    ZONE ||--o{ ASSISTANT_LOG : "المنطقة المطلوبة"
+    USER ||--o{ USER : "يراجع إثبات الحاج (verified_by)"
 
     USER {
         int user_id PK
@@ -64,6 +68,13 @@ erDiagram
         tinyint first_aid "خبرة بالإسعافات الأولية (المتطوع)"
         varchar photo_url
         timestamp created_at
+        varchar verify_type "disability | age"
+        varchar verify_doc "ملف سري"
+        varchar verify_status "none | pending | approved | rejected"
+        varchar verify_note
+        smallint birth_year
+        int verified_by FK
+        datetime verified_at
     }
     DRIVER {
         int driver_id PK,FK "USER.user_id"
@@ -263,6 +274,24 @@ erDiagram
         char k PK "بريد + IP (مشفّر)"
         int attempts "5 محاولات خطأ = إيقاف 15 دقيقة"
         datetime last_at
+    }
+    DEMAND_FORECAST {
+        int forecast_id PK
+        int zone_id FK
+        datetime forecast_hour
+        decimal expected_bookings
+        decimal expected_volunteers
+        varchar prayer
+        varchar model_version
+        timestamp created_at
+    }
+    ASSISTANT_LOG {
+        int log_id PK
+        int user_id FK
+        varchar utterance
+        varchar intent
+        int zone_id FK
+        timestamp created_at
     }
 ```
 
