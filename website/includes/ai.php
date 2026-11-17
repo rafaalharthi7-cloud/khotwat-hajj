@@ -234,9 +234,57 @@ function ai_match_zone($text, $lat = null, $lng = null) {
     }
     return null;
 }
+
+// ---------------------------------------------------------------------
+// إرشاد الباص: الحاج فندقه بعيد ويجي بحافلات مكة → أي محطة ينزل فيها، وأقرب باب لها،
+// ونحجز له عربة مع متطوع ويسلّمها في المحطة لما يرجع. (مواقع المحطات تقريبية، تُعدّل من «المناطق والعربات»)
+// ---------------------------------------------------------------------
+function ai_bus_districts() {
+    // كلمة من كلام الحاج → جزء من اسم المحطة
+    return ['عزيزيه' => 'باب علي', 'العزيزيه' => 'باب علي', 'عوالي' => 'باب علي', 'طائف' => 'باب علي', 'غزه' => 'باب علي', 'aziziyah' => 'باب علي', 'awali' => 'باب علي',
+            'اجياد' => 'أجياد', 'مصافي' => 'أجياد', 'برج الساعه' => 'أجياد', 'ajyad' => 'أجياد',
+            'جرول' => 'جبل الكعبة', 'زاهر' => 'جبل الكعبة', 'طريق المدينه' => 'جبل الكعبة', 'جبل الكعبه' => 'جبل الكعبة', 'jarwal' => 'جبل الكعبة', 'zahir' => 'جبل الكعبة',
+            'شبيكه' => 'الشبيكة', 'قطار' => 'الشبيكة', 'shubaika' => 'الشبيكة', 'train' => 'الشبيكة',
+            'ريع بخش' => 'ريع بخش', 'وادي ابراهيم' => 'ريع بخش'];
+}
+function ai_bus_district($t) {
+    foreach (ai_bus_districts() as $k => $v) if (mb_strpos($t, ai_norm($k)) !== false) return $v;
+    return null;
+}
+function ai_bus_stations() { return array_values(array_filter(zone_overview(), function ($z) { return $z['zone_type'] === 'bus' && $z['status'] === 'available'; })); }
+// محطة من جهة موقع الحاج (اتجاهه من الكعبة): شرق → باب علي، جنوب → أجياد، شمال/طريق المدينة → جبل الكعبة، غرب → الشبيكة/ريع بخش
+function ai_station_by_direction($lat, $lng) {
+    if (meters_between(MAKKAH_LAT, MAKKAH_LNG, $lat, $lng) < 1200) return null; // قريب من الحرم: ما يحتاج باص
+    $b = fmod(rad2deg(atan2(($lng - MAKKAH_LNG) * cos(deg2rad(MAKKAH_LAT)), $lat - MAKKAH_LAT)) + 360, 360);
+    $key = ($b >= 45 && $b < 135) ? 'باب علي' : (($b >= 135 && $b < 225) ? 'أجياد' : (($b >= 225 && $b < 290) ? 'الشبيكة' : (($b >= 290 && $b < 330) ? 'ريع بخش' : 'جبل الكعبة')));
+    return $key;
+}
+function ai_find_station($key) {
+    foreach (ai_bus_stations() as $z) if (mb_strpos($z['zone_name'], $key) !== false) return $z;
+    return null;
+}
+function ai_hotel_match($raw) {
+    $t = ai_tokens($raw); if (!$t) return null;
+    foreach (zone_overview() as $z) {
+        if ($z['zone_type'] !== 'hotel') continue;
+        $zt = array_diff(ai_tokens($z['zone_name']), ['فندق', 'مكه', 'ابراج', 'البيت', 'برج', 'جبل']);
+        foreach ($zt as $w) if (mb_strlen($w) >= 4 && in_array($w, $t, true)) return $z;
+    }
+    return null;
+}
+function ai_nearest_gate(array $st) {
+    $best = null; $bd = INF;
+    foreach (zone_overview(null, true) as $z) {
+        if ($z['zone_type'] !== 'gate' || (int)$z['carts_available'] < 1 || $z['lat'] === null) continue;
+        $d = meters_between((float)$st['lat'], (float)$st['lng'], (float)$z['lat'], (float)$z['lng']);
+        if ($d < $bd) { $bd = $d; $best = $z; }
+    }
+    return $best ? [$best, (int)round($bd / 10) * 10] : [null, 0];
+}
 function ai_intent($t) {
     if (ai_has($t, ['الغ', 'الغاء', 'كنسل', 'cancel'])) return 'cancel';
     if (ai_has($t, ['سلم', 'اسلم', 'تسليم', 'خلصت', 'رجع العربه', 'hand over', 'handover', 'return', 'done'])) return 'handover';
+    if (ai_has($t, ['باص', 'باصات', 'حافله', 'حافلات', 'محطه', 'انزل', 'نازل', 'انزل وين', 'خارج الحرم', 'فندقي بعيد', 'فندقي', 'سكني', 'bus', 'station', 'shuttle', 'get off', 'my hotel']) || ai_bus_district($t)) return 'bus';
     if (ai_has($t, ['طوارئ', 'اسعاف', 'تعبان', 'دايخ', 'ساعدوني', 'emergency', 'ambulance', 'sos', 'urgent'])) return 'emergency';
     if (ai_has($t, ['تذكره', 'تذكرتي', 'حجزي', 'وين عربتي', 'حاله', 'المتطوع وين', 'ticket', 'status', 'my booking', 'where is'])) return 'status';
     if (ai_has($t, ['احجز', 'حجز', 'ابي عربه', 'ابغي عربه', 'ابغا عربه', 'اريد عربه', 'عايز عربه', 'كرسي', 'book', 'wheelchair', 'need a cart', 'want a cart', 'reserve'])) return 'book';
@@ -261,9 +309,12 @@ function assistant_handle(array $u, array $in) {
     if (!empty($in['confirm']) && is_array($in['confirm'])) {
         $a = $in['confirm'];
         if (($a['type'] ?? '') === 'book') {
-            [$ok, $msg, $b] = create_booking($u['user_id'], (int)($a['zone_id'] ?? 0), !empty($a['want_driver']), ['dropoff_type' => 'zone', 'dropoff_zone_id' => (int)($a['zone_id'] ?? 0)]);
+            $drop = ($a['dropoff_type'] ?? '') === 'bus' && !empty($a['dropoff_zone_id'])
+                ? ['dropoff_type' => 'bus', 'dropoff_zone_id' => (int)$a['dropoff_zone_id']]
+                : ['dropoff_type' => 'zone', 'dropoff_zone_id' => (int)($a['zone_id'] ?? 0)];
+            [$ok, $msg, $b] = create_booking($u['user_id'], (int)($a['zone_id'] ?? 0), !empty($a['want_driver']), $drop);
             ai_log($u['user_id'], '[confirm book]', 'book_confirmed', (int)($a['zone_id'] ?? 0));
-            $say = $ok ? $T('تم الحجز. استلم العربة من ' . $b['zone_name'] . ' خلال ' . PICKUP_TIMEOUT_MIN . ' دقيقة، وامسح رمز المنطقة.' . (!empty($a['want_driver']) ? ' ونبحث لك عن متطوع الحين.' : ''),
+            $say = $ok ? $T('تم الحجز. استلم العربة من ' . $b['zone_name'] . ' خلال ' . PICKUP_TIMEOUT_MIN . ' دقيقة، وامسح رمز المنطقة.' . (!empty($a['want_driver']) ? ' ونبحث لك عن متطوع الحين.' : '') . (($a['dropoff_type'] ?? '') === 'bus' ? ' ولما ترجع سلّم العربة في المحطة.' : ''),
                              'Booked. Pick up the cart at ' . $ZN($b['zone_name']) . ' within ' . PICKUP_TIMEOUT_MIN . ' minutes and scan the zone code.' . (!empty($a['want_driver']) ? ' We are finding you a volunteer now.' : ''))
                        : ($en && function_exists('kh_tr') ? kh_tr($msg) : $msg);
             return [$say, ['intent' => 'book', 'done' => $ok, 'booking' => $b, 'open' => $ok ? 'ticket' : (verify_block_reason($u) ? 'verify' : null)]];
@@ -313,12 +364,31 @@ function assistant_handle(array $u, array $in) {
             $r = [$T('أرسل موقعك للمتطوعين عشان يستلمون العربة منك هنا؟', 'Send your location to volunteers so they collect the cart from you here?'),
                   ['action' => ['type' => 'handover', 'booking_id' => (int)$open['booking_id']], 'need_location' => true]];
             break;
+        case 'bus':
+            $hotel = ai_hotel_match($raw);
+            if ($hotel) { $r = [$T('فندقك «' . $hotel['zone_name'] . '» قريب من الحرم، توصله مشي وما تحتاج باص. وتقدر تسلّم العربة عند فندقك لما تخلص.', 'Your hotel "' . $ZN($hotel['zone_name']) . '" is close to the Haram, within walking distance, so no bus is needed. You can hand the cart over at your hotel.'), []]; break; }
+            $key = ai_bus_district($t) ?? ($lat !== null && $lng !== null ? ai_station_by_direction($lat, $lng) : null);
+            if (!$key && $lat !== null && meters_between(MAKKAH_LAT, MAKKAH_LNG, $lat, $lng) < 1200) { $r = [$T('أنت قريب من الحرم، ما تحتاج باص. قل: «احجز من أقرب باب».', 'You are close to the Haram, no bus needed. Say: "book at the nearest gate".'), []]; break; }
+            $st = $key ? ai_find_station($key) : null;
+            if (!$st) { $r = [$T('وين فندقك؟ قل اسم الحي، مثل: «فندقي في العزيزية» أو «في جرول»، أو فعّل الموقع وأنت في الفندق وأقول لك أي محطة تنزل فيها.', 'Where is your hotel? Say the district, e.g. "my hotel is in Aziziyah" or "in Jarwal", or turn on location while at the hotel and I will tell you which station to get off at.'), ['need' => 'district']]; break; }
+            [$gate, $dist] = ai_nearest_gate($st);
+            $stName = preg_replace('/\s*\(.*\)$/u', '', $st['zone_name']);
+            $tip = $T(' تأكد من اسم المحطة مع سائق الباص أو الفندق.', ' Please confirm the station name with the bus driver or your hotel.');
+            if (!$gate) { $r = [$T('انزل في «' . $stName . '». ما فيه عربات متاحة بالأبواب القريبة الحين، جرّب بعد شوي.' . $tip, 'Get off at "' . $ZN($stName) . '". No carts are available at the nearby gates right now, please try again shortly.' . $tip), []]; break; }
+            if ($u['role'] !== 'pilgrim' || ($why = verify_block_reason($u)) || $open) {
+                $r = [$T('انزل في «' . $stName . '»، وأقرب باب لها ' . $gate['zone_name'] . ' (حوالي ' . $dist . ' متر).' . $tip, 'Get off at "' . $ZN($stName) . '". The nearest gate is ' . $ZN($gate['zone_name']) . ' (about ' . $dist . ' m).' . $tip), []]; break;
+            }
+            $r = [$T('انزل في «' . $stName . '»، وأقرب باب لها ' . $gate['zone_name'] . ' (حوالي ' . $dist . ' متر). أحجز لك عربة من ' . $gate['zone_name'] . ' مع متطوع يدفعها، وتسلّمها في المحطة لما ترجع للباص؟' . $tip,
+                     'Get off at "' . $ZN($stName) . '". The nearest gate is ' . $ZN($gate['zone_name']) . ' (about ' . $dist . ' m). Shall I book a cart there with a volunteer, and you hand it over at the station when you return to the bus?' . $tip),
+                  ['action' => ['type' => 'book', 'zone_id' => (int)$gate['zone_id'], 'want_driver' => true, 'dropoff_type' => 'bus', 'dropoff_zone_id' => (int)$st['zone_id'], 'label' => $gate['zone_name']], 'station' => $stName]];
+            $zone = $gate;
+            break;
         case 'emergency':
             $r = [$T('لو حالتك طارئة اتصل على 911 الحين. وفي تذكرتك زر «أحتاج مساعدة عاجلة» يرسل موقعك للفريق.', 'If this is an emergency call 911 now. Your ticket also has an "urgent help" button that sends your location to the team.'), ['call' => '911', 'open' => $open ? 'ticket' : null]];
             break;
         case 'greet':
         case 'help':
-            $r = [$T('أهلًا بك. أقدر أحجز لك عربة، أقرأ لك حالة حجزك، ألغيه، أو أرسل موقعك عشان تسلّم العربة. قل مثلًا: «احجز عربة من باب الملك فهد مع متطوع».',
+            $r = [$T('أهلًا بك. أقدر أحجز لك عربة، أقرأ لك حالة حجزك، ألغيه، أرسل موقعك عشان تسلّم العربة، أو أقول لك أي محطة باص تنزل فيها لو فندقك بعيد. قل مثلًا: «احجز عربة من باب الملك فهد مع متطوع».',
                      'Welcome. I can book a cart, read your booking status, cancel it, or send your location to hand the cart over. Try: "book a cart at King Fahd Gate with a volunteer".'), []];
             break;
         default:

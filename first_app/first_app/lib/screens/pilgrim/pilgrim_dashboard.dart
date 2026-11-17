@@ -99,7 +99,7 @@ class _PilgrimDashboardState extends State<PilgrimDashboard> {
           child: ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             leading: const CircleAvatar(backgroundColor: AppTheme.primaryDark, child: Icon(Icons.mic, color: Colors.white)),
-            title: const Text('المساعد الصوتي', style: TextStyle(fontWeight: FontWeight.bold)),
+            title: const Text('المساعد الصوتي (تجريبي)', style: TextStyle(fontWeight: FontWeight.bold)),
             subtitle: const Text('قل: «احجز عربة من باب الملك فهد مع متطوع»'),
             trailing: const Icon(Icons.chevron_left),
             onTap: () => _open(const AssistantScreen()),

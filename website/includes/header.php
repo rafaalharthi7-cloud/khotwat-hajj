@@ -73,7 +73,7 @@ try { var a = JSON.parse(localStorage.getItem('kh_a11y') || 'null'), r = documen
             <?php else: ?>
                 <?php echo nav_link('index.php', 'house', t('nav_home'), $__page); ?>
                 <?php echo nav_link('carts.php', 'location-dot', t('nav_carts'), $__page); ?>
-                <?php if ($__role === 'pilgrim'): ?><?php echo nav_link('profile.php', 'ticket', t('nav_cart'), $__page); ?><?php echo nav_link('assistant.php', 'microphone', 'المساعد الصوتي', $__page); ?><?php endif; ?>
+                <?php if ($__role === 'pilgrim'): ?><?php echo nav_link('profile.php', 'ticket', t('nav_cart'), $__page); ?><?php echo nav_link('assistant.php', 'microphone', 'المساعد الصوتي (تجريبي)', $__page); ?><?php endif; ?>
                 <?php echo nav_link('map.php', 'map-location-dot', t('nav_map'), $__page); ?>
                 <?php echo nav_link('about.php', 'users', t('nav_about'), $__page); ?>
                 <?php echo nav_link('ratings.php', 'star', t('nav_ratings'), $__page); ?>

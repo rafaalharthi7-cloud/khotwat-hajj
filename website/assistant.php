@@ -19,8 +19,8 @@ $page_title = 'المساعد الصوتي';
 require_once 'includes/header.php';
 ?>
 <div class="kz-wrap assistant" style="max-width:620px">
-    <h1 class="section-title"><i class="fa-solid fa-microphone"></i> المساعد الصوتي</h1>
-    <p class="muted">اضغط الميكروفون وتكلّم بالعربي أو الإنجليزي.</p>
+    <h1 class="section-title"><i class="fa-solid fa-microphone"></i> المساعد الصوتي <span class="beta-badge">تجريبي</span></h1>
+    <p class="muted">اضغط الميكروفون وتكلّم بالعربي أو الإنجليزي. المساعد في مرحلة تجريبية وقد يخطئ في الفهم، فراجع الطلب قبل التأكيد.</p>
     <div class="form-card center">
         <button type="button" id="micBtn" class="mic-btn" aria-label="ابدأ التحدث"><i class="fa-solid fa-microphone"></i></button>
         <p id="micState" class="muted">اضغط وتكلّم</p>
@@ -35,7 +35,7 @@ require_once 'includes/header.php';
         </form>
     </div>
     <div class="chips">
-        <?php foreach (['احجز عربة من أقرب باب مع متطوع', 'وين حجزي؟', 'أبي أسلّم العربة', 'ألغِ الحجز'] as $ex): ?>
+        <?php foreach (['احجز عربة من أقرب باب مع متطوع', 'فندقي في العزيزية، وين أنزل من الباص؟', 'وين حجزي؟', 'أبي أسلّم العربة'] as $ex): ?>
             <button type="button" class="chip" data-say="<?php echo e($ex); ?>"><?php echo e($ex); ?></button>
         <?php endforeach; ?>
     </div>
@@ -48,6 +48,7 @@ require_once 'includes/header.php';
 .assistant .bubble{padding:10px 14px;border-radius:14px;max-width:85%;line-height:1.6}
 .assistant .bubble.me{align-self:flex-end;background:var(--soft,#efe8dc)}
 .assistant .bubble.ai{align-self:flex-start;background:var(--primary);color:#fff}
+.beta-badge{font-size:.75rem;background:var(--gold,#a87552);color:#fff;border-radius:999px;padding:2px 10px;vertical-align:middle;font-family:inherit}
 .assistant .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
 .assistant .chip{border:1px solid var(--line,#d9cfc1);background:var(--card,#faf7f1);border-radius:999px;padding:8px 14px;cursor:pointer;font:inherit}
 </style>

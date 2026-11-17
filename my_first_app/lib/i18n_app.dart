@@ -1,6 +1,11 @@
 // نصوص التطبيق اللي ما هي موجودة في قاموس الموقع (website/lang/en.php)
 // الأرقام تنكتب {0} {1}… (نفس طريقة الموقع)
 const kEnApp = <String, String>{
+  'تجريبي': 'Beta',
+  'المساعد الصوتي (تجريبي)': 'Voice assistant (beta)',
+  'المساعد تجريبي وقد يخطئ في الفهم، فراجع الطلب قبل التأكيد.': 'The assistant is in beta and may misunderstand, so review the request before confirming.',
+  'فندقي في العزيزية، وين أنزل من الباص؟': 'My hotel is in Aziziyah, where do I get off the bus?',
+  'أهلًا بك. قل مثلًا: «احجز عربة من باب الملك فهد مع متطوع»، أو «فندقي في العزيزية، وين أنزل من الباص؟».': 'Welcome. Try: "book a cart at King Fahd Gate with a volunteer", or "my hotel is in Aziziyah, where do I get off the bus?".',
   'الرئيسية': 'Home',
   'أهلًا': 'Hello',
   'المشوار علينا، وأنت تفرّغ لعبادتك.': 'Leave the walking to us and focus on your worship.',

@@ -41,7 +41,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
     super.initState();
     _initStt();
     _locate();
-    msgs.add(_Msg(tr('أهلًا بك. قل مثلًا: «احجز عربة من باب الملك فهد مع متطوع».'), false));
+    msgs.add(_Msg(tr('أهلًا بك. قل مثلًا: «احجز عربة من باب الملك فهد مع متطوع»، أو «فندقي في العزيزية، وين أنزل من الباص؟».'), false));
+    msgs.add(_Msg(tr('المساعد تجريبي وقد يخطئ في الفهم، فراجع الطلب قبل التأكيد.'), false));
   }
 
   Future<void> _initStt() async {
@@ -151,9 +152,19 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const examples = ['احجز عربة من أقرب باب مع متطوع', 'وين حجزي؟', 'أبي أسلّم العربة', 'ألغِ الحجز'];
+    const examples = ['احجز عربة من أقرب باب مع متطوع', 'فندقي في العزيزية، وين أنزل من الباص؟', 'وين حجزي؟', 'أبي أسلّم العربة'];
     return Scaffold(
-      appBar: AppBar(title: const Text('المساعد الصوتي')),
+      appBar: AppBar(
+        title: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Text('المساعد الصوتي'),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(color: AppTheme.secondaryColor, borderRadius: BorderRadius.circular(20)),
+            child: const Text('تجريبي', style: TextStyle(fontSize: 11, color: Colors.white)),
+          ),
+        ]),
+      ),
       body: Column(children: [
         Expanded(
           child: ListView.builder(
