@@ -45,6 +45,9 @@ erDiagram
     HAJJ_VOLUNTEER ||--o{ HAJJ_CART : "مسؤول عنها"
     HAJJ_CART ||--o{ HAJJ_CHECK : "التفقّد اليومي"
     USER ||--o{ SUPPORT_MESSAGE : "يرد (موظف الدعم)"
+    BOOKING ||--o| TRIP_ASSIGNMENT : "إسناد الرحلة"
+    USER ||--o{ TRIP_ASSIGNMENT : "المتطوع / الحاج"
+    CART ||--o{ TRIP_ASSIGNMENT : "العربة الممسوحة"
     ZONE ||--o{ DEMAND_FORECAST : "توقع الطلب (ذكاء اصطناعي)"
     USER ||--o{ ASSISTANT_LOG : "يكلّم المساعد الصوتي"
     ZONE ||--o{ ASSISTANT_LOG : "المنطقة المطلوبة"
@@ -292,6 +295,21 @@ erDiagram
         varchar intent
         int zone_id FK
         timestamp created_at
+    }
+    TRIP_ASSIGNMENT {
+        int assignment_id PK
+        int booking_id FK "UK"
+        int driver_id FK
+        int pilgrim_id FK
+        int cart_id FK
+        varchar stage "accepted | cart_assigned | met | ended | closed"
+        datetime accepted_at
+        datetime cart_assigned_at
+        datetime met_at
+        datetime ended_at
+        int ended_by FK
+        datetime closed_at
+        int return_zone_id FK
     }
 ```
 

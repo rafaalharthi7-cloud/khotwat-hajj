@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../a11y.dart';
 import '../api.dart';
 import '../config.dart';
+import '../models.dart';
 import '../theme.dart';
 import '../i18n.dart';
 
@@ -427,4 +428,36 @@ class AccessNeedsPicker extends StatelessWidget {
           const Text('نبلّغ المتطوع عشان يتواصل معك بالطريقة اللي تريحك.', style: TextStyle(color: AppTheme.muted, fontSize: 12)),
         ]),
       );
+}
+
+
+/// مراحل الرحلة مع المتطوع (مثل تطبيقات التوصيل) — نفس الموقع
+class TripSteps extends StatelessWidget {
+  final TripInfo trip;
+  const TripSteps(this.trip, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    if (trip.stage == 'cancelled') return const Center(child: Text('أُلغيت الرحلة', style: TextStyle(color: AppTheme.red)));
+    final steps = [
+      (Icons.how_to_reg, 'قبل المتطوع', trip.acceptedAt),
+      (Icons.accessible, trip.cartId != null ? '${tr('اختار العربة')} #${trip.cartId}' : 'اختار العربة', trip.cartAssignedAt),
+      (Icons.handshake_outlined, 'وصل لك', trip.metAt),
+      (Icons.flag_outlined, 'انتهت الرحلة', trip.endedAt),
+    ];
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      for (var i = 0; i < steps.length; i++)
+        Expanded(
+          child: Column(children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: trip.step > i + 1 || trip.stage == 'closed' ? AppTheme.primaryColor : (trip.step == i + 1 ? AppTheme.secondaryColor : AppTheme.soft),
+              child: Icon(steps[i].$1, size: 18, color: trip.step >= i + 1 || trip.stage == 'closed' ? Colors.white : AppTheme.muted),
+            ),
+            const SizedBox(height: 4),
+            Text(steps[i].$2, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: trip.step == i + 1 ? FontWeight.bold : FontWeight.normal)),
+            if (steps[i].$3 != null) Text(steps[i].$3!.length >= 16 ? steps[i].$3!.substring(11, 16) : '', style: const TextStyle(fontSize: 10, color: AppTheme.muted)),
+          ]),
+        ),
+    ]);
+  }
 }

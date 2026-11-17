@@ -27,6 +27,15 @@ $b = $bid ? booking_detail($bid) : null;
 $coll = $me['role'] === 'driver' ? (list_collections("'assigned'", $me['user_id'])[0] ?? null) : null;
 
 $error = '';
+// المتطوع في رحلة ولسّا ما استلم العربة: مسح QR العربة يسندها له
+$tripRow = ($me['role'] === 'driver' && $b) ? trip_by_booking($b['booking_id']) : null;
+$tripCart = $tripRow && $tripRow['stage'] === 'accepted';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $tripCart && $cart && ($_POST['action'] ?? '') === 'trip_cart') {
+    csrf_check();
+    [$ok, $msg] = trip_scan_cart($me['user_id'], $code);
+    if ($ok) { flash($msg); redirect('driver_requests.php'); }
+    $error = $msg;
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $coll && ($_POST['action'] ?? '') === 'collect') {
     csrf_check();
     [$ok, $msg] = collection_finish($me['user_id'], $coll['collection_id'], $code);
@@ -71,7 +80,16 @@ require_once 'includes/header.php';
         </script>
 
     <?php elseif ($cart): ?>
-        <?php if ($coll && (int)$coll['cart_id'] === (int)$cart['cart_id']): ?>
+        <?php if ($tripCart): ?>
+        <form method="POST" class="form-card">
+            <?php echo csrf_field(); ?>
+            <input type="hidden" name="code" value="<?php echo e($code); ?>"><input type="hidden" name="action" value="trip_cart">
+            <div class="big-icon"><i class="fa-solid fa-wheelchair"></i></div>
+            <h3 class="center">استلام العربة رقم <?php echo (int)$cart['cart_id']; ?> لمهمتك</h3>
+            <p class="center muted">العربة بتنسند لك، والحاج يوصله تنبيه برقمها.</p>
+            <button class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-circle-check"></i> أكّد استلام العربة</button>
+        </form>
+        <?php elseif ($coll && (int)$coll['cart_id'] === (int)$cart['cart_id']): ?>
         <form method="POST" class="form-card">
             <?php echo csrf_field(); ?>
             <input type="hidden" name="code" value="<?php echo e($code); ?>">

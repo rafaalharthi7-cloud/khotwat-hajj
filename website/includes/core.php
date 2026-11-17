@@ -13,7 +13,8 @@ const RETURN_DUE_HOURS   = 4;   // بعد 4 ساعات من الاستلام ب�
 const DRIVER_OFFER_MIN   = 5;   // مهلة رد المتطوع على طلب المساعدة
 
 require_once __DIR__ . '/schema.php';
-require_once __DIR__ . '/ai.php';     // الذكاء الاصطناعي: توقع الطلب + المساعد الصوتي
+require_once __DIR__ . '/ai.php';
+require_once __DIR__ . '/trip.php';   // إسناد الرحلة: المتطوع + العربة + الحاج     // الذكاء الاصطناعي: توقع الطلب + المساعد الصوتي
 
 // ---------------------------------------------------------------------
 // أدوات قاعدة البيانات
@@ -778,6 +779,9 @@ function booking_public(array $b, $with_contact = false) {
         'dropoff_lat' => isset($b['dropoff_lat']) ? (float)$b['dropoff_lat'] : null, 'dropoff_lng' => isset($b['dropoff_lng']) ? (float)$b['dropoff_lng'] : null,
         'return_method' => $b['return_method'] ?? null,
         // التسليم في المكان: مين المتطوع اللي جاي يستلم (الحاج ينتظر لين يأكد)
+        // إسناد الرحلة (لو فيه متطوع): المرحلة الحالية ورقم العربة وأوقات كل مرحلة
+        'trip' => trip_public(trip_by_booking((int)$b['booking_id']), $b),
+        'pilgrim_code' => (!$with_contact && !empty($b['qr_token'])) ? pilgrim_code($b) : null,
         'collection' => !empty($b['coll_status']) ? ['status' => $b['coll_status'], 'driver_name' => $b['coll_driver_name'] ?? null, 'driver_phone' => $b['coll_driver_phone'] ?? null] : null,
     ];
     if ($with_contact) {
@@ -875,6 +879,8 @@ function confirm_pickup($user_id, $booking_id, $code) {
     }
     q("UPDATE BOOKING SET status='active', picked_up_at=NOW(), due_at=NOW() + INTERVAL " . RETURN_DUE_HOURS . " HOUR
        WHERE booking_id=? AND status='pending_pickup'", 'i', [(int)$booking_id]);
+    // لو فيه متطوع قابل الطلب والحاج استلم بنفسه: العربة تنسند للرحلة مباشرة
+    q("UPDATE TRIP_ASSIGNMENT SET cart_id=?, stage='cart_assigned', cart_assigned_at=NOW() WHERE booking_id=? AND stage='accepted'", 'ii', [(int)$b['cart_id'], (int)$booking_id]);
     return [true, 'تم استلام العربة #' . $b['cart_id'] . '. سلّمها خلال ' . RETURN_DUE_HOURS . ' ساعات: في مكانك بزر «أبي أسلّم العربة هنا»، أو لأي باب حرم.', booking_public(booking_detail($booking_id))];
 }
 
@@ -976,6 +982,7 @@ function finish_booking(array $b, array $z, $by_user, $method, $condition, $note
         return true;
     });
     if (!$done) return [false, 'تم إنهاء هذا الحجز من قبل.', booking_public(booking_detail($b['booking_id']))];
+    trip_close((int)$b['booking_id'], (int)$z['zone_id'], (int)$by_user);
 
     if ($is_bus) {
         notify_collection_drivers($z, (int)$b['cart_id']);
@@ -1244,11 +1251,12 @@ function driver_respond($driver_id, $request_id, $accept) {
         q("UPDATE BOOKING SET driver_id=?, driver_status='assigned' WHERE booking_id=?", 'ii', [(int)$driver_id, (int)$b['booking_id']]);
         q("UPDATE DRIVER_REQUEST SET status='accepted', responded_at=NOW() WHERE request_id=?", 'i', [(int)$request_id]);
         q("UPDATE DRIVER_REQUEST SET status='taken', responded_at=NOW() WHERE booking_id=? AND request_id<>? AND status='offered'", 'ii', [(int)$b['booking_id'], (int)$request_id]);
-        return [true, 'تم قبول المهمة. تواصل مع الحاج وتوجّه لنقطة الاستلام.', ['booking_id' => (int)$b['booking_id'], 'renter_id' => (int)$b['renter_id']]];
+        trip_create((int)$b['booking_id'], (int)$driver_id);
+        return [true, 'تم قبول المهمة. توجّه لـ«نقطة الاستلام» وامسح QR العربة.', ['booking_id' => (int)$b['booking_id'], 'renter_id' => (int)$b['renter_id']]];
     });
     if ($res[0] && $accept) {
         $d = load_user($driver_id);
-        notify($res[2]['renter_id'], 'driver', 'تم تعيين متطوع لك', $d['full_name'] . ' بيساعدك في دفع العربة — جواله: ' . full_phone($d), $res[2]['booking_id']);
+        notify($res[2]['renter_id'], 'trip', 'قبل المتطوع طلبك', $d['full_name'] . ' قبل طلبك، وبيستلم العربة ويجيك — جواله: ' . full_phone($d), $res[2]['booking_id']);
     }
     if ($res[0] && !$accept) {
         $left = (int)scalar("SELECT COUNT(*) FROM DRIVER_REQUEST WHERE booking_id=? AND status='offered'", 'i', [$res[2]['redispatch']]);
@@ -1444,7 +1452,8 @@ function admin_count() { return (int)scalar("SELECT COUNT(*) FROM STAFF WHERE st
 // =====================================================================
 function rate_booking($user_id, $booking_id, $stars, $comment = null, $driver_stars = null) {
     $b = booking_detail($booking_id);
-    if (!$b || (int)$b['renter_id'] !== (int)$user_id || $b['status'] !== 'completed') return [false, 'تقدر تقيّم بعد إرجاع العربة فقط.', null];
+    $tripDone = in_array(row("SELECT stage FROM TRIP_ASSIGNMENT WHERE booking_id = ?", 'i', [(int)$booking_id])['stage'] ?? '', ['ended', 'closed'], true);
+    if (!$b || (int)$b['renter_id'] !== (int)$user_id || ($b['status'] !== 'completed' && !$tripDone)) return [false, 'تقدر تقيّم بعد انتهاء الرحلة.', null];
     if (row("SELECT 1 FROM RATING WHERE booking_id = ? AND user_id = ?", 'ii', [(int)$booking_id, (int)$user_id])) return [false, 'قيّمت هذا الحجز من قبل.', null];
     $stars = max(1, min(5, (int)$stars));
     $comment = $comment ? mb_substr(trim(strip_tags($comment)), 0, 500) : null;

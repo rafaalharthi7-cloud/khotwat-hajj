@@ -202,15 +202,9 @@ class _DriverHomeState extends State<DriverHome> {
                             if (task.renter!.bloodType != null) InfoRow('فصيلة الدم', task.renter!.bloodType!),
                             for (final c in task.renter!.emergencyContacts) InfoRow('طوارئ: ${c.label}', c.phone, onTap: () => callPhone(c.phone)),
                           ],
-                          const SizedBox(height: 8),
-                          CustomButton(
-                            text: task.status == 'pending_pickup' ? 'استلام العربة (مسح QR)' : 'إرجاع العربة (مسح QR)',
-                            icon: Icons.qr_code_scanner,
-                            onPressed: () async {
-                              await Navigator.push(context, MaterialPageRoute(builder: (_) => TicketScreen(bookingId: task.id)));
-                              _load();
-                            },
-                          ),
+                          if (task.trip != null) ...[const SizedBox(height: 12), TripSteps(task.trip!)],
+                          const SizedBox(height: 12),
+                          ..._tripActions(task),
                         ]),
                       ),
                     ],
@@ -261,6 +255,46 @@ class _DriverHomeState extends State<DriverHome> {
           ],
         ),
       );
+
+  /// أزرار مراحل الرحلة: مسح QR العربة ← مسح رمز الحاج ← إنهاء الرحلة ← إرجاع العربة لمنطقة
+  List<Widget> _tripActions(Booking task) {
+    final stage = task.trip?.stage;
+    Future<void> scan(String action, String title) async {
+      final code = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => ScanScreen(title: title)));
+      if (code != null) await _act(action, {'code': code});
+    }
+    if (stage == 'accepted') {
+      return [
+        Text('${tr('روح لـ')}«${task.zoneName}»${tr(' وامسح QR العربة (ملصق عليها). العربة بتنسند لك.')}', style: const TextStyle(color: AppTheme.muted)),
+        const SizedBox(height: 8),
+        CustomButton(text: 'امسح QR العربة', icon: Icons.qr_code_scanner, onPressed: () => scan('trip_cart', tr('امسح QR العربة'))),
+      ];
+    }
+    if (stage == 'cart_assigned') {
+      return [
+        const Text('لما توصل للحاج، اطلب منه يفتح تذكرته وامسح «رمز الحاج».', style: TextStyle(color: AppTheme.muted)),
+        const SizedBox(height: 8),
+        CustomButton(text: 'امسح رمز الحاج', icon: Icons.qr_code_2, onPressed: () => scan('trip_meet', tr('امسح رمز الحاج'))),
+      ];
+    }
+    if (stage == 'met') {
+      return [
+        Text('${tr('لما توصّل الحاج لوجهته')}${task.dropoffLabel != null ? ' (${task.dropoffLabel})' : ''}${tr('، أنهِ الرحلة.')}', style: const TextStyle(color: AppTheme.muted)),
+        const SizedBox(height: 8),
+        CustomButton(text: 'إنهاء الرحلة', icon: Icons.flag, onPressed: () => _act('trip_end')),
+      ];
+    }
+    return [
+      CustomButton(
+        text: task.status == 'pending_pickup' ? 'استلام العربة (مسح QR)' : 'رجّع العربة لأقرب منطقة (مسح QR)',
+        icon: Icons.qr_code_scanner,
+        onPressed: () async {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => TicketScreen(bookingId: task.id)));
+          _load();
+        },
+      ),
+    ];
+  }
 
   Widget _availability(DriverDashboard d, List<Zone> zones) {
     if (d.isOnline) {

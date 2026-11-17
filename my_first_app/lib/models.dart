@@ -154,6 +154,10 @@ class Booking {
   /// التسليم في المكان: المتطوع اللي جاي يستلم (الحاج ينتظر لين يأكد)
   final String? collectionStatus, collectionDriverName, collectionDriverPhone;
   final PersonInfo? driver, renter;
+  /// إسناد الرحلة مع المتطوع (المتطوع + العربة + الحاج) ومرحلتها
+  final TripInfo? trip;
+  /// رمز الحاج: يطلع في تذكرته، والمتطوع يمسحه لما يوصل له (ما يوصل للمتطوع)
+  final String? pilgrimCode;
   final DateTime fetchedAt = DateTime.now();
 
   Booking.fromJson(Map<String, dynamic> j)
@@ -186,9 +190,32 @@ class Booking {
         collectionDriverName = _sn((j['collection'] as Map?)?['driver_name']),
         collectionDriverPhone = _sn((j['collection'] as Map?)?['driver_phone']),
         driver = j['driver'] == null ? null : PersonInfo.fromJson(j['driver']),
-        renter = j['renter'] == null ? null : PersonInfo.fromJson(j['renter']);
+        renter = j['renter'] == null ? null : PersonInfo.fromJson(j['renter']),
+        trip = j['trip'] == null ? null : TripInfo.fromJson(Map<String, dynamic>.from(j['trip'])),
+        pilgrimCode = _sn(j['pilgrim_code']);
+
+  /// رحلة مع متطوع شغّالة: المتطوع هو اللي يمسح ويسلّم
+  bool get tripOn => trip != null && trip!.stage != 'cancelled' && trip!.stage != 'closed';
 
   bool get isOpen => status == 'pending_pickup' || status == 'active' || status == 'overdue';
+}
+
+/// مراحل الرحلة: accepted → cart_assigned → met → ended → closed (أو cancelled)
+class TripInfo {
+  final String stage, stageLabel;
+  final int step;
+  final int? cartId;
+  final String? driverName, acceptedAt, cartAssignedAt, metAt, endedAt;
+  TripInfo.fromJson(Map<String, dynamic> j)
+      : stage = _s(j['stage']),
+        stageLabel = _s(j['stage_label']),
+        step = _i(j['step']),
+        cartId = _in(j['cart_id']),
+        driverName = _sn(j['driver_name']),
+        acceptedAt = _sn(j['accepted_at']),
+        cartAssignedAt = _sn(j['cart_assigned_at']),
+        metAt = _sn(j['met_at']),
+        endedAt = _sn(j['ended_at']);
 }
 
 class AppNotification {

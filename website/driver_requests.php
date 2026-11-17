@@ -12,6 +12,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     elseif ($a === 'reject')   [$ok, $msg] = driver_respond($me['user_id'], (int)$_POST['request_id'], false);
     elseif ($a === 'collect_accept')  [$ok, $msg] = collection_accept($me['user_id'], (int)$_POST['collection_id']);
     elseif ($a === 'collect_release') [$ok, $msg] = collection_release($me['user_id'], (int)$_POST['collection_id']);
+    elseif ($a === 'trip_cart') [$ok, $msg] = trip_scan_cart($me['user_id'], $_POST['code'] ?? '');
+    elseif ($a === 'trip_meet') [$ok, $msg] = trip_meet($me['user_id'], $_POST['code'] ?? '');
+    elseif ($a === 'trip_end')  [$ok, $msg] = trip_end($me['user_id'], $_POST['lat'] ?? null, $_POST['lng'] ?? null);
     elseif ($a === 'collect_finish')  [$ok, $msg] = collection_finish($me['user_id'], (int)$_POST['collection_id'], $_POST['code'] ?? '');
     else { $ok = false; $msg = 'إجراء غير صحيح.'; }
     flash($msg, $ok ? 'success' : 'error');
@@ -62,7 +65,33 @@ require_once 'includes/header.php';
                 <?php echo emergency_rows($task['renter']['emergency_contacts'] ?? []); ?>
                 <?php if ($task['renter']['blood_type']): ?><div class="summary-row"><span>فصيلة الدم</span><strong><?php echo e($task['renter']['blood_type']); ?></strong></div><?php endif; ?>
             </div>
-            <a href="ticket.php?id=<?php echo $task['booking_id']; ?>" class="btn btn-primary btn-block"><i class="fa-solid fa-qrcode"></i> <?php echo $task['status'] === 'pending_pickup' ? 'استلام العربة (مسح QR)' : 'إرجاع العربة (مسح QR)'; ?></a>
+            <?php $tr = $task['trip']; echo trip_steps_html($tr); $stage = $tr['stage'] ?? null; ?>
+            <?php if ($stage === 'accepted' || $stage === 'cart_assigned'): $isCart = $stage === 'accepted'; ?>
+            <form method="POST" class="trip-action" id="tripForm">
+                <?php echo csrf_field(); ?><input type="hidden" name="action" value="<?php echo $isCart ? 'trip_cart' : 'trip_meet'; ?>">
+                <p class="muted"><?php echo $isCart ? '1) روح لـ«' . e($task['zone_name']) . '» وامسح QR العربة (ملصق عليها). العربة بتنسند لك.' : '2) لما توصل للحاج، اطلب منه يفتح تذكرته وامسح «رمز الحاج».'; ?></p>
+                <button type="button" class="btn btn-primary btn-block btn-lg" onclick="khTripScan()"><i class="fa-solid fa-camera"></i> <?php echo $isCart ? 'امسح QR العربة' : 'امسح رمز الحاج'; ?></button>
+                <div id="tripReader" hidden></div>
+                <div class="manual-code"><input type="text" name="code" id="tripCode" class="form-control" dir="ltr" placeholder="<?php echo $isCart ? 'أو اكتب كود العربة (KC…)' : 'أو اكتب رمز الحاج (KP…)'; ?>" aria-label="الكود"><button class="btn btn-outline">تأكيد</button></div>
+            </form>
+            <script src="<?php echo asset('assets/vendor/qr/html5-qrcode.min.js'); ?>"></script>
+            <script>
+            function khTripScan() {
+                var box = document.getElementById('tripReader'); box.hidden = false;
+                var q = new Html5Qrcode('tripReader');
+                q.start({ facingMode: 'environment' }, { fps: 10, qrbox: 230 }, function (txt) {
+                    q.stop(); document.getElementById('tripCode').value = txt; document.getElementById('tripForm').submit();
+                }).catch(function () { box.hidden = true; alert('ما قدرنا نفتح الكاميرا، اكتب الكود يدويًا.'); });
+            }
+            </script>
+            <?php elseif ($stage === 'met'): ?>
+            <form method="POST" id="endForm"><?php echo csrf_field(); ?><input type="hidden" name="action" value="trip_end"><input type="hidden" name="lat" id="endLat"><input type="hidden" name="lng" id="endLng">
+                <p class="muted">3) لما توصّل الحاج لوجهته<?php echo $task['dropoff_label'] ? ' (' . e($task['dropoff_label']) . ')' : ''; ?>، أنهِ الرحلة.</p>
+                <button type="button" class="btn btn-primary btn-block btn-lg" onclick="khEnd()"><i class="fa-solid fa-flag-checkered"></i> إنهاء الرحلة</button></form>
+            <script>function khEnd(){var f=document.getElementById('endForm');if(!navigator.geolocation)return f.submit();navigator.geolocation.getCurrentPosition(function(p){endLat.value=p.coords.latitude;endLng.value=p.coords.longitude;f.submit();},function(){f.submit();},{timeout:6000});}</script>
+            <?php else: ?>
+            <a href="ticket.php?id=<?php echo $task['booking_id']; ?>" class="btn btn-primary btn-block"><i class="fa-solid fa-qrcode"></i> <?php echo $task['status'] === 'pending_pickup' ? 'استلام العربة (مسح QR)' : '4) رجّع العربة لأقرب منطقة (مسح QR المنطقة)'; ?></a>
+            <?php endif; ?>
         </div>
     <?php endif; ?>
 

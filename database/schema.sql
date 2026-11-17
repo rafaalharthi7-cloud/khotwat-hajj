@@ -360,3 +360,30 @@ CREATE TABLE IF NOT EXISTS `ASSISTANT_LOG` (
     CONSTRAINT fk_assistant_user FOREIGN KEY (user_id) REFERENCES `USER`(user_id) ON DELETE CASCADE,
     CONSTRAINT fk_assistant_zone FOREIGN KEY (zone_id) REFERENCES `ZONE`(zone_id) ON DELETE SET NULL
 ) CHARACTER SET utf8mb4;
+
+-- إسناد الرحلة: المتطوع + العربة + الحاج، مع وقت كل مرحلة (مثل تطبيقات التوصيل)
+-- accepted → cart_assigned (مسح QR العربة) → met (مسح رمز الحاج) → ended (إنهاء الرحلة) → closed (العربة رجعت لمنطقة)
+CREATE TABLE IF NOT EXISTS `TRIP_ASSIGNMENT` (
+    assignment_id    INT AUTO_INCREMENT PRIMARY KEY,
+    booking_id       INT NOT NULL,
+    driver_id        INT NOT NULL,                                 -- المتطوع المسؤول
+    pilgrim_id       INT NOT NULL,                                 -- الحاج
+    cart_id          INT NULL,                                     -- العربة اللي مسحها المتطوع
+    stage            VARCHAR(16) NOT NULL DEFAULT 'accepted',
+    accepted_at      DATETIME NULL,
+    cart_assigned_at DATETIME NULL,
+    met_at           DATETIME NULL,
+    ended_at         DATETIME NULL,
+    ended_by         INT NULL,
+    end_lat          DOUBLE NULL,
+    end_lng          DOUBLE NULL,
+    closed_at        DATETIME NULL,
+    return_zone_id   INT NULL,                                     -- وين رجعت العربة
+    UNIQUE KEY uq_trip_booking (booking_id),
+    INDEX idx_trip_driver (driver_id),
+    CONSTRAINT fk_trip_booking FOREIGN KEY (booking_id) REFERENCES `BOOKING`(booking_id) ON DELETE CASCADE,
+    CONSTRAINT fk_trip_driver  FOREIGN KEY (driver_id)  REFERENCES `USER`(user_id),
+    CONSTRAINT fk_trip_pilgrim FOREIGN KEY (pilgrim_id) REFERENCES `USER`(user_id),
+    CONSTRAINT fk_trip_cart    FOREIGN KEY (cart_id)    REFERENCES `CART`(cart_id) ON DELETE SET NULL,
+    CONSTRAINT fk_trip_zone    FOREIGN KEY (return_zone_id) REFERENCES `ZONE`(zone_id) ON DELETE SET NULL
+) CHARACTER SET utf8mb4;

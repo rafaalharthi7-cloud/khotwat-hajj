@@ -1,5 +1,6 @@
 <?php
 // المتطوع: GET لوحة المتطوع · POST {action: online(zone_id)|offline|accept(request_id)|reject(request_id)
+//   | trip_cart(code: QR العربة)|trip_meet(code: رمز الحاج)|trip_end(lat,lng) — مراحل الرحلة
 //   | collect_accept(collection_id)|collect_release(collection_id)|collect_finish(collection_id, code?)} — استلام العربات اللي سلّمها الحجاج في أماكنهم (code اختياري)
 require_once 'config.php';
 $u = api_auth('driver');
@@ -12,6 +13,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         case 'reject':  $r = driver_respond($u['user_id'], (int)($in['request_id'] ?? 0), false); break;
         case 'collect_accept':  $r = collection_accept($u['user_id'], (int)($in['collection_id'] ?? 0)); break;
         case 'collect_release': $r = collection_release($u['user_id'], (int)($in['collection_id'] ?? 0)); break;
+        // إسناد الرحلة: المتطوع يمسح QR العربة، ثم رمز الحاج، ثم ينهي الرحلة
+        case 'trip_cart': $r = trip_scan_cart($u['user_id'], $in['code'] ?? ''); break;
+        case 'trip_meet': $r = trip_meet($u['user_id'], $in['code'] ?? ''); break;
+        case 'trip_end':  $r = trip_end($u['user_id'], $in['lat'] ?? null, $in['lng'] ?? null); break;
         case 'collect_finish':  $r = collection_finish($u['user_id'], (int)($in['collection_id'] ?? 0), $in['code'] ?? ''); break;
         default: api_out(false, 'إجراء غير صحيح.');
     }
