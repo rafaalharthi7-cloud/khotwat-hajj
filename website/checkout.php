@@ -34,6 +34,7 @@ require_once 'includes/header.php';
     <div class="stepper"><div class="step done"><b><i class="fa-solid fa-check"></i></b>بيانات الحجز</div><div class="step on"><b>2</b>تأكيد الحجز</div><div class="step"><b>3</b>التذكرة</div></div>
     <h2 class="section-title">اختر الخدمة المناسبة</h2>
     <?php if ($error) echo modal_alert([$error]); ?>
+    <?php if ($vb = verify_block_reason($me)): ?><div class="form-card"><?php echo show_alert($vb, 'error'); ?><a href="account.php#verify" class="btn btn-primary btn-block"><i class="fa-solid fa-id-card"></i> ارفع الإثبات الحين</a></div><?php endif; ?>
     <div class="form-card">
         <div class="summary-row"><span>نقطة الاستلام</span><strong><?php echo e($zone['zone_name']); ?></strong></div>
         <div class="summary-row"><span>العربة</span><strong>النظام يختارها لك تلقائيًا</strong></div>

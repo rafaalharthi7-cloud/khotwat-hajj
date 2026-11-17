@@ -50,6 +50,7 @@ try { var a = JSON.parse(localStorage.getItem('kh_a11y') || 'null'), r = documen
             <?php if (is_staff_role($__role)): ?>
                 <?php echo nav_link('ops.php', 'gauge-high', 'لوحة العمليات', $__page); ?>
                 <?php if (staff_can($__role, 'support')) echo nav_link('ops_support.php', 'headset', 'رسائل الدعم', $__page); ?>
+                <?php if (staff_can($__role, 'verify')) echo nav_link('ops_verify.php', 'id-card', 'إثباتات الحجاج', $__page); ?>
                 <?php if (staff_can($__role, 'volunteers')) echo nav_link('ops_volunteers.php', 'person-walking-luggage', 'المتطوعين', $__page); ?>
                 <?php if (staff_can($__role, 'staff')) echo nav_link('ops_staff.php', 'id-badge', 'فريق العمل', $__page); ?>
                 <?php if (staff_can($__role, 'fleet')) echo nav_link('admin_zones.php', 'sliders', 'المناطق والعربات', $__page); ?>

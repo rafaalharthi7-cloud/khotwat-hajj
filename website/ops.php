@@ -45,6 +45,7 @@ function contact_block(array $b) {
     <div class="kpi warn"><span>صيانة</span><strong><?php echo $d['carts']['maintenance']; ?></strong></div>
     <div class="kpi danger"><span>لم تُسلَّم</span><strong><?php echo count($d['overdue']); ?></strong></div>
     <div class="kpi"><span>متطوعين متاحين</span><strong><?php echo $d['online_drivers']; ?></strong></div>
+    <?php if (staff_can($me['role'], 'verify')): ?><a class="kpi link" href="ops_verify.php"><span>إثباتات للمراجعة</span><strong><?php echo $d['pending_verify']; ?></strong></a><?php endif; ?>
     <?php if (staff_can($me['role'], 'volunteers')): ?><a class="kpi link" href="ops_volunteers.php"><span>طلبات تطوع</span><strong><?php echo $d['pending_volunteers']; ?></strong></a><?php endif; ?>
     <?php if (staff_can($me['role'], 'staff') && $d['pending_staff']): ?><a class="kpi link warn" href="ops_staff.php"><span>طلبات انضمام للفريق</span><strong><?php echo $d['pending_staff']; ?></strong></a><?php endif; ?>
     <?php if (staff_can($me['role'], 'support')): ?><a class="kpi link" href="ops_support.php"><span>رسائل دعم جديدة</span><strong><?php echo $d['new_support']; ?></strong></a><?php endif; ?>

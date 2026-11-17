@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 
 import '../../api.dart';
+import '../verify_screen.dart';
 import '../../models.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -70,6 +71,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (r.ok) {
       showMsg(context, r.message);
       Navigator.pop(context, true);
+    } else if (r.data['need_verify'] == true) {
+      await showAlertDialog(context, r.message);
+      if (!mounted) return;
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => const VerifyScreen()));
     } else {
       await showAlertDialog(context, r.message);
     }
@@ -81,6 +86,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('تأكيد الحجز')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        if (Api.I.user?.needsVerify == true) ...[
+          Notice(Api.I.user!.verifyStatus == 'rejected' ? 'تم رفض الإثبات. ارفع صورة أوضح قبل الحجز.' : 'قبل أول حجز ارفع إثبات الاستحقاق (بطاقة الإعاقة أو الهوية لكبار السن).', error: true),
+          CustomButton(
+            text: 'ارفع الإثبات الحين',
+            icon: Icons.badge_outlined,
+            onPressed: () async {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => const VerifyScreen()));
+              if (mounted) setState(() {});
+            },
+          ),
+          const SizedBox(height: 12),
+        ],
         const BookingSteps(1),
         if (error != null) Notice(error!, error: true),
         AppCard(

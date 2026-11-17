@@ -15,8 +15,10 @@
 			</dict>
 		</dict>
 	</dict>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>نحتاج الصور لاختيار صورة إثبات الاستحقاق (الهوية أو بطاقة الإعاقة).</string>
 	<key>NSCameraUsageDescription</key>
-	<string>نحتاج الكاميرا لمسح QR العربة أو المنطقة عند الاستلام والتسليم.</string>
+	<string>نحتاج الكاميرا لمسح QR العربة أو المنطقة، ولتصوير إثبات الاستحقاق (الهوية أو بطاقة الإعاقة).</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>نستخدم موقعك لاقتراح أقرب منطقة عربات، ولتسليم العربة في مكانك.</string>
 	<key>LSApplicationQueriesSchemes</key>

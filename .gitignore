@@ -2,3 +2,6 @@ website/config/db.local.php
 website/config/errors.log
 website/assets/uploads/*
 !website/assets/uploads/.htaccess
+website/private_docs/*
+!website/private_docs/.htaccess
+!website/private_docs/index.html

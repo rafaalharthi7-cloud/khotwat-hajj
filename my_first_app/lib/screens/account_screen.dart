@@ -8,6 +8,7 @@ import 'accessibility_screen.dart';
 import 'edit_profile_screen.dart';
 import 'emergency_contacts_screen.dart';
 import 'support_screen.dart';
+import 'verify_screen.dart';
 import '../i18n.dart';
 
 /// حسابي (لكل الأدوار)
@@ -48,6 +49,18 @@ class _AccountScreenState extends State<AccountScreen> {
             _info('فصيلة الدم', u.bloodType ?? '—'),
             _info('حالة صحية', u.hasCondition ? (u.conditionText ?? u.conditionType ?? 'نعم') : 'لا'),
           ]),
+        ),
+      if (u.role == 'pilgrim')
+        AppCard(
+          padding: EdgeInsets.zero,
+          borderColor: u.verifyStatus == 'approved' ? AppTheme.primaryColor : (u.needsVerify ? AppTheme.red : null),
+          child: ListTile(
+            leading: Icon(u.verifyStatus == 'approved' ? Icons.verified : Icons.badge_outlined, color: u.needsVerify ? AppTheme.red : AppTheme.primaryColor),
+            title: const Text('إثبات الاستحقاق'),
+            subtitle: Text(u.verifyStatusLabel.isEmpty ? 'لم يُرفع إثبات' : u.verifyStatusLabel),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () => _open(const VerifyScreen()),
+          ),
         ),
       AppCard(
         padding: EdgeInsets.zero,

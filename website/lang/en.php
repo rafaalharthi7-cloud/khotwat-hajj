@@ -6,6 +6,22 @@
 // ===========================================================
 return [
 // ---------- عام ----------
+'إثبات الاستحقاق' => 'Eligibility proof',
+'إثباتات الحجاج' => 'Pilgrim proofs',
+'إثباتات للمراجعة' => 'Proofs to review',
+'موثّق' => 'Verified',
+'نوع الإثبات' => 'Proof type',
+'نوع الإثبات *' => 'Proof type *',
+'صورة الإثبات *' => 'Proof photo *',
+'رفع الإثبات' => 'Upload proof',
+'رفع إثبات جديد' => 'Upload new proof',
+'عرض الإثبات المرفوع' => 'View uploaded proof',
+'ارفع الإثبات الحين' => 'Upload proof now',
+'سنة الميلاد (مطلوبة لكبار السن)' => 'Birth year (required for the elderly)',
+'ذوي الإعاقة: بطاقة إعاقة أو تقرير طبي' => 'Disability: disability card or medical report',
+'كبار السن: الهوية أو جواز السفر' => 'Elderly: ID or passport',
+'تم رفع الإثبات، وبيراجعه فريق خطوة حاج. تقدر تحجز الحين.' => 'Proof uploaded; the Khatwa Hajj team will review it. You can book now.',
+'قبل أول حجز ارفع إثبات الاستحقاق (بطاقة الإعاقة أو الهوية لكبار السن) من صفحة «حسابي».' => 'Before your first booking, upload eligibility proof (disability card, or ID for the elderly) from “My account”.',
 'خطوة حاج' => 'Khatwa Hajj',
 'خطوة حاج | راحتك تبدأ من هنا' => 'Khatwa Hajj | Your comfort starts here',
 'خطوة حاج — احجز أقرب عربة متاحة في مكة' => 'Khatwa Hajj — Book the nearest available cart in Makkah',

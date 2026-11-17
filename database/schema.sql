@@ -24,6 +24,13 @@ CREATE TABLE IF NOT EXISTS `USER` (
     access_needs   VARCHAR(60)  NULL,                               -- احتياجات التواصل: deaf,mute,blind,low_vision (تظهر للمتطوع والفريق)
     first_aid      TINYINT(1)   NOT NULL DEFAULT 0,                 -- المتطوع عنده خبرة بالإسعافات الأولية
     photo_url      VARCHAR(255) NULL,
+    verify_type    VARCHAR(12)  NULL,                               -- إثبات الاستحقاق: disability (بطاقة إعاقة/تقرير) | age (هوية: كبير سن)
+    verify_doc     VARCHAR(255) NULL,                               -- اسم ملف الإثبات في private_docs/ (ما ينفتح إلا للفريق)
+    verify_status  VARCHAR(12)  NOT NULL DEFAULT 'none',            -- none | pending | approved | rejected
+    verify_note    VARCHAR(255) NULL,                               -- سبب الرفض
+    birth_year     SMALLINT     NULL,                               -- سنة الميلاد (للتأكد من العمر)
+    verified_by    INT          NULL,
+    verified_at    DATETIME     NULL,
     created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uq_user_email (email)
 ) CHARACTER SET utf8mb4;

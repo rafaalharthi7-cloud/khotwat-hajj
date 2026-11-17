@@ -22,7 +22,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $type) {
             $data['photo_url'] = $photo;
             [$ok, $msg, $user] = register_user($data, $type);
             if (!$ok) $error = $msg;
-            elseif ($user) { login_session($user); flash($msg); redirect($user['role'] === 'pilgrim' ? (!empty($_SESSION['booking_zone']) ? 'checkout.php' : 'carts.php') : home_for_role($user['role'])); }
+            elseif ($user) {
+                login_session($user);
+                if ($user['role'] === 'pilgrim') {
+                    [$vok, $vmsg] = submit_verification($user['user_id'], $data['verify_type'] ?? '', $data['birth_year'] ?? '', $_FILES['verify_doc'] ?? null);
+                    if (!$vok) { flash('تم إنشاء الحساب، بس الإثبات ما انرفع: ' . $vmsg, 'error'); redirect('account.php#verify'); }
+                }
+                flash($msg); redirect($user['role'] === 'pilgrim' ? (!empty($_SESSION['booking_zone']) ? 'checkout.php' : 'carts.php') : home_for_role($user['role'])); }
             else $done = $msg;
         }
     }
@@ -146,6 +152,9 @@ require_once 'includes/header.php';
                 </div>
                 <?php if ($type === 'pilgrim'): ?>
                     <?php echo condition_fields($_POST); ?>
+                    <h3 class="form-title" style="font-size:1.1rem;margin-top:14px"><i class="fa-solid fa-id-card"></i> إثبات الاستحقاق</h3>
+                    <p class="muted" style="margin-top:0">العربات لكبار السن (<?php echo VERIFY_MIN_AGE; ?> سنة فأكثر) وذوي الإعاقة. الصورة سرية ولا يشوفها إلا فريق خطوة حاج.</p>
+                    <?php echo verify_fields($_POST); ?>
                 <?php else: ?>
                     <div class="grid-2">
                         <div class="form-group"><label>رقم الهوية / الإقامة * (10 أرقام)</label><input name="national_id" class="form-control" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" value="<?php echo $v('national_id'); ?>" required></div>

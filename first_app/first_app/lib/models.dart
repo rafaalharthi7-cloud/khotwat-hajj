@@ -20,6 +20,12 @@ class AppUser {
   final String? accessText;
   final bool hasCondition, isOnline, signLanguage, firstAid;
   final int? staffZoneId, currentZoneId;
+  /// إثبات الاستحقاق: none | pending | approved | rejected
+  final String verifyStatus, verifyStatusLabel;
+  final String? verifyType, verifyNote;
+  final int? birthYear;
+  /// الحجز ممنوع لو ما رفع إثبات أو انرفض (قيد المراجعة يقدر يحجز)
+  bool get needsVerify => role == 'pilgrim' && (verifyStatus == 'none' || verifyStatus == 'rejected');
 
   AppUser.fromJson(Map<String, dynamic> j)
       : id = _i(j['user_id']),
@@ -53,7 +59,12 @@ class AppUser {
         signLanguage = _b(j['sign_language']),
         firstAid = _b(j['first_aid']),
         staffZoneId = _in(j['staff_zone_id']),
-        currentZoneId = _in(j['current_zone_id']);
+        currentZoneId = _in(j['current_zone_id']),
+        verifyStatus = _sn(j['verify_status']) ?? 'none',
+        verifyStatusLabel = _sn(j['verify_status_label']) ?? '',
+        verifyType = _sn(j['verify_type']),
+        verifyNote = _sn(j['verify_note']),
+        birthYear = _in(j['birth_year']);
 
   bool get isStaff => role == 'admin' || role == 'supervisor' || role == 'support';
   bool can(String perm) => permissions.contains(perm);
