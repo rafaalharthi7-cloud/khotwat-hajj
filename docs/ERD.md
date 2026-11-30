@@ -51,7 +51,6 @@ erDiagram
     ZONE ||--o{ DEMAND_FORECAST : "توقع الطلب (ذكاء اصطناعي)"
     USER ||--o{ ASSISTANT_LOG : "يكلّم المساعد الصوتي"
     ZONE ||--o{ ASSISTANT_LOG : "المنطقة المطلوبة"
-    USER ||--o{ USER : "يراجع إثبات الحاج (verified_by)"
 
     USER {
         int user_id PK
@@ -71,13 +70,6 @@ erDiagram
         tinyint first_aid "خبرة بالإسعافات الأولية (المتطوع)"
         varchar photo_url
         timestamp created_at
-        varchar verify_type "disability | age"
-        varchar verify_doc "ملف سري"
-        varchar verify_status "none | pending | approved | rejected"
-        varchar verify_note
-        smallint birth_year
-        int verified_by FK
-        datetime verified_at
     }
     DRIVER {
         int driver_id PK,FK "USER.user_id"

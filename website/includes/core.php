@@ -174,7 +174,6 @@ function staff_can($role, $perm) {
         'fleet'       => ['admin', 'supervisor'],             // المناطق والعربات
         'qr'          => ['admin', 'supervisor'],             // رموز QR
         'support'     => ['admin', 'support'],                // رسائل الدعم واستعادة كلمات المرور
-        'verify'      => ['admin', 'support'],                // مراجعة إثباتات الحجاج (إعاقة / عمر)
         'volunteers'  => ['admin'],                           // اعتماد المتطوعين
         'staff'       => ['admin'],                           // فريق العمل
     ];
@@ -209,10 +208,7 @@ function user_public(array $u) {
         'campaign_status' => $u['campaign_status'] ?? null, 'permit_no' => $u['permit_no'] ?? null, 'permit_type' => $u['permit_type'] ?? null,
         'hajj_volunteer_status' => $u['hv_status'] ?? null, 'sign_language' => (bool)($u['sign_language'] ?? 0),
         'first_aid' => (bool)($u['first_aid'] ?? 0),
-        'verify_type' => $u['verify_type'] ?? null, 'verify_status' => $u['verify_status'] ?? 'none',
-        'verify_status_label' => verify_status_label($u['verify_status'] ?? 'none'), 'verify_note' => $u['verify_note'] ?? null,
-        'birth_year' => isset($u['birth_year']) ? (int)$u['birth_year'] : null,
-        'permissions' => is_staff_role($u['role']) ? array_values(array_filter(['dashboard', 'resolve', 'maintenance', 'fleet', 'qr', 'support', 'verify', 'volunteers', 'staff'], function ($p) use ($u) { return staff_can($u['role'], $p); })) : [],
+        'permissions' => is_staff_role($u['role']) ? array_values(array_filter(['dashboard', 'resolve', 'maintenance', 'fleet', 'qr', 'support', 'volunteers', 'staff'], function ($p) use ($u) { return staff_can($u['role'], $p); })) : [],
     ];
 }
 
@@ -654,82 +650,6 @@ function zones_for_dropoff() {
 
 // ---------- جهات اتصال الطوارئ (للحاج، حتى 3) ----------
 const EMERGENCY_MAX = 3;
-// ---------------------------------------------------------------------
-// إثبات الاستحقاق: الخدمة لكبار السن وذوي الإعاقة، فالحاج يرفع صورة
-//   disability → بطاقة إعاقة أو تقرير طبي · age → الهوية/الجواز (العمر VERIFY_MIN_AGE فأكثر)
-// الملف يُحفظ في private_docs/ (ممنوع فتحه مباشرة) ولا يشوفه إلا صاحبه وفريق «verify».
-// الحجز مسموح والطلب «قيد المراجعة» عشان ما نوقف حاج محتاج؛ الرفض أو عدم الرفع يمنع الحجز.
-// ---------------------------------------------------------------------
-const VERIFY_MIN_AGE = 60;
-function verify_types() { return ['disability' => 'ذوي الإعاقة: بطاقة إعاقة أو تقرير طبي', 'age' => 'كبار السن: الهوية أو جواز السفر']; }
-function verify_status_label($s) {
-    return ['none' => 'لم يُرفع إثبات', 'pending' => 'قيد المراجعة', 'approved' => 'موثّق', 'rejected' => 'مرفوض'][$s] ?? $s;
-}
-function verify_dir() { return __DIR__ . '/../private_docs'; }
-function verify_block_reason(array $u) {
-    $s = $u['verify_status'] ?? 'none';
-    if ($s === 'none') return 'قبل أول حجز ارفع إثبات الاستحقاق (بطاقة الإعاقة أو الهوية لكبار السن) من صفحة «حسابي».';
-    if ($s === 'rejected') return 'تم رفض الإثبات' . (!empty($u['verify_note']) ? ': ' . $u['verify_note'] : '') . '. ارفع صورة أوضح من صفحة «حسابي».';
-    return null;
-}
-// $file: عنصر من $_FILES · يرجّع [ok, msg, user]
-function submit_verification($user_id, $type, $birth_year, $file) {
-    $u = load_user($user_id);
-    if (!$u || $u['role'] !== 'pilgrim') return [false, 'الإثبات لحسابات الحجاج فقط.', null];
-    if ($u['verify_status'] === 'approved') return [false, 'حسابك موثّق مسبقًا.', $u];
-    if (!array_key_exists($type, verify_types())) return [false, 'اختر نوع الإثبات.', null];
-    $by = (int)$birth_year; $year = (int)date('Y');
-    if ($type === 'age') {
-        if ($by < 1900 || $by > $year) return [false, 'اكتب سنة الميلاد بالأرقام (مثال: 1955).', null];
-        if ($year - $by < VERIFY_MIN_AGE) return [false, 'خدمة كبار السن لمن عمره ' . VERIFY_MIN_AGE . ' سنة فأكثر. لو عندك إعاقة أو حالة صحية اختر «ذوي الإعاقة».', null];
-    } else $by = ($by >= 1900 && $by <= $year) ? $by : null;
-    if (!$file || empty($file['tmp_name']) || ($file['error'] ?? 1) !== UPLOAD_ERR_OK) return [false, 'أرفق صورة الإثبات.', null];
-    if ($file['size'] > 6 * 1024 * 1024) return [false, 'حجم الصورة أكبر من 6 ميقا.', null];
-    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
-    $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'application/pdf' => 'pdf'][$mime] ?? null;
-    if (!$ext) return [false, 'الملف لازم يكون صورة (jpg, png, webp) أو PDF.', null];
-    $dir = verify_dir();
-    if (!is_dir($dir)) mkdir($dir, 0750, true);
-    if (!file_exists($dir . '/.htaccess')) file_put_contents($dir . '/.htaccess', "<IfModule mod_authz_core.c>\n    Require all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n    Order allow,deny\n    Deny from all\n</IfModule>\n");
-    if (!file_exists($dir . '/index.html')) file_put_contents($dir . '/index.html', '');
-    $name = 'v' . (int)$user_id . '_' . bin2hex(random_bytes(10)) . '.' . $ext;
-    $ok = is_uploaded_file($file['tmp_name']) ? move_uploaded_file($file['tmp_name'], "$dir/$name") : rename($file['tmp_name'], "$dir/$name");
-    if (!$ok) return [false, 'تعذّر حفظ الملف، حاول مرة ثانية.', null];
-    if (!empty($u['verify_doc']) && basename($u['verify_doc']) !== $name) @unlink($dir . '/' . basename($u['verify_doc']));
-    q("UPDATE `USER` SET verify_type = ?, verify_doc = ?, verify_status = 'pending', verify_note = NULL, birth_year = ?, verified_by = NULL, verified_at = NULL WHERE user_id = ?",
-      'ssii', [$type, $name, $by, (int)$user_id]);
-    foreach (rows("SELECT staff_id FROM STAFF WHERE status = 'approved' AND staff_role IN ('admin','support')") as $s) {
-        notify((int)$s['staff_id'], 'verify', 'إثبات جديد للمراجعة', $u['full_name'] . ' — ' . verify_types()[$type]);
-    }
-    return [true, 'تم رفع الإثبات، وبيراجعه فريق خطوة حاج. تقدر تحجز الحين.', load_user($user_id)];
-}
-function list_verifications($status = 'pending') {
-    $where = $status === 'all' ? "u.verify_status <> 'none'" : 'u.verify_status = ?';
-    $out = rows("SELECT u.user_id, u.full_name, u.email, u.phone, u.country_code, u.nationality, u.gender, u.has_condition, u.condition_type, u.condition_note,
-                        u.verify_type, u.verify_doc, u.verify_status, u.verify_note, u.birth_year, u.verified_at, s.full_name AS verified_by_name
-                 FROM `USER` u LEFT JOIN `USER` s ON s.user_id = u.verified_by
-                 WHERE u.user_type = 'renter' AND $where ORDER BY FIELD(u.verify_status,'pending','rejected','approved'), u.user_id DESC LIMIT 200",
-                $status === 'all' ? '' : 's', $status === 'all' ? [] : [$status]);
-    $year = (int)date('Y');
-    foreach ($out as &$v) {
-        $v['full_phone'] = full_phone($v); $v['age'] = $v['birth_year'] ? $year - (int)$v['birth_year'] : null;
-        $v['type_label'] = verify_types()[$v['verify_type']] ?? '-'; $v['status_label'] = verify_status_label($v['verify_status']);
-        $v['doc_ext'] = strtolower(pathinfo((string)$v['verify_doc'], PATHINFO_EXTENSION));
-    }
-    return $out;
-}
-function staff_review_verification(array $staff, $user_id, $approve, $note = null) {
-    if (!staff_can($staff['role'], 'verify')) return [false, 'ما عندك صلاحية مراجعة الإثباتات.', null];
-    $u = row("SELECT full_name, verify_status FROM `USER` WHERE user_id = ? AND user_type = 'renter'", 'i', [(int)$user_id]);
-    if (!$u || $u['verify_status'] === 'none') return [false, 'ما فيه إثبات لهذا الحساب.', null];
-    $note = $approve ? null : (mb_substr(trim(strip_tags((string)$note)), 0, 255) ?: 'الصورة غير واضحة أو لا تثبت الاستحقاق');
-    $st = $approve ? 'approved' : 'rejected';
-    q("UPDATE `USER` SET verify_status = ?, verify_note = ?, verified_by = ?, verified_at = NOW() WHERE user_id = ?", 'ssii', [$st, $note, (int)$staff['user_id'], (int)$user_id]);
-    notify((int)$user_id, 'verify', $approve ? 'تم توثيق حسابك' : 'تم رفض الإثبات',
-           $approve ? 'تم التأكد من إثبات الاستحقاق، وحسابك صار موثّق.' : 'السبب: ' . $note . '. ارفع صورة جديدة من «حسابي».');
-    return [true, $u['full_name'] . ': ' . verify_status_label($st), null];
-}
-
 function emergency_contacts($user_id) {
     return array_map(function ($c) {
         return ['contact_id' => (int)$c['contact_id'], 'contact_name' => $c['contact_name'], 'relation' => $c['relation'],
@@ -818,7 +738,6 @@ function create_booking($user_id, $zone_id, $want_driver = false, $dropoff = nul
     run_housekeeping();
     $u = load_user($user_id);
     if (!$u || $u['role'] !== 'pilgrim') return [false, 'الحجز متاح لحسابات الحجاج فقط.', null];
-    if ($why = verify_block_reason($u)) return [false, $why, null];
     $open = open_booking_for_renter($user_id);
     if ($open) {
         $msg = $open['status'] === 'overdue'
@@ -1340,7 +1259,6 @@ function ops_dashboard(array $staff) {
         'pending' => $list('pending_pickup', 'b.pickup_deadline'),
         'maintenance' => $maint,
         'online_drivers' => (int)scalar("SELECT COUNT(*) FROM DRIVER WHERE status='approved' AND is_online=1"),
-        'pending_verify' => staff_can($staff['role'], 'verify') ? (int)scalar("SELECT COUNT(*) FROM `USER` WHERE verify_status='pending'") : 0,
         'pending_volunteers' => $staff['role'] === 'admin' ? (int)scalar("SELECT COUNT(*) FROM DRIVER WHERE status='pending'") : 0,
         'pending_staff' => $staff['role'] === 'admin' ? (int)scalar("SELECT COUNT(*) FROM STAFF WHERE status='pending'") : 0,
         'new_support' => staff_can($staff['role'], 'support') ? (int)scalar("SELECT COUNT(*) FROM SUPPORT_MESSAGE WHERE status='new'") : 0,

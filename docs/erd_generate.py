@@ -10,7 +10,7 @@ G={ # header, row1, row2 — ألوان تطبيق خطوة حاج
  'ai':('#B8893C','#FFFFFF','#FBF4E6')}      # ذهبي: الذكاء الاصطناعي    # بني داكن: موسم الحج (الحملات)
 B={'PK':'#A87552','FK':'#3F4935','UQ':'#655D54'}
 T=[
-('USER','المستخدمون (حاج / دفّاع / موظف / حملة)','blue',[('PK','user_id','INT'),('','full_name','VARCHAR'),('UQ','email','VARCHAR'),('','password','VARCHAR (hash)'),('','phone','VARCHAR'),('','country_code','VARCHAR'),('','user_type','VARCHAR'),('','nationality','VARCHAR'),('','gender','VARCHAR'),('','has_condition','TINYINT'),('','condition_type','VARCHAR'),('','condition_note','VARCHAR'),('','blood_type','VARCHAR'),('','access_needs','VARCHAR'),('','first_aid','TINYINT'),('','photo_url','VARCHAR'),('','verify_type','VARCHAR'),('','verify_doc','VARCHAR'),('','verify_status','VARCHAR'),('','verify_note','VARCHAR'),('','birth_year','SMALLINT'),('FK','verified_by','→ STAFF'),('','verified_at','DATETIME'),('','created_at','TIMESTAMP')]),
+('USER','المستخدمون (حاج / دفّاع / موظف / حملة)','blue',[('PK','user_id','INT'),('','full_name','VARCHAR'),('UQ','email','VARCHAR'),('','password','VARCHAR (hash)'),('','phone','VARCHAR'),('','country_code','VARCHAR'),('','user_type','VARCHAR'),('','nationality','VARCHAR'),('','gender','VARCHAR'),('','has_condition','TINYINT'),('','condition_type','VARCHAR'),('','condition_note','VARCHAR'),('','blood_type','VARCHAR'),('','access_needs','VARCHAR'),('','first_aid','TINYINT'),('','photo_url','VARCHAR'),('','created_at','TIMESTAMP')]),
 ('API_TOKEN','جلسات التطبيق','blue',[('PK','token_id','INT'),('FK','user_id','→ USER'),('UQ','token_hash','CHAR(64)'),('','created_at','TIMESTAMP'),('','last_used_at','DATETIME'),('','expires_at','DATETIME')]),
 ('EMERGENCY_CONTACT','جهات اتصال الطوارئ','blue',[('PK','contact_id','INT'),('FK','user_id','→ USER'),('','contact_name','VARCHAR'),('','relation','VARCHAR'),('','country_code','VARCHAR'),('','contact_phone','VARCHAR'),('','created_at','TIMESTAMP')]),
 ('LOGIN_ATTEMPT','حماية تسجيل الدخول','blue',[('PK','k','CHAR(40)'),('','attempts','INT'),('','last_at','DATETIME')]),
@@ -41,7 +41,7 @@ E=[('USER','EMERGENCY_CONTACT','1:N'),('USER','DRIVER','1:1'),('USER','STAFF','1
    ('STAFF','SUPPORT_MESSAGE','1:N'),
    ('USER','CAMPAIGN','1:1'),('CAMPAIGN','HAJJ_VOLUNTEER','1:N'),('CAMPAIGN','HAJJ_REQUEST','1:N'),('HAJJ_REQUEST','HAJJ_CART','1:N'),
    ('CART','HAJJ_CART','1:N'),('HAJJ_VOLUNTEER','HAJJ_CART','1:N'),('HAJJ_CART','HAJJ_CHECK','1:N'),('ZONE','HAJJ_REQUEST','1:N'),
-   ('ZONE','DEMAND_FORECAST','1:N'),('USER','ASSISTANT_LOG','1:N'),('ZONE','ASSISTANT_LOG','1:N'),('STAFF','USER','1:N'),
+   ('ZONE','DEMAND_FORECAST','1:N'),('USER','ASSISTANT_LOG','1:N'),('ZONE','ASSISTANT_LOG','1:N'),
    ('BOOKING','TRIP_ASSIGNMENT','1:0..1'),('DRIVER','TRIP_ASSIGNMENT','1:N'),('CART','TRIP_ASSIGNMENT','1:N'),('USER','TRIP_ASSIGNMENT','1:N')]
 def badges(k):
     if not k: return '<TD WIDTH="64" ALIGN="LEFT"> </TD>'

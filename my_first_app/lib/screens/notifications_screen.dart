@@ -22,7 +22,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     'driver': Icons.volunteer_activism,
     'driver_request': Icons.notifications_active,
     'trip': Icons.route,
-    'verify': Icons.badge_outlined,
     'volunteer': Icons.how_to_reg,
     'maintenance': Icons.build,
     'returned': Icons.assignment_return,

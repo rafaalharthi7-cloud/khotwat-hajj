@@ -159,23 +159,6 @@ class Api {
   Future<ApiResult> changePassword(String current, String next) =>
       send('me.php', {'action': 'password', 'current_password': current, 'new_password': next});
 
-  /// رفع إثبات الاستحقاق (صورة بطاقة الإعاقة أو الهوية) — type: disability | age
-  Future<ApiResult> uploadVerification(String type, int? birthYear, List<int> bytes, String filename) async {
-    final req = http.MultipartRequest('POST', Uri.parse('${AppConfig.apiBase}verify.php'));
-    req.headers.addAll(_headers..remove('Content-Type'));
-    req.fields['verify_type'] = type;
-    if (birthYear != null) req.fields['birth_year'] = '$birthYear';
-    req.files.add(http.MultipartFile.fromBytes('verify_doc', bytes, filename: filename));
-    try {
-      final r = await _handle(() async => http.Response.fromStream(await req.send()));
-      if (r['user'] != null) user = AppUser.fromJson(r['user']);
-      return ApiResult(true, r['message'] ?? '', r);
-    } on ApiException catch (e) {
-      if (e.unauthorized) rethrow;
-      return ApiResult(false, e.message, e.body);
-    }
-  }
-
   Future<ApiResult> forgotPassword(String email) => send('forgot.php', {'email': email.trim()});
 
   Future<void> logout() async {

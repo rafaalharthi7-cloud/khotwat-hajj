@@ -7,7 +7,6 @@ import '../api.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'ticket_screen.dart';
-import 'verify_screen.dart';
 import '../i18n.dart';
 
 /// المساعد الصوتي (ذكاء اصطناعي) — نفس assistant.php في الموقع
@@ -132,9 +131,6 @@ class _AssistantScreenState extends State<AssistantScreen> {
       if (open == 'ticket' && r['done'] == true) {
         await Future.delayed(const Duration(seconds: 2));
         if (mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => const TicketScreen()));
-      } else if (open == 'verify') {
-        await Future.delayed(const Duration(seconds: 3));
-        if (mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => const VerifyScreen()));
       }
     } on ApiException catch (e) {
       if (mounted) _reply(e.message);

@@ -6,7 +6,6 @@ import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../assistant_screen.dart';
 import '../emergency_contacts_screen.dart';
-import '../verify_screen.dart';
 import '../../i18n.dart';
 
 /// الصفحة الرئيسية للحاج (أول شي بعد الدخول): حالة الحجز، المساعد الصوتي، واختصارات
@@ -40,18 +39,6 @@ class _PilgrimDashboardState extends State<PilgrimDashboard> {
         Text('${tr('أهلًا')} $first', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
         const Text('المشوار علينا، وأنت تفرّغ لعبادتك.', style: TextStyle(color: AppTheme.muted)),
         const SizedBox(height: 14),
-        if (u.needsVerify)
-          AppCard(
-            borderColor: AppTheme.red,
-            padding: EdgeInsets.zero,
-            child: ListTile(
-              leading: const Icon(Icons.badge_outlined, color: AppTheme.red),
-              title: const Text('ارفع إثبات الاستحقاق'),
-              subtitle: const Text('مطلوب قبل أول حجز'),
-              trailing: const Icon(Icons.chevron_left),
-              onTap: () => _open(const VerifyScreen()),
-            ),
-          ),
         FutureBuilder<(Booking?, bool)>(
           future: future,
           builder: (c, s) {

@@ -2,16 +2,12 @@
 require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
 $me = require_role('pilgrim', 'driver', 'campaign', 'hajj_volunteer', ...STAFF_ROLES);
-$error = ''; $pwError = ''; $emError = ''; $vError = '';
+$error = ''; $pwError = ''; $emError = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $act = $_POST['action'] ?? '';
-    if ($act === 'verify' && $me['role'] === 'pilgrim') {
-        [$ok, $msg] = submit_verification($me['user_id'], $_POST['verify_type'] ?? '', $_POST['birth_year'] ?? '', $_FILES['verify_doc'] ?? null);
-        if ($ok) { flash($msg); redirect('account.php#verify'); }
-        $vError = $msg;
-    } elseif (($act === 'emergency_add' || $act === 'emergency_delete') && $me['role'] === 'pilgrim') {
+    if (($act === 'emergency_add' || $act === 'emergency_delete') && $me['role'] === 'pilgrim') {
         [$ok, $msg] = $act === 'emergency_add' ? add_emergency_contact($me['user_id'], $_POST) : delete_emergency_contact($me['user_id'], (int)($_POST['contact_id'] ?? 0));
         if ($ok) { flash($msg); redirect('account.php#emergency'); }
         $emError = $msg;
@@ -93,25 +89,6 @@ require_once 'includes/header.php';
         <?php endif; ?>
         <button class="btn btn-primary btn-block"><i class="fa-solid fa-floppy-disk"></i> حفظ التعديلات</button>
     </form>
-
-    <?php if ($me['role'] === 'pilgrim'): $vs = $me['verify_status'] ?? 'none'; ?>
-    <div class="form-card" id="verify">
-        <h3 class="form-title" style="font-size:1.2rem"><i class="fa-solid fa-id-card"></i> إثبات الاستحقاق
-            <?php if ($vs === 'approved'): ?><span class="text-green" style="font-size:.9rem"><i class="fa-solid fa-circle-check"></i> موثّق</span>
-            <?php elseif ($vs === 'pending'): ?><span class="muted" style="font-size:.9rem"><i class="fa-solid fa-hourglass-half"></i> قيد المراجعة</span><?php endif; ?></h3>
-        <p class="muted" style="margin-top:0">العربات مخصصة لكبار السن (<?php echo VERIFY_MIN_AGE; ?> سنة فأكثر) وذوي الإعاقة. ارفع صورة بطاقة الإعاقة أو تقرير طبي، أو صورة الهوية/الجواز لكبار السن. الصورة سرية، ولا يشوفها إلا فريق خطوة حاج.</p>
-        <?php if ($vs === 'rejected') echo show_alert('تم رفض الإثبات' . ($me['verify_note'] ? ': ' . $me['verify_note'] : '') . '. ارفع صورة أوضح.', 'error'); ?>
-        <?php if ($vError) echo modal_alert([$vError]); ?>
-        <?php if ($vs !== 'none'): ?><p><a href="verify_doc.php" target="_blank" rel="noopener" class="btn btn-ghost btn-sm"><i class="fa-solid fa-eye"></i> عرض الإثبات المرفوع</a></p><?php endif; ?>
-        <?php if ($vs !== 'approved'): ?>
-        <form method="POST" enctype="multipart/form-data">
-            <?php echo csrf_field(); ?><input type="hidden" name="action" value="verify">
-            <?php echo verify_fields($_POST); ?>
-            <button class="btn btn-primary btn-block"><i class="fa-solid fa-upload"></i> <?php echo $vs === 'none' ? 'رفع الإثبات' : 'رفع إثبات جديد'; ?></button>
-        </form>
-        <?php endif; ?>
-    </div>
-    <?php endif; ?>
 
     <?php if ($me['role'] === 'pilgrim'): ?>
     <div class="form-card" id="emergency">

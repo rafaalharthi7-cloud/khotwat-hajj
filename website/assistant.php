@@ -70,7 +70,6 @@ require_once 'includes/header.php';
             bubble(r.reply, 'ai'); say(r.reply);
             pending = r.action || null; row.hidden = !pending;
             if (r.ticket_url) setTimeout(function () { location.href = r.ticket_url; }, 2500);
-            else if (r.open === 'verify') setTimeout(function () { location.href = 'account.php#verify'; }, 3500);
         }).catch(function () { bubble('تعذّر الاتصال، حاول مرة ثانية.', 'ai'); });
     }
     function handle(text) {

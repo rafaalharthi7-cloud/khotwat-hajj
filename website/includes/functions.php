@@ -212,19 +212,6 @@ function trip_steps_html($trip) {
     return $h . '</ol>';
 }
 
-// حقول إثبات الاستحقاق (حسابي + التسجيل)
-function verify_fields(array $v, $required = true) {
-    $t = $v['verify_type'] ?? 'age'; $req = $required ? 'required' : '';
-    $h = '<div class="form-group"><label>نوع الإثبات' . ($required ? ' *' : '') . '</label>';
-    foreach (verify_types() as $k => $l) {
-        $h .= '<label class="choice choice-sm"><span><strong>' . e($l) . '</strong></span><input type="radio" name="verify_type" value="' . $k . '" ' . ($t === $k ? 'checked' : '') . '></label>';
-    }
-    $h .= '</div><div class="grid-2">'
-        . '<div class="form-group"><label for="fun_birth_year_1">سنة الميلاد (مطلوبة لكبار السن)</label><input type="text" id="fun_birth_year_1" name="birth_year" class="form-control" inputmode="numeric" maxlength="4" placeholder="مثال: 1955" value="' . e($v['birth_year'] ?? '') . '" dir="ltr"></div>'
-        . '<div class="form-group"><label for="fun_verify_doc_2">صورة الإثبات' . ($required ? ' *' : '') . '</label><input id="fun_verify_doc_2" type="file" name="verify_doc" accept="image/jpeg,image/png,image/webp,application/pdf" class="form-control" ' . $req . '><small class="muted">صورة واضحة أو PDF، حتى 6 ميقا</small></div></div>';
-    return $h;
-}
-
 // رابط أساس الموقع (يُستخدم داخل QR المناطق)
 function site_base_url() {
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');

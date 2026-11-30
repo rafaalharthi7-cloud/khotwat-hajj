@@ -317,7 +317,7 @@ function assistant_handle(array $u, array $in) {
             $say = $ok ? $T('تم الحجز. استلم العربة من ' . $b['zone_name'] . ' خلال ' . PICKUP_TIMEOUT_MIN . ' دقيقة، وامسح رمز المنطقة.' . (!empty($a['want_driver']) ? ' ونبحث لك عن متطوع الحين.' : '') . (($a['dropoff_type'] ?? '') === 'bus' ? ' ولما ترجع سلّم العربة في المحطة.' : ''),
                              'Booked. Pick up the cart at ' . $ZN($b['zone_name']) . ' within ' . PICKUP_TIMEOUT_MIN . ' minutes and scan the zone code.' . (!empty($a['want_driver']) ? ' We are finding you a volunteer now.' : ''))
                        : ($en && function_exists('kh_tr') ? kh_tr($msg) : $msg);
-            return [$say, ['intent' => 'book', 'done' => $ok, 'booking' => $b, 'open' => $ok ? 'ticket' : (verify_block_reason($u) ? 'verify' : null)]];
+            return [$say, ['intent' => 'book', 'done' => $ok, 'booking' => $b, 'open' => $ok ? 'ticket' : null]];
         }
         if (($a['type'] ?? '') === 'cancel') {
             [$ok, $msg] = cancel_booking($u['user_id'], (int)($a['booking_id'] ?? 0));
@@ -339,7 +339,6 @@ function assistant_handle(array $u, array $in) {
     switch ($intent) {
         case 'book':
             if ($u['role'] !== 'pilgrim') { $r = [$T('الحجز متاح لحسابات الحجاج فقط.', 'Booking is for pilgrim accounts only.'), []]; break; }
-            if ($why = verify_block_reason($u)) { $r = [$en && function_exists('kh_tr') ? kh_tr($why) : $why, ['open' => 'verify']]; break; }
             if ($open) { $r = [$T('عندك حجز مفتوح رقم ' . $open['booking_id'] . ' من ' . $open['zone_name'] . '.', 'You already have an open booking #' . $open['booking_id'] . ' at ' . $ZN($open['zone_name']) . '.'), ['open' => 'ticket']]; break; }
             $zone = ai_match_zone($raw, $lat, $lng);
             $driver = ai_has($t, ['متطوع', 'دفاع', 'احد يدفع', 'يدفعني', 'مع شخص', 'volunteer', 'someone', 'push me', 'helper']);
@@ -375,7 +374,7 @@ function assistant_handle(array $u, array $in) {
             $stName = preg_replace('/\s*\(.*\)$/u', '', $st['zone_name']);
             $tip = $T(' تأكد من اسم المحطة مع سائق الباص أو الفندق.', ' Please confirm the station name with the bus driver or your hotel.');
             if (!$gate) { $r = [$T('انزل في «' . $stName . '». ما فيه عربات متاحة بالأبواب القريبة الحين، جرّب بعد شوي.' . $tip, 'Get off at "' . $ZN($stName) . '". No carts are available at the nearby gates right now, please try again shortly.' . $tip), []]; break; }
-            if ($u['role'] !== 'pilgrim' || ($why = verify_block_reason($u)) || $open) {
+            if ($u['role'] !== 'pilgrim' || $open) {
                 $r = [$T('انزل في «' . $stName . '»، وأقرب باب لها ' . $gate['zone_name'] . ' (حوالي ' . $dist . ' متر).' . $tip, 'Get off at "' . $ZN($stName) . '". The nearest gate is ' . $ZN($gate['zone_name']) . ' (about ' . $dist . ' m).' . $tip), []]; break;
             }
             $r = [$T('انزل في «' . $stName . '»، وأقرب باب لها ' . $gate['zone_name'] . ' (حوالي ' . $dist . ' متر). أحجز لك عربة من ' . $gate['zone_name'] . ' مع متطوع يدفعها، وتسلّمها في المحطة لما ترجع للباص؟' . $tip,
