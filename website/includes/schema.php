@@ -4,7 +4,7 @@
 // المصدر الوحيد للجداول: database/schema.sql
 // الرقم SCHEMA_VERSION محفوظ في جدول APP_META، فالترقية تنفّذ مرة وحدة لكل قاعدة.
 // =====================================================================
-const SCHEMA_VERSION = '2026.12.01';
+const SCHEMA_VERSION = '2026.12.01b';
 
 function ensure_schema($conn) {
     static $done = false;
@@ -158,6 +158,10 @@ function migrate_data($conn) {
     $pc = has_column($conn, 'BOOKING', 'pilgrim_confirmed_at') ? 'COALESCE(pilgrim_confirmed_at, created_at)' : 'created_at';
     $conn->query("UPDATE BOOKING SET picked_up_at = $pc WHERE status = 'active' AND picked_up_at IS NULL");
     $conn->query("UPDATE BOOKING SET due_at = picked_up_at + INTERVAL 6 HOUR WHERE status = 'active' AND due_at IS NULL");
+    // كل المتطوعين المعتمدين متاحين (بنقطة افتراضية لو ما اختاروا) — المتطوع يقدر يوقف نفسه بعدين
+    $conn->query("UPDATE DRIVER SET is_online = 1,
+                  current_zone_id = COALESCE(current_zone_id, (SELECT zone_id FROM (SELECT zone_id FROM `ZONE` WHERE zone_type = 'gate' AND status = 'available' ORDER BY zone_id LIMIT 1) g))
+                  WHERE status = 'approved'");
 }
 
 // المناطق الافتراضية + QR ثابت لكل منطقة + ربط العربات

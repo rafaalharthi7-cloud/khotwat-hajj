@@ -1323,7 +1323,10 @@ function admin_set_volunteer_status(array $admin, $driver_id, $status) {
     if (!in_array($status, ['approved', 'rejected', 'suspended'], true)) return [false, 'إجراء غير صحيح.', null];
     $d = row("SELECT d.status, u.full_name FROM DRIVER d JOIN `USER` u ON u.user_id = d.driver_id WHERE d.driver_id = ?", 'i', [(int)$driver_id]);
     if (!$d) return [false, 'المتطوع غير موجود.', null];
-    q("UPDATE DRIVER SET status = ?, is_online = IF(? = 'approved', is_online, 0), approved_by = ?, approved_at = NOW() WHERE driver_id = ?",
+    // المتطوع أول ما ينعتمد يصير متاح مباشرة (بنقطة افتراضية لو ما اختار)، ويقدر يوقف نفسه من لوحته
+    q("UPDATE DRIVER SET status = ?, is_online = IF(? = 'approved', 1, 0),
+       current_zone_id = COALESCE(current_zone_id, (SELECT zone_id FROM (SELECT zone_id FROM `ZONE` WHERE zone_type = 'gate' AND status = 'available' ORDER BY zone_id LIMIT 1) g)),
+       approved_by = ?, approved_at = NOW() WHERE driver_id = ?",
       'ssii', [$status, $status, (int)$admin['user_id'], (int)$driver_id]);
     $msg = ['approved' => 'تم اعتماد حسابك كمتطوع دفّاع. أهلًا بك في فريق خطوة حاج!',
             'rejected' => 'نعتذر، لم يتم اعتماد طلب التطوع.', 'suspended' => 'تم إيقاف حساب التطوع مؤقتًا.'][$status];
