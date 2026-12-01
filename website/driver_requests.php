@@ -69,7 +69,7 @@ require_once 'includes/header.php';
             <?php if ($stage === 'accepted' || $stage === 'cart_assigned'): $isCart = $stage === 'accepted'; ?>
             <form method="POST" class="trip-action" id="tripForm">
                 <?php echo csrf_field(); ?><input type="hidden" name="action" value="<?php echo $isCart ? 'trip_cart' : 'trip_meet'; ?>">
-                <p class="muted"><?php echo $isCart ? '1) روح لـ«' . e($task['zone_name']) . '» وامسح QR العربة (ملصق عليها). العربة بتنسند لك.' : '2) لما توصل للحاج، اطلب منه يفتح تذكرته وامسح «رمز الحاج».'; ?></p>
+                <p class="muted"><?php echo $isCart ? '1) النظام أسند لك العربة #' . (int)$task['cart_id'] . ' في «' . e($task['zone_name']) . '». روح لها وامسح الـ QR الملصق عليها عشان تأكد استلامها.' : '2) لما توصل للحاج، اطلب منه يفتح تذكرته وامسح «رمز الحاج».'; ?></p>
                 <button type="button" class="btn btn-primary btn-block btn-lg" onclick="khTripScan()"><i class="fa-solid fa-camera"></i> <?php echo $isCart ? 'امسح QR العربة' : 'امسح رمز الحاج'; ?></button>
                 <div id="tripReader" hidden></div>
                 <div class="manual-code"><input type="text" name="code" id="tripCode" class="form-control" dir="ltr" placeholder="<?php echo $isCart ? 'أو اكتب كود العربة (KC…)' : 'أو اكتب رمز الحاج (KP…)'; ?>" aria-label="الكود"><button class="btn btn-outline">تأكيد</button></div>

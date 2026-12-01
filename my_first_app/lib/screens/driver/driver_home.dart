@@ -265,7 +265,7 @@ class _DriverHomeState extends State<DriverHome> {
     }
     if (stage == 'accepted') {
       return [
-        Text('${tr('روح لـ')}«${task.zoneName}»${tr(' وامسح QR العربة (ملصق عليها). العربة بتنسند لك.')}', style: const TextStyle(color: AppTheme.muted)),
+        Text('${tr('النظام أسند لك العربة')} #${task.trip?.cartId ?? task.cartId} ${tr('في')} «${task.zoneName}»${tr('. روح لها وامسح الـ QR الملصق عليها عشان تأكد استلامها.')}', style: const TextStyle(color: AppTheme.muted)),
         const SizedBox(height: 8),
         CustomButton(text: 'امسح QR العربة', icon: Icons.qr_code_scanner, onPressed: () => scan('trip_cart', tr('امسح QR العربة'))),
       ];

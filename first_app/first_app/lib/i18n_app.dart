@@ -1,6 +1,9 @@
 // نصوص التطبيق اللي ما هي موجودة في قاموس الموقع (website/lang/en.php)
 // الأرقام تنكتب {0} {1}… (نفس طريقة الموقع)
 const kEnApp = <String, String>{
+  'النظام أسند لك العربة': 'The system assigned you cart',
+  'في': 'at',
+  '. روح لها وامسح الـ QR الملصق عليها عشان تأكد استلامها.': '. Go to it and scan its QR to confirm pickup.',
   'رحلتك مع المتطوع': 'Your trip with the volunteer',
   'المتطوع رايح يستلم العربة من': 'The volunteer is collecting the cart from',
   '، وما تحتاج تمسح شي.': ', you do not need to scan anything.',

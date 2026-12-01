@@ -1171,11 +1171,12 @@ function driver_respond($driver_id, $request_id, $accept) {
         q("UPDATE DRIVER_REQUEST SET status='accepted', responded_at=NOW() WHERE request_id=?", 'i', [(int)$request_id]);
         q("UPDATE DRIVER_REQUEST SET status='taken', responded_at=NOW() WHERE booking_id=? AND request_id<>? AND status='offered'", 'ii', [(int)$b['booking_id'], (int)$request_id]);
         trip_create((int)$b['booking_id'], (int)$driver_id);
-        return [true, 'تم قبول المهمة. توجّه لـ«نقطة الاستلام» وامسح QR العربة.', ['booking_id' => (int)$b['booking_id'], 'renter_id' => (int)$b['renter_id']]];
+        return [true, 'تم قبول المهمة، وانسندت لك العربة #' . (int)$b['cart_id'] . '. توجّه لنقطة الاستلام وامسح QR العربة.', ['booking_id' => (int)$b['booking_id'], 'renter_id' => (int)$b['renter_id']]];
     });
     if ($res[0] && $accept) {
         $d = load_user($driver_id);
-        notify($res[2]['renter_id'], 'trip', 'قبل المتطوع طلبك', $d['full_name'] . ' قبل طلبك، وبيستلم العربة ويجيك — جواله: ' . full_phone($d), $res[2]['booking_id']);
+        $cid = (int)scalar("SELECT cart_id FROM BOOKING WHERE booking_id = ?", 'i', [(int)$res[2]['booking_id']]);
+        notify($res[2]['renter_id'], 'trip', 'قبل المتطوع طلبك', $d['full_name'] . ' قبل طلبك، وانسندت له العربة #' . $cid . '. بيستلمها ويجيك — جواله: ' . full_phone($d), $res[2]['booking_id']);
     }
     if ($res[0] && !$accept) {
         $left = (int)scalar("SELECT COUNT(*) FROM DRIVER_REQUEST WHERE booking_id=? AND status='offered'", 'i', [$res[2]['redispatch']]);

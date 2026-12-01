@@ -3,7 +3,8 @@
 // trip.php — إسناد الرحلة: المتطوع + العربة + الحاج (مشترك بين الموقع والتطبيق)
 // لما الحاج يطلب متطوع، المتطوع هو المسؤول عن العربة، فهو اللي يمسح (مو الحاج):
 //   1) accepted       قبل المتطوع الطلب            → تنبيه للحاج
-//   2) cart_assigned  المتطوع مسح QR العربة        → العربة صارت باسمه، والحاج يشوف رقمها
+//   1) accepted       النظام يسند العربة للمتطوع إلكترونيًا (أول ما يقبل)
+//   2) cart_assigned  المتطوع مسح QR العربة        → تأكيد إنه استلمها فعليًا، والحاج يشوف رقمها
 //   3) met            المتطوع مسح رمز الحاج (تذكرته) → تأكيد إنه وصل للشخص الصحيح
 //   4) ended          المتطوع أنهى الرحلة          → تنبيه للحاج + تقييم
 //   5) closed         العربة رجعت لمنطقة (مسح QR المنطقة) وانقفل الحجز
@@ -32,7 +33,7 @@ function trip_public(?array $t = null, ?array $b = null) {
             'accepted_at' => $t['accepted_at'], 'cart_assigned_at' => $t['cart_assigned_at'], 'met_at' => $t['met_at'],
             'ended_at' => $t['ended_at'], 'closed_at' => $t['closed_at']];
 }
-// يُستدعى لما المتطوع يقبل الطلب
+// يُستدعى لما المتطوع يقبل الطلب: النظام يسند له العربة المحجوزة مباشرة (assign)، والمسح بعدين تأكيد استلامها
 function trip_create($booking_id, $driver_id) {
     $b = row("SELECT booking_id, renter_id, cart_id, status FROM BOOKING WHERE booking_id = ?", 'i', [(int)$booking_id]);
     if (!$b) return;
@@ -41,7 +42,7 @@ function trip_create($booking_id, $driver_id) {
     q("INSERT INTO TRIP_ASSIGNMENT (booking_id, driver_id, pilgrim_id, cart_id, stage, accepted_at, cart_assigned_at)
        VALUES (?,?,?,?,?, NOW(), " . ($picked ? 'NOW()' : 'NULL') . ")
        ON DUPLICATE KEY UPDATE driver_id = VALUES(driver_id), stage = VALUES(stage), accepted_at = NOW()",
-      'iiiis', [(int)$booking_id, (int)$driver_id, (int)$b['renter_id'], $picked ? (int)$b['cart_id'] : null, $picked ? 'cart_assigned' : 'accepted']);
+      'iiiis', [(int)$booking_id, (int)$driver_id, (int)$b['renter_id'], (int)$b['cart_id'], $picked ? 'cart_assigned' : 'accepted']);
 }
 function trip_driver_booking($driver_id) {
     $bid = scalar("SELECT booking_id FROM BOOKING WHERE driver_id = ? AND status IN (" . OPEN_STATUSES . ") ORDER BY booking_id DESC LIMIT 1", 'i', [(int)$driver_id]);
