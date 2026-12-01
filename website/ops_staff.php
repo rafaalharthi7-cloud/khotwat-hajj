@@ -70,10 +70,10 @@ require_once 'includes/header.php';
         <h3 class="form-title" style="font-size:1.2rem;">إضافة موظف مباشرة</h3>
         <?php if ($error) echo modal_alert([$error]); ?>
         <?php echo csrf_field(); ?>
-        <div class="form-group"><label>الاسم الكامل</label><input name="full_name" class="form-control" required value="<?php echo e($_POST['full_name'] ?? ''); ?>"></div>
-        <div class="form-group"><label>البريد الوظيفي</label><input type="email" name="email" class="form-control" required value="<?php echo e($_POST['email'] ?? ''); ?>"></div>
-        <div class="form-group"><label>الجوال</label><input name="phone" class="form-control" inputmode="numeric" value="<?php echo e($_POST['phone'] ?? ''); ?>"></div>
-        <div class="form-group"><label>المسمى الوظيفي</label><input name="job_title" class="form-control" value="<?php echo e($_POST['job_title'] ?? ''); ?>"></div>
+        <div class="form-group"><label for="ops_full_name_1">الاسم الكامل</label><input type="text" id="ops_full_name_1" name="full_name" class="form-control" required value="<?php echo e($_POST['full_name'] ?? ''); ?>"></div>
+        <div class="form-group"><label for="ops_email_2">البريد الوظيفي</label><input id="ops_email_2" type="email" name="email" class="form-control" required value="<?php echo e($_POST['email'] ?? ''); ?>"></div>
+        <div class="form-group"><label for="ops_phone_3">الجوال</label><input type="text" id="ops_phone_3" name="phone" class="form-control" inputmode="numeric" value="<?php echo e($_POST['phone'] ?? ''); ?>"></div>
+        <div class="form-group"><label for="ops_job_title_4">المسمى الوظيفي</label><input type="text" id="ops_job_title_4" name="job_title" class="form-control" value="<?php echo e($_POST['job_title'] ?? ''); ?>"></div>
         <div class="form-group"><label>الدور</label><?php echo $roleSelect($_POST['staff_role'] ?? 'support'); ?></div>
         <div class="form-group"><label>المنطقة (لمشرف العربات)</label><?php echo $zoneSelect($_POST['zone_id'] ?? 0); ?></div>
         <?php echo password_field('password', 'كلمة مرور مؤقتة (8 أحرف على الأقل)', 'password', 'minlength="8"'); ?>

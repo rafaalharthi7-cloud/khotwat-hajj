@@ -6,10 +6,11 @@ import '../account_screen.dart';
 import '../notifications_screen.dart';
 import '../ticket_screen.dart';
 import 'history_screen.dart';
+import 'pilgrim_dashboard.dart';
 import 'zones_screen.dart';
 import '../../i18n.dart';
 
-/// صفحة الحاج: احجز · تذكرتي · حجوزاتي · حسابي (نفس روابط الموقع للحاج)
+/// صفحة الحاج: الرئيسية · احجز · تذكرتي · حجوزاتي · حسابي (نفس روابط الموقع للحاج)
 class PilgrimHome extends StatefulWidget {
   const PilgrimHome({super.key});
   @override
@@ -36,18 +37,20 @@ class _PilgrimHomeState extends State<PilgrimHome> {
 
   void openTicket() => setState(() {
         ticketKey = UniqueKey();
-        tab = 1;
+        tab = 2;
       });
+  Key homeKey = UniqueKey();
 
   @override
   Widget build(BuildContext context) {
     final pages = [
+      PilgrimDashboard(key: homeKey, onBook: () => setState(() => tab = 1), onTicket: openTicket, onHistory: () => setState(() => tab = 3)),
       ZonesScreen(onBooked: openTicket),
       TicketScreen(key: ticketKey, embedded: true),
       HistoryScreen(onOpen: (_) {}),
       const AccountScreen(),
     ];
-    const titles = ['احجز عربة', 'تذكرتي', 'حجوزاتي', 'حسابي'];
+    const titles = ['خطوة حاج', 'احجز عربة', 'تذكرتي', 'حجوزاتي', 'حسابي'];
     return Scaffold(
       appBar: AppBar(
         title: Text(titles[tab]),
@@ -61,15 +64,18 @@ class _PilgrimHomeState extends State<PilgrimHome> {
           ),
         ],
       ),
-      body: IndexedStack(index: tab, children: pages),
+      // الصفحات المخفية ما تاخذ التركيز (يمنع خطأ ترتيب التركيز في نسخة الويب)
+      body: IndexedStack(index: tab, children: [for (var i = 0; i < pages.length; i++) ExcludeFocus(excluding: i != tab, child: pages[i])]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() {
-          if (i == 1) ticketKey = UniqueKey(); // تحديث التذكرة كل ما تنفتح
+          if (i == 2) ticketKey = UniqueKey(); // تحديث التذكرة كل ما تنفتح
+          if (i == 0) homeKey = UniqueKey();
           tab = i;
           _refreshUnread();
         }),
         destinations: [
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: tr('الرئيسية')),
           NavigationDestination(icon: Icon(Icons.location_on_outlined), selectedIcon: Icon(Icons.location_on), label: tr('احجز')),
           NavigationDestination(icon: Icon(Icons.confirmation_number_outlined), selectedIcon: Icon(Icons.confirmation_number), label: tr('تذكرتي')),
           NavigationDestination(icon: Icon(Icons.history), label: tr('حجوزاتي')),

@@ -45,11 +45,11 @@ small{color:#655D54}pre{direction:ltr;text-align:left;background:#fff;border:1px
     <p>اكتبي بيانات قاعدة البيانات من لوحة InfinityFree ← <b>MySQL Databases</b>. تنكتب مرة وحدة بس.</p>
     <?php if ($msg) echo '<div class="err">' . htmlspecialchars($msg) . '</div>'; ?>
     <form method="POST">
-        <label>MySQL Hostname</label><input name="host" placeholder="sql123.infinityfree.com" required value="<?php echo htmlspecialchars($_POST['host'] ?? ($legacy['host'] ?? '')); ?>">
-        <label>MySQL Username</label><input name="user" placeholder="if0_12345678" required value="<?php echo htmlspecialchars($_POST['user'] ?? ($legacy['user'] ?? '')); ?>">
-        <label>MySQL Password</label><input name="pass" type="password" required>
+        <label for="ins_host_1">MySQL Hostname</label><input type="text" id="ins_host_1" name="host" placeholder="sql123.infinityfree.com" required value="<?php echo htmlspecialchars($_POST['host'] ?? ($legacy['host'] ?? '')); ?>">
+        <label for="ins_user_2">MySQL Username</label><input type="text" id="ins_user_2" name="user" placeholder="if0_12345678" required value="<?php echo htmlspecialchars($_POST['user'] ?? ($legacy['user'] ?? '')); ?>">
+        <label for="ins_pass_3">MySQL Password</label><input id="ins_pass_3" name="pass" type="password" required>
         <small>كلمة المرور تلقينها في لوحة InfinityFree ← Account Details ← Show password</small>
-        <label>MySQL Database Name</label><input name="name" placeholder="if0_12345678_khatwa" required value="<?php echo htmlspecialchars($_POST['name'] ?? ($legacy['name'] ?? '')); ?>">
+        <label for="ins_name_4">MySQL Database Name</label><input type="text" id="ins_name_4" name="name" placeholder="if0_12345678_khatwa" required value="<?php echo htmlspecialchars($_POST['name'] ?? ($legacy['name'] ?? '')); ?>">
         <button>اختبار وحفظ</button>
     </form>
 <?php endif; ?>

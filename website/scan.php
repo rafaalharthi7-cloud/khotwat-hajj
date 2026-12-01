@@ -27,6 +27,15 @@ $b = $bid ? booking_detail($bid) : null;
 $coll = $me['role'] === 'driver' ? (list_collections("'assigned'", $me['user_id'])[0] ?? null) : null;
 
 $error = '';
+// المتطوع في رحلة ولسّا ما استلم العربة: مسح QR العربة يسندها له
+$tripRow = ($me['role'] === 'driver' && $b) ? trip_by_booking($b['booking_id']) : null;
+$tripCart = $tripRow && $tripRow['stage'] === 'accepted';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $tripCart && $cart && ($_POST['action'] ?? '') === 'trip_cart') {
+    csrf_check();
+    [$ok, $msg] = trip_scan_cart($me['user_id'], $code);
+    if ($ok) { flash($msg); redirect('driver_requests.php'); }
+    $error = $msg;
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $coll && ($_POST['action'] ?? '') === 'collect') {
     csrf_check();
     [$ok, $msg] = collection_finish($me['user_id'], $coll['collection_id'], $code);
@@ -55,7 +64,7 @@ require_once 'includes/header.php';
             <p class="muted">QR معلّق في كل نقطة استلام وتسليم. افتح الكاميرا ووجّهها عليه، أو اكتب الكود المطبوع تحته.</p>
             <button type="button" class="btn btn-primary btn-block btn-lg" onclick="startScan()"><i class="fa-solid fa-camera"></i> فتح الكاميرا</button>
             <div id="reader" hidden></div>
-            <form method="GET" class="manual-code"><input name="code" class="form-control" placeholder="أو اكتب كود النقطة (يبدأ بـ KZ)" required><button class="btn btn-outline">متابعة</button></form>
+            <form method="GET" class="manual-code"><input type="text" name="code" class="form-control" placeholder="أو اكتب كود النقطة (يبدأ بـ KZ)" required><button class="btn btn-outline">متابعة</button></form>
         </div>
         <script src="<?php echo asset('assets/vendor/qr/html5-qrcode.min.js'); ?>"></script>
         <script>
@@ -71,7 +80,16 @@ require_once 'includes/header.php';
         </script>
 
     <?php elseif ($cart): ?>
-        <?php if ($coll && (int)$coll['cart_id'] === (int)$cart['cart_id']): ?>
+        <?php if ($tripCart): ?>
+        <form method="POST" class="form-card">
+            <?php echo csrf_field(); ?>
+            <input type="hidden" name="code" value="<?php echo e($code); ?>"><input type="hidden" name="action" value="trip_cart">
+            <div class="big-icon"><i class="fa-solid fa-wheelchair"></i></div>
+            <h3 class="center">استلام العربة رقم <?php echo (int)$cart['cart_id']; ?> لمهمتك</h3>
+            <p class="center muted">العربة بتنسند لك، والحاج يوصله تنبيه برقمها.</p>
+            <button class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-circle-check"></i> أكّد استلام العربة</button>
+        </form>
+        <?php elseif ($coll && (int)$coll['cart_id'] === (int)$cart['cart_id']): ?>
         <form method="POST" class="form-card">
             <?php echo csrf_field(); ?>
             <input type="hidden" name="code" value="<?php echo e($code); ?>">
@@ -94,7 +112,7 @@ require_once 'includes/header.php';
     <?php elseif (!$zone): ?>
         <div class="form-card empty-state"><i class="fa-solid fa-circle-xmark"></i>
             <p>ما تعرّفنا على هذا الكود. امسح QR المنطقة الموجود في نقطة الاستلام/الإرجاع، أو اكتب الكود المطبوع تحته.</p>
-            <form method="GET" class="manual-code"><input name="code" class="form-control" placeholder="كود المنطقة" required><button class="btn btn-primary">متابعة</button></form>
+            <form method="GET" class="manual-code"><input type="text" name="code" class="form-control" placeholder="كود المنطقة" required><button class="btn btn-primary">متابعة</button></form>
         </div>
 
     <?php elseif (!$b && $coll): ?>
@@ -136,7 +154,7 @@ require_once 'includes/header.php';
                 <label class="choice"><input type="radio" name="condition" value="good" checked onchange="noteBox.hidden=true"><span><strong><i class="fa-solid fa-circle-check text-green"></i> سليمة</strong></span></label>
                 <label class="choice"><input type="radio" name="condition" value="damaged" onchange="noteBox.hidden=false"><span><strong><i class="fa-solid fa-screwdriver-wrench text-red"></i> فيها عطل</strong><small>بتتحول للصيانة وما تنحجز لين تنصلح</small></span></label>
             </div>
-            <div class="form-group" id="noteBox" hidden><label>وش العطل؟</label><input name="note" class="form-control" maxlength="255" placeholder="مثال: عجلة مكسورة"></div>
+            <div class="form-group" id="noteBox" hidden><label for="sca_note_1">وش العطل؟</label><input type="text" id="sca_note_1" name="note" class="form-control" maxlength="255" placeholder="مثال: عجلة مكسورة"></div>
             <button class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-flag-checkered"></i> تأكيد الإرجاع</button>
         </form>
     <?php endif; ?>

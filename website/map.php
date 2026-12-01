@@ -49,7 +49,9 @@ if (!window.L) {
         groups[g].push([z.lat, z.lng]);
         var icon = L.divIcon({ className: 'kh-pin ' + (z.zone_type === 'bus' || z.zone_type === 'hotel' ? z.zone_type : (z.bookable ? 'ok' : 'off')),
             html: '<span><i style="transform:rotate(45deg);font-style:normal">' + (z.zone_type === 'bus' ? '<i class="fa-solid fa-bus"></i>' : (z.zone_type === 'hotel' ? '<i class="fa-solid fa-hotel"></i>' : (z.bookable ? z.carts_available : '–'))) + '</i></span><b>' + esc(z.zone_name) + '</b>', iconSize: null, iconAnchor: [18, 40] });
-        markers[z.zone_id] = L.marker([z.lat, z.lng], { icon: icon }).addTo(map).bindPopup(
+        markers[z.zone_id] = L.marker([z.lat, z.lng], { icon: icon, title: z.zone_name, alt: z.zone_name, keyboard: true }).addTo(map);
+        markers[z.zone_id].getElement && markers[z.zone_id].getElement() && markers[z.zone_id].getElement().setAttribute('aria-label', z.zone_name);
+        markers[z.zone_id].bindPopup(
             '<b>' + esc(z.zone_name) + '</b><br>' + (z.zone_type === 'hotel' ? 'سلّم العربة هنا لما تخلص' : (z.bookable ? z.carts_available + ' عربة متاحة<br><a href="cart.php?zone=' + z.zone_id + '">احجز من هنا</a>' : esc(z.block_reason))) +
             '<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + z.lat + ',' + z.lng + '">افتح الطريق في الخرائط</a>');
     });

@@ -15,6 +15,10 @@ function nav_link($href, $icon, $label, $page) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#292A27">
+<meta name="description" content="<?php echo e($page_description ?? 'خطوة حاج: احجز عربة مجانية لكبار السن وذوي الإعاقة عند أبواب المسجد الحرام، مع متطوع يدفعها وتسليم في مكانك. موقع وتطبيق بقاعدة بيانات واحدة.'); ?>">
+<meta property="og:title" content="<?php echo e(($page_title ?? '') ? $page_title . ' | خطوة حاج' : 'خطوة حاج'); ?>">
+<meta property="og:description" content="عربات مجانية لكبار السن وذوي الإعاقة عند المسجد الحرام، مع متطوع وتسليم في مكانك.">
+<meta property="og:image" content="<?php echo e(asset('assets/images/logo.png')); ?>">
 <title><?php echo isset($page_title) ? e($page_title) . ' | ' : ''; ?>خطوة حاج</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -49,6 +53,7 @@ try { var a = JSON.parse(localStorage.getItem('kh_a11y') || 'null'), r = documen
         <nav class="main-nav">
             <?php if (is_staff_role($__role)): ?>
                 <?php echo nav_link('ops.php', 'gauge-high', 'لوحة العمليات', $__page); ?>
+                <?php echo nav_link('ops_trips.php', 'route', 'إسناد الرحلات', $__page); ?>
                 <?php if (staff_can($__role, 'support')) echo nav_link('ops_support.php', 'headset', 'رسائل الدعم', $__page); ?>
                 <?php if (staff_can($__role, 'volunteers')) echo nav_link('ops_volunteers.php', 'person-walking-luggage', 'المتطوعين', $__page); ?>
                 <?php if (staff_can($__role, 'staff')) echo nav_link('ops_staff.php', 'id-badge', 'فريق العمل', $__page); ?>
@@ -68,7 +73,7 @@ try { var a = JSON.parse(localStorage.getItem('kh_a11y') || 'null'), r = documen
             <?php else: ?>
                 <?php echo nav_link('index.php', 'house', t('nav_home'), $__page); ?>
                 <?php echo nav_link('carts.php', 'location-dot', t('nav_carts'), $__page); ?>
-                <?php if ($__role === 'pilgrim'): ?><?php echo nav_link('profile.php', 'ticket', t('nav_cart'), $__page); ?><?php endif; ?>
+                <?php if ($__role === 'pilgrim'): ?><?php echo nav_link('profile.php', 'ticket', t('nav_cart'), $__page); ?><?php echo nav_link('assistant.php', 'microphone', 'المساعد الصوتي (تجريبي)', $__page); ?><?php endif; ?>
                 <?php echo nav_link('map.php', 'map-location-dot', t('nav_map'), $__page); ?>
                 <?php echo nav_link('about.php', 'users', t('nav_about'), $__page); ?>
                 <?php echo nav_link('ratings.php', 'star', t('nav_ratings'), $__page); ?>
@@ -97,11 +102,10 @@ try { var a = JSON.parse(localStorage.getItem('kh_a11y') || 'null'), r = documen
 </header>
 
 <button type="button" class="a11y-fab" id="a11yFab" aria-haspopup="dialog" aria-controls="a11yPanel" aria-label="راحتك: تسهيلات لذوي الاحتياجات" onclick="khA11y.toggle()">
-    <img src="<?php echo asset('assets/images/logo.png'); ?>" alt=""><span>راحتك</span></button>
+    <i class="fa-solid fa-universal-access" aria-hidden="true"></i></button>
 <div class="a11y-panel" id="a11yPanel" role="dialog" aria-label="راحتك" hidden>
     <div class="a11y-head"><strong>راحتك أولًا</strong>
         <button type="button" class="drawer-close" aria-label="إغلاق" onclick="khA11y.toggle(false)"><i class="fa-solid fa-xmark"></i></button></div>
-    <p class="muted small-text">اختر اللي يناسبك، ونتذكّره لك.</p>
     <div class="a11y-big">
         <button type="button" id="a11ySizeBtn" onclick="khA11y.cycleSize()"><i class="fa-solid fa-magnifying-glass-plus"></i><span>كبّر لي الخط</span><small id="a11ySizeLbl">عادي</small></button>
         <button type="button" id="a11yRead" onclick="khA11y.readToggle()"><i class="fa-solid fa-volume-high"></i><span>اقرأ لي بصوت</span><small>يقرأ الصفحة</small></button>
@@ -113,7 +117,7 @@ try { var a = JSON.parse(localStorage.getItem('kh_a11y') || 'null'), r = documen
 <div class="talk-big" id="talkCardBig" hidden role="dialog" aria-label="بطاقة التواصل">
     <div class="talk-wrap">
         <div class="talk-top"><strong>بطاقة التواصل</strong><button type="button" class="drawer-close" aria-label="إغلاق" onclick="khA11y.talk(false)"><i class="fa-solid fa-xmark"></i></button></div>
-        <p class="muted">اضغط الصورة وتطلع كبيرة على الشاشة مع الجملة، ورّها للمتطوع.</p>
+        <p class="muted">اضغط الجملة وورّها للمتطوع.</p>
         <?php echo talk_cards(); ?>
         <div class="talk-phrase" id="talkPhrase" hidden onclick="this.hidden=true"></div>
     </div>

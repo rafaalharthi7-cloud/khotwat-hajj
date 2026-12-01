@@ -52,6 +52,9 @@ CREATE TABLE IF NOT EXISTS `DRIVER` (
     sign_language     TINYINT(1)   NOT NULL DEFAULT 0,              -- يعرف لغة الإشارة (يوصله طلب الحاج الأصم أول)
     status            VARCHAR(12)  NOT NULL DEFAULT 'pending',     -- pending | approved | rejected | suspended
     is_online         TINYINT(1)   NOT NULL DEFAULT 0,
+    last_lat          DOUBLE NULL,                                 -- موقع المتطوع الحي من جواله
+    last_lng          DOUBLE NULL,
+    loc_at            DATETIME NULL,
     current_zone_id   INT NULL,
     approved_by       INT NULL,
     approved_at       DATETIME NULL,
@@ -223,6 +226,9 @@ CREATE TABLE IF NOT EXISTS `CART_COLLECTION` (
     to_zone_id     INT NULL,                                        -- المنطقة اللي رجعت لها
     created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     assigned_at    DATETIME NULL,
+    arrived_at     DATETIME NULL,                                   -- المتطوع ضغط «وصلت»
+    escalated_at   DATETIME NULL,                                   -- بعد 5 دقايق بدون قبول: انرسل لكل المتطوعين والفريق
+    left_at        DATETIME NULL,                                   -- بعد 15 دقيقة: الحاج ترك العربة عند النقطة
     done_at        DATETIME NULL,
     CONSTRAINT fk_coll_cart FOREIGN KEY (cart_id) REFERENCES `CART`(cart_id),
     CONSTRAINT fk_coll_zone FOREIGN KEY (from_zone_id) REFERENCES `ZONE`(zone_id),
@@ -327,3 +333,56 @@ CREATE TABLE IF NOT EXISTS `HAJJ_CHECK` (
     CONSTRAINT fk_check_hc FOREIGN KEY (hc_id) REFERENCES `HAJJ_CART`(hc_id) ON DELETE CASCADE
 ) CHARACTER SET utf8mb4;
 
+-- الذكاء الاصطناعي (1): توقع الطلب لكل منطقة بالساعة — يتعلّم من سجل الحجوزات وأوقات الصلاة والموسم
+CREATE TABLE IF NOT EXISTS `DEMAND_FORECAST` (
+    forecast_id         INT AUTO_INCREMENT PRIMARY KEY,
+    zone_id             INT NOT NULL,
+    forecast_hour       DATETIME NOT NULL,                         -- بداية الساعة المتوقعة
+    expected_bookings   DECIMAL(6,2) NOT NULL DEFAULT 0,
+    expected_volunteers DECIMAL(6,2) NOT NULL DEFAULT 0,
+    prayer              VARCHAR(10) NULL,                          -- لو الساعة قريبة من صلاة: fajr | dhuhr | asr | maghrib | isha
+    model_version       VARCHAR(20) NOT NULL,
+    created_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_forecast_zone_hour (zone_id, forecast_hour),
+    CONSTRAINT fk_forecast_zone FOREIGN KEY (zone_id) REFERENCES `ZONE`(zone_id) ON DELETE CASCADE
+) CHARACTER SET utf8mb4;
+
+-- الذكاء الاصطناعي (2): سجل المساعد الصوتي — وش قال الحاج ووش فهم النظام (لتحسين الفهم)
+CREATE TABLE IF NOT EXISTS `ASSISTANT_LOG` (
+    log_id      INT AUTO_INCREMENT PRIMARY KEY,
+    user_id     INT NOT NULL,
+    utterance   VARCHAR(255) NOT NULL,
+    intent      VARCHAR(20) NOT NULL,                              -- book | status | cancel | handover | emergency | help | unknown ...
+    zone_id     INT NULL,
+    created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_assistant_user (user_id),
+    CONSTRAINT fk_assistant_user FOREIGN KEY (user_id) REFERENCES `USER`(user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_assistant_zone FOREIGN KEY (zone_id) REFERENCES `ZONE`(zone_id) ON DELETE SET NULL
+) CHARACTER SET utf8mb4;
+
+-- إسناد الرحلة: المتطوع + العربة + الحاج، مع وقت كل مرحلة (مثل تطبيقات التوصيل)
+-- accepted → cart_assigned (مسح QR العربة) → met (مسح رمز الحاج) → ended (إنهاء الرحلة) → closed (العربة رجعت لمنطقة)
+CREATE TABLE IF NOT EXISTS `TRIP_ASSIGNMENT` (
+    assignment_id    INT AUTO_INCREMENT PRIMARY KEY,
+    booking_id       INT NOT NULL,
+    driver_id        INT NOT NULL,                                 -- المتطوع المسؤول
+    pilgrim_id       INT NOT NULL,                                 -- الحاج
+    cart_id          INT NULL,                                     -- العربة اللي مسحها المتطوع
+    stage            VARCHAR(16) NOT NULL DEFAULT 'accepted',
+    accepted_at      DATETIME NULL,
+    cart_assigned_at DATETIME NULL,
+    met_at           DATETIME NULL,
+    ended_at         DATETIME NULL,
+    ended_by         INT NULL,
+    end_lat          DOUBLE NULL,
+    end_lng          DOUBLE NULL,
+    closed_at        DATETIME NULL,
+    return_zone_id   INT NULL,                                     -- وين رجعت العربة
+    UNIQUE KEY uq_trip_booking (booking_id),
+    INDEX idx_trip_driver (driver_id),
+    CONSTRAINT fk_trip_booking FOREIGN KEY (booking_id) REFERENCES `BOOKING`(booking_id) ON DELETE CASCADE,
+    CONSTRAINT fk_trip_driver  FOREIGN KEY (driver_id)  REFERENCES `USER`(user_id),
+    CONSTRAINT fk_trip_pilgrim FOREIGN KEY (pilgrim_id) REFERENCES `USER`(user_id),
+    CONSTRAINT fk_trip_cart    FOREIGN KEY (cart_id)    REFERENCES `CART`(cart_id) ON DELETE SET NULL,
+    CONSTRAINT fk_trip_zone    FOREIGN KEY (return_zone_id) REFERENCES `ZONE`(zone_id) ON DELETE SET NULL
+) CHARACTER SET utf8mb4;

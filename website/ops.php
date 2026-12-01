@@ -11,11 +11,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         [$ok, $msg] = staff_resolve_booking($me, (int)$_POST['booking_id'], $a, (int)($_POST['zone_id'] ?? 0), $_POST['condition'] ?? 'good', $_POST['note'] ?? null);
     } elseif ($a === 'maint_on' || $a === 'maint_off') {
         [$ok, $msg] = staff_cart_maintenance($me, (int)$_POST['cart_id'], $a === 'maint_on', trim($_POST['note'] ?? '') ?: null);
+    } elseif ($a === 'apply_forecast') {
+        [$ok, $msg] = forecast_apply($me);
     } else { $ok = false; $msg = 'إجراء غير صحيح.'; }
     flash($msg, $ok ? 'success' : 'error');
     redirect('ops.php');
 }
 $d = ops_dashboard($me);
+$fc = demand_forecast_board();
 $zones = array_filter(zone_overview(), function ($z) { return $z['status'] !== 'closed'; });
 $page_title = 'مركز العمليات';
 require_once 'includes/header.php';
@@ -50,6 +53,33 @@ function contact_block(array $b) {
     <?php if (staff_can($me['role'], 'support')): ?><a class="kpi link" href="ops_support.php"><span>رسائل دعم جديدة</span><strong><?php echo $d['new_support']; ?></strong></a><?php endif; ?>
 </div>
 
+
+<section class="ops-section">
+    <h2 class="section-title small"><i class="fa-solid fa-brain"></i> توقع الطلب <span class="badge-ai">ذكاء اصطناعي</span></h2>
+    <div class="form-card">
+        <div class="ai-meta">
+            <?php if ($fc['next_prayer']): ?><span><i class="fa-solid fa-mosque"></i> الصلاة القادمة: <strong><?php echo e($fc['next_prayer'][0]); ?> <?php echo e($fc['next_prayer'][1]); ?></strong></span><?php endif; ?>
+            <span><i class="fa-solid fa-database"></i> تعلّم من <strong><?php echo (int)$fc['trained_on']; ?></strong> حجز</span>
+            <span><i class="fa-solid fa-bullseye"></i> دقة التوقع: <strong><?php echo $fc['accuracy'] === null ? 'تُحسب بعد تجمّع بيانات كافية' : $fc['accuracy'] . '%'; ?></strong></span>
+            <?php if ($fc['ramadan']): ?><span class="gold"><i class="fa-solid fa-moon"></i> موسم رمضان</span><?php endif; ?>
+        </div>
+        <div class="table-wrap"><table class="data-table stack">
+            <thead><tr><th>المنطقة</th><th>متاحة الآن</th><th>الطلب المتوقع (3 ساعات)</th><th>متطوعين مطلوبين</th><th>المطلوب</th><th>الحالة</th></tr></thead>
+            <tbody>
+            <?php foreach (array_slice($fc['zones'], 0, 10) as $z): ?>
+                <tr><td><?php echo e($z['zone_name']); ?></td><td><?php echo $z['available']; ?></td><td><?php echo $z['expected_3h']; ?></td><td><?php echo $z['volunteers_3h']; ?></td><td><?php echo $z['recommended']; ?></td>
+                    <td><?php echo $z['gap'] < 0 ? '<span class="text-red">نقص ' . (-$z['gap']) . '</span>' : ($z['gap'] > 2 ? '<span class="muted">فائض ' . $z['gap'] . '</span>' : '<span class="text-green">مناسب</span>'); ?></td></tr>
+            <?php endforeach; ?>
+            </tbody></table></div>
+        <?php if ($fc['moves']): ?>
+            <h3 style="font-size:1rem;margin:14px 0 6px">التوصيات</h3>
+            <ul class="ai-moves"><?php foreach ($fc['moves'] as $m): ?><li>انقل <strong><?php echo $m['count']; ?></strong> عربة من <?php echo e($m['from']); ?> إلى <strong><?php echo e($m['to']); ?></strong></li><?php endforeach; ?></ul>
+            <?php if (staff_can($me['role'], 'fleet')): ?><form method="POST"><?php echo csrf_field(); ?><button name="action" value="apply_forecast" class="btn btn-primary"><i class="fa-solid fa-wand-magic-sparkles"></i> طبّق التوزيع الذكي</button></form><?php endif; ?>
+        <?php else: ?><p class="text-green" style="margin:10px 0 0"><i class="fa-solid fa-circle-check"></i> توزيع العربات مناسب للطلب المتوقع.</p><?php endif; ?>
+    </div>
+</section>
+<style>.badge-ai{font-size:.7rem;background:var(--gold,#b8893c);color:#fff;border-radius:999px;padding:2px 10px;vertical-align:middle}.ai-meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:10px;color:var(--muted,#6b6b6b)}.ai-moves{margin:0 0 10px;padding-inline-start:18px;line-height:1.9}</style>
+
 <section class="ops-section">
     <h2 class="section-title small danger"><i class="fa-solid fa-triangle-exclamation"></i> عربات لم تُسلَّم (<?php echo count($d['overdue']); ?>)</h2>
     <?php if (!$d['overdue']): ?><div class="form-card empty-state slim"><i class="fa-solid fa-circle-check text-green"></i><p>كل العربات مُسلَّمة في وقتها.</p></div><?php endif; ?>
@@ -69,7 +99,7 @@ function contact_block(array $b) {
                     <select name="zone_id" class="form-control"><?php foreach ($zones as $z): ?><option value="<?php echo (int)$z['zone_id']; ?>" <?php echo (int)$z['zone_id'] === (int)$b['zone_id'] ? 'selected' : ''; ?>>رجعت إلى: <?php echo e($z['zone_name']); ?></option><?php endforeach; ?></select>
                     <?php endif; ?>
                     <select name="condition" class="form-control"><option value="good">العربة سليمة</option><option value="damaged">فيها عطل → صيانة</option></select>
-                    <input name="note" class="form-control" placeholder="ملاحظة (اختياري)" maxlength="255">
+                    <input type="text" name="note" class="form-control" placeholder="ملاحظة (اختياري)" maxlength="255">
                     <div class="btn-row">
                         <button name="action" value="recovered" class="btn btn-primary"><i class="fa-solid fa-check"></i> تم استلام العربة</button>
                         <button name="action" value="lost" class="btn btn-outline text-red" onclick="return confirm('تسجيل العربة كمفقودة؟');">مفقودة</button>
@@ -123,7 +153,7 @@ function contact_block(array $b) {
     <?php if ($canMaint): ?><form method="POST" class="form-card inline-form">
         <?php echo csrf_field(); ?><input type="hidden" name="action" value="maint_on">
         <input name="cart_id" type="number" min="1" class="form-control" placeholder="رقم العربة" required>
-        <input name="note" class="form-control" placeholder="سبب الصيانة" maxlength="255" required>
+        <input type="text" name="note" class="form-control" placeholder="سبب الصيانة" maxlength="255" required>
         <button class="btn btn-outline">تحويل للصيانة</button>
     </form><?php endif; ?>
     <?php foreach ($d['maintenance'] as $c): ?>

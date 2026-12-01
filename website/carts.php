@@ -39,7 +39,7 @@ if (hajj_season()['active']) echo show_alert('في موسم الحج خدمة خ
 .kz-opt.sel{border-color:var(--primary);background:var(--primary-light);}
 .kz-opt.sel .kz-dot{background:var(--bg);border:2px solid var(--primary);color:var(--primary);}
 .kz-opt.off{opacity:.55;cursor:not-allowed;}
-.kz-opt small{display:block;font-weight:400;font-size:.8rem;color:#B5483D;}
+.kz-opt small{display:block;font-weight:400;font-size:.8rem;color:#9E3B31;}
 .kz-how{background:var(--soft);border-radius:18px;padding:16px;margin:18px 0;}
 .kz-how h4{display:flex;align-items:center;gap:8px;margin-bottom:6px;color:var(--text);}
 .kz-how h4 i{color:var(--primary);}

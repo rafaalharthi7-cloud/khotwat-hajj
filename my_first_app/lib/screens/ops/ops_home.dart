@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 
 import '../../api.dart';
+import 'forecast_card.dart';
 import '../../models.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -44,7 +45,8 @@ class _OpsHomeState extends State<OpsHome> {
           IconButton(icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()))),
         ],
       ),
-      body: IndexedStack(index: tab, children: [for (final p in pages) p.$3]),
+      // الصفحات المخفية ما تاخذ التركيز (يمنع خطأ ترتيب التركيز في نسخة الويب)
+      body: IndexedStack(index: tab, children: [for (var i = 0; i < pages.length; i++) ExcludeFocus(excluding: i != tab, child: pages[i].$3)]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => tab = i),
@@ -108,6 +110,8 @@ class _OpsDashboardViewState extends State<OpsDashboardView> {
                 if (Api.I.user?.can('support') ?? false) _kpi('رسائل دعم جديدة', d.newSupport, AppTheme.primaryColor),
               ],
             ),
+            const SizedBox(height: 12),
+            const ForecastCard(),
             SectionTitle('عربات لم تُسلَّم (${d.overdue.length})', icon: Icons.warning_amber_rounded, color: AppTheme.red),
             if (d.overdue.isEmpty) const EmptyState(icon: Icons.check_circle_outline, text: 'كل العربات مُسلَّمة في وقتها.'),
             for (final b in d.overdue) _overdueCard(b, zones),

@@ -45,6 +45,12 @@ erDiagram
     HAJJ_VOLUNTEER ||--o{ HAJJ_CART : "مسؤول عنها"
     HAJJ_CART ||--o{ HAJJ_CHECK : "التفقّد اليومي"
     USER ||--o{ SUPPORT_MESSAGE : "يرد (موظف الدعم)"
+    BOOKING ||--o| TRIP_ASSIGNMENT : "إسناد الرحلة"
+    USER ||--o{ TRIP_ASSIGNMENT : "المتطوع / الحاج"
+    CART ||--o{ TRIP_ASSIGNMENT : "العربة الممسوحة"
+    ZONE ||--o{ DEMAND_FORECAST : "توقع الطلب (ذكاء اصطناعي)"
+    USER ||--o{ ASSISTANT_LOG : "يكلّم المساعد الصوتي"
+    ZONE ||--o{ ASSISTANT_LOG : "المنطقة المطلوبة"
 
     USER {
         int user_id PK
@@ -75,6 +81,9 @@ erDiagram
         int current_zone_id FK
         int approved_by FK
         datetime approved_at
+        double last_lat
+        double last_lng
+        datetime loc_at
     }
     STAFF {
         int staff_id PK,FK "USER.user_id"
@@ -201,6 +210,9 @@ erDiagram
         timestamp created_at
         datetime assigned_at
         datetime done_at
+        datetime arrived_at
+        datetime escalated_at
+        datetime left_at
     }
     CAMPAIGN {
         int campaign_id PK,FK "USER.user_id"
@@ -263,6 +275,39 @@ erDiagram
         char k PK "بريد + IP (مشفّر)"
         int attempts "5 محاولات خطأ = إيقاف 15 دقيقة"
         datetime last_at
+    }
+    DEMAND_FORECAST {
+        int forecast_id PK
+        int zone_id FK
+        datetime forecast_hour
+        decimal expected_bookings
+        decimal expected_volunteers
+        varchar prayer
+        varchar model_version
+        timestamp created_at
+    }
+    ASSISTANT_LOG {
+        int log_id PK
+        int user_id FK
+        varchar utterance
+        varchar intent
+        int zone_id FK
+        timestamp created_at
+    }
+    TRIP_ASSIGNMENT {
+        int assignment_id PK
+        int booking_id FK "UK"
+        int driver_id FK
+        int pilgrim_id FK
+        int cart_id FK
+        varchar stage "accepted | cart_assigned | met | ended | closed"
+        datetime accepted_at
+        datetime cart_assigned_at
+        datetime met_at
+        datetime ended_at
+        int ended_by FK
+        datetime closed_at
+        int return_zone_id FK
     }
 ```
 

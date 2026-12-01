@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart' hide Text;
+import 'package:geolocator/geolocator.dart';
 
 import '../../api.dart';
 import '../../models.dart';
@@ -76,6 +77,21 @@ class _DriverHomeState extends State<DriverHome> {
     final (d, _) = await future!;
     zoneChoice ??= d.currentZoneId;
     _alertNew(d);
+    if (d.isOnline) _sendLocation();
+  }
+
+  /// موقع المتطوع الحي: يوصل طلب التسليم للأقرب فعليًا (مو للباب اللي اختاره بس)
+  DateTime? _lastLoc;
+  Future<void> _sendLocation() async {
+    if (_lastLoc != null && DateTime.now().difference(_lastLoc!) < const Duration(seconds: 50)) return;
+    _lastLoc = DateTime.now();
+    try {
+      var p = await Geolocator.checkPermission();
+      if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
+      if (p == LocationPermission.denied || p == LocationPermission.deniedForever) return;
+      final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(timeLimit: Duration(seconds: 10)));
+      await Api.I.driverAction('location', {'lat': pos.latitude, 'lng': pos.longitude});
+    } catch (_) {}
   }
 
   Future<void> _act(String action, [Map<String, dynamic> extra = const {}]) async {
@@ -110,6 +126,10 @@ class _DriverHomeState extends State<DriverHome> {
             if (c.lat != null) InfoRow('موقع الحاج', 'افتح الطريق', onTap: () => openDirections(c.lat!, c.lng!)),
             if (c.hotelName != null) InfoRow('فندقه (احتياط)', c.hotelName!, onTap: c.hotelLat == null ? null : () => openDirections(c.hotelLat!, c.hotelLng!)),
             const SizedBox(height: 8),
+            if (!c.arrived) ...[
+              CustomButton(text: 'وصلت لمكان الحاج', icon: Icons.location_on, outlined: true, loading: busy, onPressed: () => _act('collect_arrive', {'collection_id': c.id})),
+              const SizedBox(height: 8),
+            ],
             CustomButton(text: 'امسح QR العربة (استلمتها)', icon: Icons.qr_code_scanner, loading: busy, onPressed: () => _finishCollection(c)),
             const Text('الحاج ما يمشي لين تمسح QR الملصق على العربة.', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 12)),
             TextButton(onPressed: busy ? null : () => _act('collect_release', {'collection_id': c.id}), child: const Text('اعتذار عن المهمة')),
@@ -202,15 +222,9 @@ class _DriverHomeState extends State<DriverHome> {
                             if (task.renter!.bloodType != null) InfoRow('فصيلة الدم', task.renter!.bloodType!),
                             for (final c in task.renter!.emergencyContacts) InfoRow('طوارئ: ${c.label}', c.phone, onTap: () => callPhone(c.phone)),
                           ],
-                          const SizedBox(height: 8),
-                          CustomButton(
-                            text: task.status == 'pending_pickup' ? 'استلام العربة (مسح QR)' : 'إرجاع العربة (مسح QR)',
-                            icon: Icons.qr_code_scanner,
-                            onPressed: () async {
-                              await Navigator.push(context, MaterialPageRoute(builder: (_) => TicketScreen(bookingId: task.id)));
-                              _load();
-                            },
-                          ),
+                          if (task.trip != null) ...[const SizedBox(height: 12), TripSteps(task.trip!)],
+                          const SizedBox(height: 12),
+                          ..._tripActions(task),
                         ]),
                       ),
                     ],
@@ -261,6 +275,46 @@ class _DriverHomeState extends State<DriverHome> {
           ],
         ),
       );
+
+  /// أزرار مراحل الرحلة: مسح QR العربة ← مسح رمز الحاج ← إنهاء الرحلة ← إرجاع العربة لمنطقة
+  List<Widget> _tripActions(Booking task) {
+    final stage = task.trip?.stage;
+    Future<void> scan(String action, String title) async {
+      final code = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => ScanScreen(title: title)));
+      if (code != null) await _act(action, {'code': code});
+    }
+    if (stage == 'accepted') {
+      return [
+        Text('${tr('النظام أسند لك العربة')} #${task.trip?.cartId ?? task.cartId} ${tr('في')} «${task.zoneName}»${tr('. روح لها وامسح الـ QR الملصق عليها عشان تأكد استلامها.')}', style: const TextStyle(color: AppTheme.muted)),
+        const SizedBox(height: 8),
+        CustomButton(text: 'امسح QR العربة', icon: Icons.qr_code_scanner, onPressed: () => scan('trip_cart', tr('امسح QR العربة'))),
+      ];
+    }
+    if (stage == 'cart_assigned') {
+      return [
+        const Text('لما توصل للحاج، اطلب منه يفتح تذكرته وامسح «رمز الحاج».', style: TextStyle(color: AppTheme.muted)),
+        const SizedBox(height: 8),
+        CustomButton(text: 'امسح رمز الحاج', icon: Icons.qr_code_2, onPressed: () => scan('trip_meet', tr('امسح رمز الحاج'))),
+      ];
+    }
+    if (stage == 'met') {
+      return [
+        Text('${tr('لما توصّل الحاج لوجهته')}${task.dropoffLabel != null ? ' (${task.dropoffLabel})' : ''}${tr('، أنهِ الرحلة.')}', style: const TextStyle(color: AppTheme.muted)),
+        const SizedBox(height: 8),
+        CustomButton(text: 'إنهاء الرحلة', icon: Icons.flag, onPressed: () => _act('trip_end')),
+      ];
+    }
+    return [
+      CustomButton(
+        text: task.status == 'pending_pickup' ? 'استلام العربة (مسح QR)' : 'رجّع العربة لأقرب منطقة (مسح QR)',
+        icon: Icons.qr_code_scanner,
+        onPressed: () async {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => TicketScreen(bookingId: task.id)));
+          _load();
+        },
+      ),
+    ];
+  }
 
   Widget _availability(DriverDashboard d, List<Zone> zones) {
     if (d.isOnline) {

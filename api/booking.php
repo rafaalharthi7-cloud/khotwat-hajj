@@ -20,6 +20,7 @@ switch ($in['action'] ?? '') {
     case 'return':         $r = return_cart($u['user_id'], $id, $in['code'] ?? '', $in['condition'] ?? 'good', $in['note'] ?? null); break;
     case 'sos':            $r = booking_sos($u['user_id'], $id, $in['lat'] ?? null, $in['lng'] ?? null, $in['note'] ?? null); break;
     case 'handover':       $r = handover_here($u['user_id'], $id, $in['lat'] ?? null, $in['lng'] ?? null, $in['condition'] ?? 'good', $in['note'] ?? null); break;
+    case 'handover_leave':   $r = handover_leave($u['user_id'], $id); break;
     case 'cancel':         $r = cancel_booking($u['user_id'], $id); break;
     case 'request_driver': $r = request_driver($u['user_id'], $id); break;
     case 'rate':           $r = rate_booking($u['user_id'], $id, $in['stars'] ?? 5, $in['comment'] ?? null, $in['driver_stars'] ?? null); break;

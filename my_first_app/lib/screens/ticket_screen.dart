@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart' hide Text;
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../a11y.dart';
@@ -45,7 +46,7 @@ class _TicketScreenState extends State<TicketScreen> {
       AppA11y.I.speak(_speech(b));
     }
     _poll?.cancel();
-    if (b?.status == 'handover') _poll = Timer(const Duration(seconds: 20), () => mounted ? _load() : null);
+    if (b?.status == 'handover' || (b?.tripOn ?? false) || b?.trip?.stage == 'searching') _poll = Timer(const Duration(seconds: 20), () => mounted ? _load() : null);
   }
 
   @override
@@ -139,6 +140,39 @@ class _TicketScreenState extends State<TicketScreen> {
     return Scaffold(appBar: AppBar(title: const Text('تذكرة الحجز')), body: body);
   }
 
+  /// رحلتك مع المتطوع: المراحل + رمز الحاج (QR) يوريه للمتطوع لما يوصل
+  Widget _tripCard(Booking b, bool isRenter) {
+    final t = b.trip!;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: AppTheme.soft, borderRadius: BorderRadius.circular(16)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('${tr('رحلتك مع المتطوع')}${t.driverName != null ? ': ${t.driverName}' : ''}', style: const TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 10),
+        TripSteps(t),
+        if (isRenter && t.stage == 'searching') ...[
+          const SizedBox(height: 12),
+          Text('${tr('نبحث لك عن أقرب متطوع. العربة')} #${b.cartId} ${tr('محجوزة لك في')} ${b.zoneName}${tr('، وبيوصلك تنبيه أول ما يقبل متطوع طلبك.')}',
+              textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted)),
+        ],
+        if (isRenter && (t.stage == 'accepted' || t.stage == 'cart_assigned') && b.pilgrimCode != null) ...[
+          const SizedBox(height: 12),
+          Text(t.stage == 'accepted' ? '${tr('تم قبول طلبك، وانسندت للمتطوع العربة')} #${t.cartId} ${tr('من')} ${b.zoneName}${tr('، وما تحتاج تمسح شي.')}' : '${tr('المتطوع جايك بالعربة')} #${t.cartId}${tr('. لما يوصل وريه هذا الرمز.')}',
+              textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted)),
+          const SizedBox(height: 8),
+          Center(child: Container(color: Colors.white, padding: const EdgeInsets.all(8), child: QrImageView(data: b.pilgrimCode!, size: 170))),
+          Text('${tr('رمز الحاج')}: ${b.pilgrimCode}', textAlign: TextAlign.center, textDirection: TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+        ],
+        if (isRenter && t.stage == 'met') ...[const SizedBox(height: 10), const Text('المتطوع معك. لما توصل وجهتك هو اللي ينهي الرحلة ويرجّع العربة.', textAlign: TextAlign.center)],
+        if (isRenter && (t.stage == 'ended' || t.stage == 'closed')) ...[
+          const SizedBox(height: 10),
+          const Text('وصلت بالسلامة. المتطوع يرجّع العربة.', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.primaryColor, fontWeight: FontWeight.bold)),
+        ],
+      ]),
+    );
+  }
+
   Widget _ticket(Booking b, bool rated) {
     final isRenter = !isDriver;
     return Container(
@@ -188,9 +222,18 @@ class _TicketScreenState extends State<TicketScreen> {
                 ),
             ]),
             const SizedBox(height: 10),
-            ..._statusSection(b),
-            if (b.status == 'active' || b.status == 'overdue') _HandoverBox(booking: b, busy: busy, onHandOver: () => _handover(b)),
-            if (b.isOpen) ...[
+            if (b.trip != null) _tripCard(b, isRenter),
+            // رحلة مع متطوع: المتطوع هو اللي يمسح ويسلّم، فالحاج ما يحتاج أزرار الاستلام والتسليم
+            if (!(b.tripOn && isRenter)) ..._statusSection(b),
+            if (!(b.tripOn && isRenter) && (b.status == 'active' || b.status == 'overdue')) _HandoverBox(booking: b, busy: busy, onHandOver: () => _handover(b)),
+            if (b.tripOn && isRenter && b.status == 'pending_pickup')
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(foregroundColor: AppTheme.red, side: const BorderSide(color: AppTheme.red, width: 1.5), minimumSize: const Size.fromHeight(48)),
+                icon: const Icon(Icons.close),
+                label: const Text('إلغاء الحجز'),
+                onPressed: busy ? null : () => _do(b, 'cancel'),
+              ),
+            if (b.isOpen && !(b.tripOn && isRenter)) ...[
               const SizedBox(height: 12),
               Row(children: [
                 Expanded(
@@ -237,7 +280,7 @@ class _TicketScreenState extends State<TicketScreen> {
             ],
             if (isRenter && (b.isOpen || b.status == 'handover')) _sosButton(b),
             if (isRenter) ..._driverSection(b),
-            if (isRenter && b.status == 'completed' && !rated) _rateBox(b),
+            if (isRenter && (b.status == 'completed' || b.trip?.stage == 'ended' || b.trip?.stage == 'closed') && !rated) _rateBox(b),
           ]),
         ),
       ]),
@@ -286,24 +329,33 @@ class _TicketScreenState extends State<TicketScreen> {
       case 'overdue':
         return [const Notice('مرّت المهلة ولم تُسلَّم العربة. سلّمها في مكانك بزر «أبي أسلّم العربة هنا» أو رجّعها لأي باب حرم، وفريق خطوة حاج بيتواصل معك.', error: true)];
       case 'handover':
+        final h = b.handover;
         return [
           Container(
             padding: const EdgeInsets.all(16),
             margin: const EdgeInsets.only(bottom: 10),
             decoration: BoxDecoration(color: AppTheme.goldLight, borderRadius: BorderRadius.circular(18)),
-            child: Column(children: [
-              const Icon(Icons.hourglass_top, color: AppTheme.secondaryColor, size: 34),
-              const SizedBox(height: 6),
-              const Text('انتظر عند العربة لين يوصل المتطوع', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16), textAlign: TextAlign.center),
-              const SizedBox(height: 4),
-              const Text('لا تترك العربة. أول ما يستلمها المتطوع ويمسح QR العربة ينقفل الحجز وتقدر تمشي.',
-                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, height: 1.6)),
-              const SizedBox(height: 8),
-              if (b.collectionDriverName != null)
-                InfoRow('المتطوع الجاي', '${b.collectionDriverName} ${b.collectionDriverPhone ?? ''}',
-                    onTap: b.collectionDriverPhone == null ? null : () => callPhone(b.collectionDriverPhone!))
-              else
-                const Text('نبحث عن أقرب متطوع…', style: TextStyle(color: AppTheme.muted)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('تسليم العربة في مكانك', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16), textAlign: TextAlign.center),
+              const SizedBox(height: 10),
+              if (h != null) HandoverSteps(h),
+              const SizedBox(height: 10),
+              if (h == null || h.stage == 'searching')
+                const Text('أرسلنا طلبك لأقرب المتطوعين. انتظر عند العربة.', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted))
+              else if (b.collectionDriverName != null) ...[
+                InfoRow(h.stage == 'arrived' ? 'المتطوع عندك' : 'المتطوع الجاي', '${b.collectionDriverName} ${b.collectionDriverPhone ?? ''}',
+                    onTap: b.collectionDriverPhone == null ? null : () => callPhone(b.collectionDriverPhone!)),
+                if (h.stage == 'on_way' && h.etaMin != null) InfoRow('يوصل خلال', '~${h.etaMin} ${tr('دقيقة')}'),
+              ],
+              if (h != null && h.canLeave) ...[
+                const SizedBox(height: 8),
+                Text('${tr('مرّت')} ${h.maxWaitMin} ${tr('دقيقة. لو ما وصل المتطوع تقدر تترك العربة عند النقطة، وفريق خطوة حاج يتابعها.')}',
+                    textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.red)),
+                const SizedBox(height: 6),
+                CustomButton(text: 'ما وصل المتطوع: أترك العربة عند النقطة', icon: Icons.directions_walk, outlined: true, loading: busy, onPressed: () => _do(b, 'handover_leave')),
+              ] else if (h != null)
+                Text('${tr('أقصى انتظار')} ${h.maxWaitMin} ${tr('دقيقة. لو ما وصل أحد تقدر تترك العربة بعد')} ${(h.leaveInSeconds / 60).ceil()} ${tr('دقيقة')}.',
+                    textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
             ]),
           ),
         ];

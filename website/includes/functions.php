@@ -197,6 +197,35 @@ function save_user_photo($field = 'photo') {
     return ['assets/uploads/' . $new, null];
 }
 
+// مراحل تسليم العربة في مكان الحاج (مثل تطبيقات التوصيل)
+function handover_steps_html($h) {
+    if (!$h) return '';
+    $steps = [['searching', 'magnifying-glass', 'نبحث عن متطوع', 'created_at'], ['on_way', 'person-walking-arrow-right', 'المتطوع في الطريق', 'assigned_at'],
+              ['arrived', 'handshake', 'وصل المتطوع', 'arrived_at'], ['collected', 'box-archive', $h['stage'] === 'left' ? 'تُركت عند النقطة' : 'تم استلام العربة', 'done_at']];
+    $out = '<ol class="trip-steps four">';
+    foreach ($steps as $i => [$k, $icon, $label, $tk]) {
+        $state = $h['step'] > $i + 1 || in_array($h['stage'], ['collected', 'left'], true) ? 'done' : ($h['step'] === $i + 1 ? 'on' : '');
+        $out .= '<li class="' . $state . '"><span><i class="fa-solid fa-' . $icon . '"></i></span><b>' . e($label) . '</b>' . (!empty($h[$tk]) ? '<small>' . e(date('H:i', strtotime($h[$tk]))) . '</small>' : '') . '</li>';
+    }
+    return $out . '</ol>';
+}
+
+// مراحل الرحلة مع المتطوع (مثل تطبيقات التوصيل) — تظهر للحاج والمتطوع والفريق
+function trip_steps_html($trip) {
+    if (!$trip) return '';
+    $steps = [['searching', 'magnifying-glass', 'البحث عن متطوع'], ['accepted', 'user-check', 'تم قبول طلبك'],
+              ['cart_assigned', 'person-walking-arrow-right', 'استلم العربة' . ($trip['cart_id'] ? ' #' . (int)$trip['cart_id'] : '') . ' وفي الطريق'],
+              ['met', 'handshake', 'وصل لك'], ['ended', 'flag-checkered', 'انتهت الرحلة']];
+    if ($trip['stage'] === 'cancelled') return '<div class="trip-steps cancelled"><i class="fa-solid fa-ban"></i> أُلغيت الرحلة</div>';
+    $h = '<ol class="trip-steps">';
+    foreach ($steps as $i => [$k, $icon, $label]) {
+        $state = $trip['step'] > $i + 1 || $trip['stage'] === 'closed' ? 'done' : ($trip['step'] === $i + 1 ? 'on' : '');
+        $time = $k === 'searching' ? null : $trip[$k === 'cart_assigned' ? 'cart_assigned_at' : ($k === 'met' ? 'met_at' : ($k === 'ended' ? 'ended_at' : 'accepted_at'))];
+        $h .= '<li class="' . $state . '"><span><i class="fa-solid fa-' . $icon . '"></i></span><b>' . e($label) . '</b>' . ($time ? '<small>' . e(date('H:i', strtotime($time))) . '</small>' : '') . '</li>';
+    }
+    return $h . '</ol>';
+}
+
 // رابط أساس الموقع (يُستخدم داخل QR المناطق)
 function site_base_url() {
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
@@ -216,7 +245,7 @@ function condition_fields(array $v) {
        . '<small class="muted">تظهر للمتطوع اللي يساعدك ولفريق العمليات فقط، عشان يخدمونك صح.</small></div>'
        . '<div id="condBox" ' . ($has ? '' : 'hidden') . '><div class="grid-2"><div class="form-group"><label>نوع الحالة</label><select name="condition_type" id="condType" class="form-control" onchange="khCondType()"><option value="">اختر</option>';
     foreach (condition_types() as $c) $o .= '<option ' . (($v['condition_type'] ?? '') === $c ? 'selected' : '') . '>' . e($c) . '</option>';
-    $o .= '</select></div><div class="form-group"><label>فصيلة الدم</label><select name="blood_type" class="form-control"><option value="">غير معروفة</option>';
+    $o .= '</select></div><div class="form-group"><label for="fun_blood_type_3">فصيلة الدم</label><select id="fun_blood_type_3" name="blood_type" class="form-control"><option value="">غير معروفة</option>';
     foreach (blood_types() as $b) $o .= '<option ' . (($v['blood_type'] ?? '') === $b ? 'selected' : '') . '>' . e($b) . '</option>';
     $o .= '</select></div></div><div class="form-group"><label id="condNoteLabel">شرح الحالة (اختياري)</label>'
        . '<textarea name="condition_note" id="condNote" class="form-control" rows="2" maxlength="255" placeholder="مثال: أحتاج أستريح كل ربع ساعة، أو عندي حساسية من…">' . e($v['condition_note'] ?? '') . '</textarea></div></div>'

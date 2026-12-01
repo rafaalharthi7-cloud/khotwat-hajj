@@ -21,6 +21,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     'expired': Icons.timer_off_outlined,
     'driver': Icons.volunteer_activism,
     'driver_request': Icons.notifications_active,
+    'trip': Icons.route,
     'volunteer': Icons.how_to_reg,
     'maintenance': Icons.build,
     'returned': Icons.assignment_return,

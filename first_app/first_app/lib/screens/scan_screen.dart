@@ -24,7 +24,7 @@ class _ScanScreenState extends State<ScanScreen> {
   void _finish(String? code) {
     if (done) return;
     if (code == null) {
-      showMsg(context, 'هذا مو QR منطقة من خطوة حاج.', error: true);
+      showMsg(context, 'هذا مو QR من خطوة حاج.', error: true);
       return;
     }
     done = true;
@@ -99,5 +99,5 @@ class _ScanScreenState extends State<ScanScreen> {
 
 /// استخراج كود المنطقة من نص الـ QR (رابط كامل أو كود)
 class ScanScreenCode {
-  static String? extract(String raw) => RegExp(r'K[ZC][0-9A-Z]{4,18}', caseSensitive: false).firstMatch(raw)?.group(0)?.toUpperCase();
+  static String? extract(String raw) => RegExp(r'K[ZCP][0-9A-Z]{4,18}', caseSensitive: false).firstMatch(raw)?.group(0)?.toUpperCase();
 }

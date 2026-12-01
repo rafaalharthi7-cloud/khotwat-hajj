@@ -4,7 +4,7 @@
 // المصدر الوحيد للجداول: database/schema.sql
 // الرقم SCHEMA_VERSION محفوظ في جدول APP_META، فالترقية تنفّذ مرة وحدة لكل قاعدة.
 // =====================================================================
-const SCHEMA_VERSION = '2026.11.17';
+const SCHEMA_VERSION = '2026.12.01b';
 
 function ensure_schema($conn) {
     static $done = false;
@@ -33,7 +33,7 @@ function ensure_schema($conn) {
 // جداول من نسخة قديمة فيها ربط (Foreign Key) على جداول ما عادت مستخدمة (مثل USERS بدل USER) → نشيله
 function drop_stale_foreign_keys($conn) {
     $ours = ['USER', 'ZONE', 'CART', 'BOOKING', 'DRIVER', 'STAFF', 'CART_RETURN', 'DRIVER_REQUEST', 'NOTIFICATION', 'API_TOKEN',
-             'SUPPORT_MESSAGE', 'RATING', 'LOGIN_ATTEMPT', 'APP_META', 'EMERGENCY_CONTACT', 'CART_COLLECTION', 'CAMPAIGN', 'HAJJ_VOLUNTEER', 'HAJJ_REQUEST', 'HAJJ_CART', 'HAJJ_CHECK'];
+             'SUPPORT_MESSAGE', 'RATING', 'LOGIN_ATTEMPT', 'APP_META', 'EMERGENCY_CONTACT', 'CART_COLLECTION', 'CAMPAIGN', 'HAJJ_VOLUNTEER', 'HAJJ_REQUEST', 'HAJJ_CART', 'HAJJ_CHECK', 'DEMAND_FORECAST', 'ASSISTANT_LOG', 'TRIP_ASSIGNMENT'];
     try {
         $r = $conn->query("SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS
                            WHERE CONSTRAINT_SCHEMA = DATABASE()");
@@ -111,7 +111,8 @@ function add_missing_columns($conn) {
         // المتطوعين القدامى يعتبرون معتمدين؛ الجدد pending (يتغير الافتراضي تحت)
         'DRIVER' => ['organization_name' => "VARCHAR(150) NULL", 'national_id' => "VARCHAR(20) NULL", 'sign_language' => "TINYINT(1) NOT NULL DEFAULT 0",
                      'status' => "VARCHAR(12) NOT NULL DEFAULT 'approved'", 'is_online' => "TINYINT(1) NOT NULL DEFAULT 0",
-                     'current_zone_id' => "INT NULL", 'approved_by' => "INT NULL", 'approved_at' => "DATETIME NULL"],
+                     'current_zone_id' => "INT NULL", 'approved_by' => "INT NULL", 'approved_at' => "DATETIME NULL",
+                     'last_lat' => "DOUBLE NULL", 'last_lng' => "DOUBLE NULL", 'loc_at' => "DATETIME NULL"],
         'STAFF' => ['status' => "VARCHAR(12) NOT NULL DEFAULT 'approved'"],
         'SUPPORT_MESSAGE' => ['reply' => "TEXT NULL", 'replied_by' => "INT NULL", 'replied_at' => "DATETIME NULL"],
         'CART' => ['qr_code' => "VARCHAR(20) NULL", 'zone_id' => "INT NULL", 'light_status' => "VARCHAR(10) NOT NULL DEFAULT 'green'", 'donated_by' => "INT NULL",
@@ -122,7 +123,8 @@ function add_missing_columns($conn) {
                       'pickup_deadline' => "DATETIME NULL", 'picked_up_at' => "DATETIME NULL", 'due_at' => "DATETIME NULL",
                       'overdue_at' => "DATETIME NULL", 'ended_at' => "DATETIME NULL", 'fault_flag' => "TINYINT(1) NOT NULL DEFAULT 0",
                       'dropoff_type' => "VARCHAR(10) NULL", 'dropoff_zone_id' => "INT NULL", 'dropoff_place' => "VARCHAR(150) NULL"],
-        'CART_COLLECTION' => ['lat' => "DOUBLE NULL", 'lng' => "DOUBLE NULL", 'place_note' => "VARCHAR(150) NULL"],
+        'CART_COLLECTION' => ['lat' => "DOUBLE NULL", 'lng' => "DOUBLE NULL", 'place_note' => "VARCHAR(150) NULL",
+                              'arrived_at' => "DATETIME NULL", 'escalated_at' => "DATETIME NULL", 'left_at' => "DATETIME NULL"],
         'HAJJ_CART' => ['pilgrim_nationality' => "VARCHAR(60) NULL", 'pilgrim_gender' => "VARCHAR(10) NULL",
                         'pilgrim_age' => "TINYINT UNSIGNED NULL", 'pilgrim_condition' => "VARCHAR(100) NULL", 'pilgrim_access' => "VARCHAR(60) NULL"],
         'HAJJ_VOLUNTEER' => ['added_by_campaign' => "TINYINT(1) NOT NULL DEFAULT 0"],
@@ -156,20 +158,29 @@ function migrate_data($conn) {
     $pc = has_column($conn, 'BOOKING', 'pilgrim_confirmed_at') ? 'COALESCE(pilgrim_confirmed_at, created_at)' : 'created_at';
     $conn->query("UPDATE BOOKING SET picked_up_at = $pc WHERE status = 'active' AND picked_up_at IS NULL");
     $conn->query("UPDATE BOOKING SET due_at = picked_up_at + INTERVAL 6 HOUR WHERE status = 'active' AND due_at IS NULL");
+    // كل المتطوعين المعتمدين متاحين (بنقطة افتراضية لو ما اختاروا) — المتطوع يقدر يوقف نفسه بعدين
+    $conn->query("UPDATE DRIVER SET is_online = 1,
+                  current_zone_id = COALESCE(current_zone_id, (SELECT zone_id FROM (SELECT zone_id FROM `ZONE` WHERE zone_type = 'gate' AND status = 'available' ORDER BY zone_id LIMIT 1) g))
+                  WHERE status = 'approved'");
 }
 
 // المناطق الافتراضية + QR ثابت لكل منطقة + ربط العربات
 function ensure_default_zones($conn) {
     // نقاط الحافلات القديمة (أمثلة) → أسماء المحطات الحقيقية، إذا ما عدّلتها المديرة
     $rename = [
-        'نقطة حافلات أجياد'      => ['محطة أجياد المصافي (جنوب الحرم وبرج الساعة)', 21.4168, 39.8256],
-        'نقطة حافلات الشبيكة'    => ['محطة الشبيكة (النقل الداخلي وقطار الحرمين)', 21.4236, 39.8184],
-        'نقطة حافلات الغزة'      => ['محطة باب علي - الغزة (العزيزية والعوالي وطريق الطائف)', 21.4262, 39.8302],
-        'نقطة حافلات جبل الكعبة' => ['محطة جبل الكعبة - جرول (طريق المدينة ومواقف الزاهر)', 21.4318, 39.8196],
+        'نقطة حافلات أجياد'      => ['محطة أجياد المصافي (جنوب الحرم)', 21.4168, 39.8256],
+        'نقطة حافلات الشبيكة'    => ['محطة الشبيكة (غرب الحرم)', 21.4236, 39.8184],
+        'نقطة حافلات الغزة'      => ['محطة باب علي (شرق الحرم)', 21.4262, 39.8302],
+        'نقطة حافلات جبل الكعبة' => ['محطة جبل الكعبة (شمال غرب الحرم)', 21.4318, 39.8196],
     ];
     $rn = $conn->prepare("UPDATE `ZONE` SET zone_name = ?, lat = ?, lng = ?, notes = 'محطة باصات حافلات مكة — الموقع تقريبي، تأكدي منه وعدّليه'
                           WHERE zone_name = ? AND zone_type = 'bus' AND NOT EXISTS (SELECT 1 FROM (SELECT zone_name FROM `ZONE`) t WHERE t.zone_name = ?)");
     foreach ($rename as $old => [$name, $lat, $lng]) { $rn->bind_param('sddss', $name, $lat, $lng, $old, $name); $rn->execute(); }
+    // الأسماء القديمة كانت فيها أحياء بعيدة (وش تخدم الحافلة) → اسم المحطة وجهتها من الحرم بس
+    foreach (['محطة باب علي - الغزة (العزيزية والعوالي وطريق الطائف)' => 'محطة باب علي (شرق الحرم)', 'محطة أجياد المصافي (جنوب الحرم وبرج الساعة)' => 'محطة أجياد المصافي (جنوب الحرم)', 'محطة جبل الكعبة - جرول (طريق المدينة ومواقف الزاهر)' => 'محطة جبل الكعبة (شمال غرب الحرم)', 'محطة الشبيكة (النقل الداخلي وقطار الحرمين)' => 'محطة الشبيكة (غرب الحرم)', 'محطة ريع بخش - وادي إبراهيم (الأحياء الشمالية والغربية)' => 'محطة ريع بخش (جنوب غرب الحرم)'] as $o => $n) {
+        $rr = $conn->prepare("UPDATE `ZONE` SET zone_name = ? WHERE zone_name = ? AND zone_type = 'bus' AND NOT EXISTS (SELECT 1 FROM (SELECT zone_name FROM `ZONE`) t WHERE t.zone_name = ?)");
+        $rr->bind_param('sss', $n, $o, $n); $rr->execute();
+    }
     $defaults = [
         ['باب الملك عبدالعزيز', 'gate', 'available', 21.42075, 39.82610],
         ['باب الملك فهد',       'gate', 'available', 21.42255, 39.82335],
@@ -180,11 +191,11 @@ function ensure_default_zones($conn) {
         ['عرفات',               'mashair', 'closed', 21.3549, 39.9842],
         ['مزدلفة',              'mashair', 'closed', 21.3860, 39.9360],
         // محطات تنزيل الحافلات جنب الحرم فقط (اللي تنزّل الحجاج القادمين من خارج الحرم) — المواقع تقريبية، المديرة تعدّلها من «المناطق والعربات» — المواقع تقريبية، المديرة تعدّلها من «المناطق والعربات»
-        ['محطة باب علي - الغزة (العزيزية والعوالي وطريق الطائف)',   'bus', 'available', 21.42450, 39.83050],
-        ['محطة أجياد المصافي (جنوب الحرم وبرج الساعة)',            'bus', 'available', 21.41700, 39.82680],
-        ['محطة جبل الكعبة - جرول (طريق المدينة ومواقف الزاهر)',     'bus', 'available', 21.42820, 39.82120],
-        ['محطة الشبيكة (النقل الداخلي وقطار الحرمين)',              'bus', 'available', 21.42280, 39.81950],
-        ['محطة ريع بخش - وادي إبراهيم (الأحياء الشمالية والغربية)', 'bus', 'available', 21.41800, 39.81950],
+        ['محطة باب علي (شرق الحرم)',   'bus', 'available', 21.42450, 39.83050],
+        ['محطة أجياد المصافي (جنوب الحرم)',            'bus', 'available', 21.41700, 39.82680],
+        ['محطة جبل الكعبة (شمال غرب الحرم)',     'bus', 'available', 21.42820, 39.82120],
+        ['محطة الشبيكة (غرب الحرم)',              'bus', 'available', 21.42280, 39.81950],
+        ['محطة ريع بخش (جنوب غرب الحرم)', 'bus', 'available', 21.41800, 39.81950],
         // الفنادق حول الحرم: للتسليم فقط (الحاج يختار فندقه وقت الحجز، والمتطوع يستلم العربة عنده) — المواقع تقريبية، المديرة تعدّلها وتضيف غيرها
         ['فندق فيرمونت مكة - برج الساعة',         'hotel', 'available', 21.41890, 39.82630],
         ['فندق سويس أوتيل مكة - أبراج البيت',     'hotel', 'available', 21.41930, 39.82560],
@@ -219,11 +230,11 @@ function ensure_default_zones($conn) {
         'باب الملك عبدالعزيز' => [21.4219, 39.8221, 21.42075, 39.82610], 'باب الملك فهد' => [21.4252, 39.8222, 21.42255, 39.82335],
         'باب الملك عبدالله' => [21.4280, 39.8268, 21.42740, 39.82570], 'باب العمرة' => [21.4262, 39.8270, 21.42430, 39.82410],
         'باب الفتح' => [21.4268, 39.8295, 21.42460, 39.82710],
-        'محطة باب علي - الغزة (العزيزية والعوالي وطريق الطائف)' => [21.4262, 39.8302, 21.42450, 39.83050],
-        'محطة أجياد المصافي (جنوب الحرم وبرج الساعة)' => [21.4168, 39.8256, 21.41700, 39.82680],
-        'محطة جبل الكعبة - جرول (طريق المدينة ومواقف الزاهر)' => [21.4318, 39.8196, 21.42820, 39.82120],
-        'محطة الشبيكة (النقل الداخلي وقطار الحرمين)' => [21.4236, 39.8184, 21.42280, 39.81950],
-        'محطة ريع بخش - وادي إبراهيم (الأحياء الشمالية والغربية)' => [21.4196, 39.8160, 21.41800, 39.81950],
+        'محطة باب علي (شرق الحرم)' => [21.4262, 39.8302, 21.42450, 39.83050],
+        'محطة أجياد المصافي (جنوب الحرم)' => [21.4168, 39.8256, 21.41700, 39.82680],
+        'محطة جبل الكعبة (شمال غرب الحرم)' => [21.4318, 39.8196, 21.42820, 39.82120],
+        'محطة الشبيكة (غرب الحرم)' => [21.4236, 39.8184, 21.42280, 39.81950],
+        'محطة ريع بخش (جنوب غرب الحرم)' => [21.4196, 39.8160, 21.41800, 39.81950],
     ];
     $fx = $conn->prepare("UPDATE `ZONE` SET lat = ?, lng = ? WHERE zone_name = ? AND ABS(lat - ?) < 0.00005 AND ABS(lng - ?) < 0.00005");
     foreach ($fix as $n => [$olat, $olng, $nlat, $nlng]) { $fx->bind_param('ddsdd', $nlat, $nlng, $n, $olat, $olng); $fx->execute(); }

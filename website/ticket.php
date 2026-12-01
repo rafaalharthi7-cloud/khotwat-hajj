@@ -14,6 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     elseif ($a === 'driver' && $is_renter)    [$ok, $msg] = request_driver($me['user_id'], $b['booking_id']);
     elseif ($a === 'sos' && $is_renter)       [$ok, $msg] = booking_sos($me['user_id'], $b['booking_id'], $_POST['lat'] ?? null, $_POST['lng'] ?? null);
     elseif ($a === 'handover')                [$ok, $msg] = handover_here($me['user_id'], $b['booking_id'], $_POST['lat'] ?? null, $_POST['lng'] ?? null, $_POST['condition'] ?? 'good', $_POST['note'] ?? null);
+    elseif ($a === 'handover_leave' && $is_renter) [$ok, $msg] = handover_leave($me['user_id'], $b['booking_id']);
     elseif ($a === 'rate' && $is_renter)      [$ok, $msg] = rate_booking($me['user_id'], $b['booking_id'], $_POST['stars'] ?? 5, $_POST['comment'] ?? null, $_POST['driver_stars'] ?? null);
     else { $ok = false; $msg = 'إجراء غير صحيح.'; }
     flash($msg, $ok ? 'success' : 'error');
@@ -21,6 +22,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 $rated = $is_renter && row("SELECT 1 FROM RATING WHERE booking_id = ? AND user_id = ?", 'ii', [(int)$b['booking_id'], (int)$me['user_id']]);
 $st = $b['status'];
+// رحلة مع متطوع: المتطوع هو اللي يمسح ويسلّم، فالحاج يشوف المراحل ورمزه بس
+$trip = trip_public(trip_by_booking((int)$b['booking_id']), $b);
+$tripOn = $trip && !in_array($trip['stage'], ['cancelled', 'closed'], true);
+// وقت البحث عن متطوع يظل عند الحاج خيار الاستلام بنفسه والمهلة
+$selfFlow = !($tripOn && $is_renter && $trip['stage'] !== 'searching');
 $page_title = 'تذكرة الحجز #' . $b['booking_id'];
 require_once 'includes/header.php';
 ?>
@@ -52,7 +58,30 @@ require_once 'includes/header.php';
             <button type="button" class="btn btn-ghost btn-sm" onclick="khA11y.read(document.querySelector('.ticket'))"><i class="fa-solid fa-volume-high"></i> اقرأ التذكرة بصوت</button>
         </div>
 
-        <?php if ($st === 'pending_pickup'): ?>
+        <?php if ($tripOn || ($trip && $trip['stage'] === 'closed')): ?>
+            <div class="form-card trip-card">
+                <h4><i class="fa-solid fa-route"></i> رحلتك مع المتطوع<?php echo $trip['driver_name'] ? ': ' . e($trip['driver_name']) : ''; ?></h4>
+                <?php echo trip_steps_html($trip); ?>
+                <?php if ($is_renter && $trip['stage'] === 'searching'): ?>
+                    <p class="muted center"><i class="fa-solid fa-spinner fa-spin"></i> نبحث لك عن أقرب متطوع. العربة #<?php echo (int)$b['cart_id']; ?> محجوزة لك في <?php echo e($b['zone_name']); ?>، وبيوصلك تنبيه أول ما يقبل متطوع طلبك.</p>
+                <?php elseif ($is_renter && in_array($trip['stage'], ['accepted', 'cart_assigned'], true)): $pc = pilgrim_code($b); ?>
+                    <div class="pilgrim-code">
+                        <p class="muted"><?php echo $trip['stage'] === 'accepted' ? 'تم قبول طلبك، وانسندت للمتطوع العربة #' . (int)$trip['cart_id'] . '. هو رايح يستلمها من ' . e($b['zone_name']) . '، وما تحتاج تمسح شي.' : 'المتطوع جايك بالعربة #' . (int)$trip['cart_id'] . '. لما يوصل وريه هذا الرمز عشان يتأكد إنك صاحب الطلب.'; ?></p>
+                        <div id="pcQr" data-code="<?php echo e($pc); ?>"></div>
+                        <div class="muted">رمز الحاج</div><div class="code"><?php echo e($pc); ?></div>
+                    </div>
+                    <script src="<?php echo asset('assets/vendor/qr/qrcode.min.js'); ?>"></script>
+                    <script>(function () { var el = document.getElementById('pcQr'); new QRCode(el, { text: el.dataset.code, width: 170, height: 170 }); el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'رمز الحاج ' + el.dataset.code); setTimeout(function () { el.querySelectorAll('img').forEach(function (i) { i.alt = 'رمز الحاج'; }); }, 50); })();</script>
+                <?php elseif ($is_renter && $trip['stage'] === 'met'): ?>
+                    <p class="muted">المتطوع معك. لما توصل وجهتك هو اللي ينهي الرحلة ويرجّع العربة.</p>
+                <?php elseif ($is_renter && in_array($trip['stage'], ['ended', 'closed'], true)): ?>
+                    <p class="text-green"><i class="fa-solid fa-circle-check"></i> وصلت بالسلامة. المتطوع يرجّع العربة.</p>
+                <?php endif; ?>
+                <?php if ($tripOn): ?><script>setTimeout(function () { location.reload(); }, 25000);</script><?php endif; ?>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($selfFlow && $st === 'pending_pickup'): ?>
             <div class="countdown-box">
                 <span>باقي على انتهاء مهلة الاستلام</span>
                 <strong data-countdown="<?php echo max(0, (int)$b['pickup_seconds_left']); ?>" data-reload="1"></strong>
@@ -66,7 +95,7 @@ require_once 'includes/header.php';
                     <li>امسح QR المنطقة الموجود في النقطة بكاميرا الجوال (أو من الزر تحت).</li>
                 </ol>
             </div>
-        <?php elseif ($st === 'active'): ?>
+        <?php elseif ($selfFlow && $st === 'active'): ?>
             <div class="countdown-box">
                 <span>الوقت المتبقي لتسليم العربة</span>
                 <strong data-countdown="<?php echo max(0, (int)$b['due_seconds_left']); ?>" data-reload="1"></strong>
@@ -84,13 +113,22 @@ require_once 'includes/header.php';
             <?php echo show_alert('مرّت أكثر من ' . RETURN_DUE_HOURS . ' ساعات على استلام العربة ولم تُسلَّم. سلّمها في مكانك بزر «أبي أسلّم العربة هنا» أو رجّعها لأي باب حرم، وفريق خطوة حاج بيتواصل معك.', 'error'); ?>
         <?php elseif ($st === 'handover'): $cl = booking_public($b)['collection']; ?>
             <div class="handover-wait">
-                <i class="fa-solid fa-hourglass-half"></i>
-                <h4>انتظر عند العربة لين يوصل المتطوع</h4>
-                <p>لا تترك العربة. أول ما يستلمها المتطوع ويمسح QR العربة ينقفل الحجز وتقدر تمشي.</p>
-                <?php if ($cl && $cl['driver_name']): ?>
-                    <div class="summary-row"><span>المتطوع الجاي</span><strong><?php echo e($cl['driver_name']); ?><br><a dir="ltr" style="white-space:nowrap" href="tel:<?php echo e(preg_replace('/\s/', '', (string)$cl['driver_phone'])); ?>"><?php echo e($cl['driver_phone']); ?></a></strong></div>
-                <?php else: ?>
-                    <p class="muted"><i class="fa-solid fa-spinner fa-spin"></i> نبحث عن أقرب متطوع…</p>
+                <h4><i class="fa-solid fa-hand-holding"></i> تسليم العربة في مكانك</h4>
+                <?php echo handover_steps_html($cl); ?>
+                <?php if ($cl && $cl['stage'] === 'searching'): ?>
+                    <p class="muted"><i class="fa-solid fa-spinner fa-spin"></i> أرسلنا طلبك لأقرب المتطوعين. انتظر عند العربة.</p>
+                <?php elseif ($cl && in_array($cl['stage'], ['on_way', 'arrived'], true)): ?>
+                    <div class="summary-row"><span><?php echo $cl['stage'] === 'arrived' ? 'المتطوع عندك' : 'المتطوع الجاي'; ?></span><strong><?php echo e($cl['driver_name']); ?><br><a dir="ltr" style="white-space:nowrap" href="tel:<?php echo e(preg_replace('/\s/', '', (string)$cl['driver_phone'])); ?>"><?php echo e($cl['driver_phone']); ?></a></strong></div>
+                    <?php if ($cl['stage'] === 'on_way' && $cl['eta_min']): ?><div class="summary-row"><span>يوصل خلال</span><strong>~<?php echo (int)$cl['eta_min']; ?> دقيقة</strong></div><?php endif; ?>
+                <?php endif; ?>
+                <?php if ($cl && $is_renter): ?>
+                    <?php if ($cl['can_leave']): ?>
+                        <?php echo show_alert('مرّت ' . (int)$cl['max_wait_min'] . ' دقيقة. لو ما وصل المتطوع تقدر تترك العربة عند ' . e($cl['place'] ?: 'النقطة') . '، وفريق خطوة حاج يتابعها.', 'warning'); ?>
+                        <form method="POST" onsubmit="return confirm('بتترك العربة هنا وينقفل حجزك؟');"><?php echo csrf_field(); ?><input type="hidden" name="action" value="handover_leave">
+                            <button class="btn btn-outline btn-block"><i class="fa-solid fa-person-walking"></i> ما وصل المتطوع: أترك العربة عند النقطة</button></form>
+                    <?php else: ?>
+                        <p class="muted small-text">أقصى انتظار <?php echo (int)$cl['max_wait_min']; ?> دقيقة. لو ما وصل أحد تقدر تترك العربة بعد <span class="wait-timer" data-countdown="<?php echo (int)$cl['leave_in_seconds']; ?>" data-reload="1"></span></p>
+                    <?php endif; ?>
                 <?php endif; ?>
                 <small class="muted">الصفحة تتحدث تلقائيًا.</small>
             </div>
@@ -99,7 +137,11 @@ require_once 'includes/header.php';
             <?php echo show_alert('انتهت مهلة الاستلام (' . PICKUP_TIMEOUT_MIN . ' دقيقة) وانلغى الحجز، والعربة رجعت متاحة.', 'warning'); ?>
         <?php endif; ?>
 
-        <?php if (in_array($st, ['pending_pickup', 'active', 'overdue'], true)): $pick = $st === 'pending_pickup'; ?>
+        <?php if ($tripOn && !$selfFlow && $is_renter && $st === 'pending_pickup'): ?>
+            <form method="POST" onsubmit="return confirm('متأكد تبي تلغي الحجز؟');"><?php echo csrf_field(); ?><input type="hidden" name="action" value="cancel">
+                <button class="btn btn-outline btn-block text-red"><i class="fa-solid fa-xmark"></i> إلغاء الحجز</button></form>
+        <?php endif; ?>
+        <?php if ($selfFlow && in_array($st, ['pending_pickup', 'active', 'overdue'], true)): $pick = $st === 'pending_pickup'; ?>
             <div class="action-row">
                 <button type="button" class="btn <?php echo $pick ? 'btn-primary' : 'btn-outline'; ?> btn-lg" onclick="openScan()"><i class="fa-solid fa-<?php echo $pick ? 'hand-holding' : 'qrcode'; ?>"></i> <?php echo $pick ? 'استلام العربة' : 'إرجاع لباب حرم (QR)'; ?></button>
                 <?php if ($pick && $is_renter): ?>
@@ -113,13 +155,13 @@ require_once 'includes/header.php';
                 <button type="button" class="btn btn-primary btn-block" onclick="startScan()"><i class="fa-solid fa-camera"></i> فتح الكاميرا</button>
                 <div id="reader" hidden></div>
                 <form method="GET" action="scan.php" class="manual-code">
-                    <input name="code" class="form-control" placeholder="أو اكتب كود النقطة (يبدأ بـ KZ)" required>
+                    <input type="text" name="code" class="form-control" placeholder="أو اكتب كود النقطة (يبدأ بـ KZ)" required>
                     <button class="btn btn-outline">متابعة</button>
                 </form>
             </div>
         <?php endif; ?>
 
-        <?php if (in_array($st, ['active', 'overdue'], true)): $dl = dropoff_label($b); ?>
+        <?php if ($selfFlow && in_array($st, ['active', 'overdue'], true)): $dl = dropoff_label($b); ?>
             <div class="driver-box handover-box">
                 <h4><i class="fa-solid fa-location-crosshairs"></i> سلّم العربة في مكانك</h4>
                 <?php if ($dl): ?>
@@ -130,7 +172,7 @@ require_once 'includes/header.php';
                 <form method="POST" id="handoverForm"><?php echo csrf_field(); ?><input type="hidden" name="action" value="handover">
                     <input type="hidden" name="lat" id="hoLat"><input type="hidden" name="lng" id="hoLng">
                     <select name="condition" class="form-control"><option value="good">العربة سليمة</option><option value="damaged">فيها عطل</option></select>
-                    <input name="note" class="form-control" maxlength="255" placeholder="ملاحظة للمتطوع (اختياري): مثال عند بوابة الفندق">
+                    <input type="text" name="note" class="form-control" maxlength="255" placeholder="ملاحظة للمتطوع (اختياري): مثال عند بوابة الفندق">
                     <button class="btn btn-primary btn-block btn-lg" id="hoBtn"><i class="fa-solid fa-hand-point-up"></i> أبي أسلّم العربة هنا</button>
                 </form>
             </div>
@@ -195,7 +237,7 @@ require_once 'includes/header.php';
         </div>
 
 
-        <?php if ($st === 'completed' && !$rated): ?>
+        <?php if ($is_renter && ($st === 'completed' || ($trip && in_array($trip['stage'], ['ended', 'closed'], true))) && !$rated): ?>
             <form method="POST" class="rate-box"><?php echo csrf_field(); ?><input type="hidden" name="action" value="rate">
                 <h4>قيّم تجربتك</h4>
                 <div class="star-input"><?php for ($i = 5; $i >= 1; $i--): ?><input type="radio" id="s<?php echo $i; ?>" name="stars" value="<?php echo $i; ?>" <?php echo $i === 5 ? 'checked' : ''; ?>><label for="s<?php echo $i; ?>"><i class="fa-solid fa-star"></i></label><?php endfor; ?></div>

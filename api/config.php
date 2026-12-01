@@ -9,7 +9,7 @@
 define('KH_API', true);
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Lang, Accept');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Lang, X-Auth-Token, Accept');
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') { http_response_code(204); exit; }
 
@@ -43,6 +43,7 @@ function api_input() {
 }
 function api_bearer() {
     $h = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+    if (!$h && !empty($_SERVER['HTTP_X_AUTH_TOKEN'])) $h = 'Bearer ' . $_SERVER['HTTP_X_AUTH_TOKEN']; // استضافات تشيل Authorization
     if (!$h && function_exists('getallheaders')) { foreach (getallheaders() as $k => $v) if (strcasecmp($k, 'Authorization') === 0) $h = $v; }
     return preg_match('/Bearer\s+([a-f0-9]{64})/i', $h, $m) ? strtolower($m[1]) : null;
 }

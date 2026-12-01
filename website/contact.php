@@ -31,13 +31,13 @@ require_once 'includes/header.php';
             <?php if ($error) echo show_alert($error, 'error'); ?>
             <form method="POST">
                 <?php echo csrf_field(); ?>
-                <div class="form-group"><label>الاسم *</label><input type="text" name="name" class="form-control" value="<?php echo is_logged_in() ? e(current_user()['full_name']) : ''; ?>" required></div>
-                <div class="form-group"><label>البريد الإلكتروني</label><input type="email" name="email" class="form-control"></div>
-                <div class="form-group"><label>الموضوع</label>
-                    <select name="subject" class="form-control">
+                <div class="form-group"><label for="c_name">الاسم *</label><input type="text" id="c_name" name="name" class="form-control" value="<?php echo is_logged_in() ? e(current_user()['full_name']) : ''; ?>" required></div>
+                <div class="form-group"><label for="c_email">البريد الإلكتروني</label><input type="email" id="c_email" name="email" class="form-control"></div>
+                <div class="form-group"><label for="c_subject">الموضوع</label>
+                    <select id="c_subject" name="subject" class="form-control">
                         <option>استفسار</option><option>مشكلة في الحجز</option><option>مشكلة في عربة</option><option>شكوى أو شكر لمتطوع</option><option>اقتراح</option>
                     </select></div>
-                <div class="form-group"><label>رسالتك *</label><textarea name="message" class="form-control" rows="4" maxlength="2000" required></textarea></div>
+                <div class="form-group"><label for="c_msg">رسالتك *</label><textarea id="c_msg" name="message" class="form-control" rows="4" maxlength="2000" required></textarea></div>
                 <button class="btn btn-primary" style="width:100%;padding:12px;"><i class="fa-solid fa-paper-plane"></i> إرسال</button>
             </form>
         <?php endif; ?>

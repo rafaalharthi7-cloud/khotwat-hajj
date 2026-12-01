@@ -20,9 +20,11 @@
 | 🌐 **الموقع · Website** | [khotwat-haj.atwebpages.com/website](http://khotwat-haj.atwebpages.com/website/) |
 | 📱 **التطبيق (نسخة الويب) · App (web)** | [khotwat-haj.atwebpages.com/app](http://khotwat-haj.atwebpages.com/app/) |
 | 📲 **كود التطبيق · App source (Flutter)** | [`my_first_app/`](my_first_app/) |
-| 🗄️ **قاعدة البيانات · Database (MySQL, 21 tables)** | [`database/schema.sql`](database/schema.sql) |
+| 🗄️ **قاعدة البيانات · Database (MySQL, 24 tables)** | [`database/schema.sql`](database/schema.sql) |
 | 🧩 **مخطط ERD** | [`docs/khatwa_hajj_ERD.pdf`](docs/khatwa_hajj_ERD.pdf) · [`docs/ERD.md`](docs/ERD.md) |
 | 🔌 **الواجهة البرمجية · REST API** | [`api/`](api/) |
+| 📄 **تقرير المشروع · Report** | [`docs/khatwa_hajj_report.pdf`](docs/khatwa_hajj_report.pdf) |
+| 🖼️ **بوستر المعرض · Poster** | [`docs/khatwa_hajj_poster.pdf`](docs/khatwa_hajj_poster.pdf) |
 
 <div align="center">
 <img src="docs/khatwa_hajj_ERD.png" alt="ERD" width="900">
@@ -69,7 +71,7 @@
 
 ### هيكل المشروع
 ```
-database/schema.sql        قاعدة البيانات (21 جدول)
+database/schema.sql        قاعدة البيانات (24 جدول)
 website/                   الموقع
   includes/core.php        قواعد النظام (مشتركة مع التطبيق)
   includes/hajj.php        موسم الحج والحملات
@@ -142,7 +144,7 @@ When they finish, they do not need to go back: they share their location and han
 
 ### Project structure
 ```
-database/schema.sql        the database (21 tables)
+database/schema.sql        the database (24 tables)
 website/                   the website
   includes/core.php        business rules (shared with the app)
   includes/hajj.php        Hajj season and campaigns
