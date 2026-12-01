@@ -439,8 +439,9 @@ class TripSteps extends StatelessWidget {
   Widget build(BuildContext context) {
     if (trip.stage == 'cancelled') return const Center(child: Text('أُلغيت الرحلة', style: TextStyle(color: AppTheme.red)));
     final steps = [
-      (Icons.how_to_reg, 'قبل المتطوع', trip.acceptedAt),
-      (Icons.accessible, trip.cartId != null ? '${tr('اختار العربة')} #${trip.cartId}' : 'اختار العربة', trip.cartAssignedAt),
+      (Icons.search, 'البحث عن متطوع', null),
+      (Icons.how_to_reg, 'تم قبول طلبك', trip.acceptedAt),
+      (Icons.directions_walk, trip.cartId != null ? '${tr('استلم العربة')} #${trip.cartId}' : 'استلم العربة', trip.cartAssignedAt),
       (Icons.handshake_outlined, 'وصل لك', trip.metAt),
       (Icons.flag_outlined, 'انتهت الرحلة', trip.endedAt),
     ];

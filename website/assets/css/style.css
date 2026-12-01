@@ -569,7 +569,7 @@ html[data-contrast] .btn, html[data-contrast] .form-control { border-width: 2px;
 .leaflet-container .leaflet-control-attribution a { text-decoration: underline !important; color: #00557a !important; }
 
 /* مراحل الرحلة مع المتطوع */
-.trip-steps { list-style: none; margin: 12px 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; counter-reset: s; }
+.trip-steps { list-style: none; margin: 12px 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; counter-reset: s; }
 .trip-steps li { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; position: relative; color: var(--muted); font-size: .82rem; }
 .trip-steps li span { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--soft, #efe8dc); border: 2px solid var(--line, #d9cfc1); z-index: 1; }
 .trip-steps li::before { content: ''; position: absolute; top: 19px; inset-inline-start: 50%; width: 100%; height: 2px; background: var(--line, #d9cfc1); }

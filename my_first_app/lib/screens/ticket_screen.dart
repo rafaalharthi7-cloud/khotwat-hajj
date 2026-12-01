@@ -46,7 +46,7 @@ class _TicketScreenState extends State<TicketScreen> {
       AppA11y.I.speak(_speech(b));
     }
     _poll?.cancel();
-    if (b?.status == 'handover' || (b?.tripOn ?? false)) _poll = Timer(const Duration(seconds: 20), () => mounted ? _load() : null);
+    if (b?.status == 'handover' || (b?.tripOn ?? false) || b?.trip?.stage == 'searching') _poll = Timer(const Duration(seconds: 20), () => mounted ? _load() : null);
   }
 
   @override
@@ -151,9 +151,14 @@ class _TicketScreenState extends State<TicketScreen> {
         Text('${tr('رحلتك مع المتطوع')}${t.driverName != null ? ': ${t.driverName}' : ''}', style: const TextStyle(fontWeight: FontWeight.bold)),
         const SizedBox(height: 10),
         TripSteps(t),
+        if (isRenter && t.stage == 'searching') ...[
+          const SizedBox(height: 12),
+          Text('${tr('نبحث لك عن أقرب متطوع. العربة')} #${b.cartId} ${tr('محجوزة لك في')} ${b.zoneName}${tr('، وبيوصلك تنبيه أول ما يقبل متطوع طلبك.')}',
+              textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted)),
+        ],
         if (isRenter && (t.stage == 'accepted' || t.stage == 'cart_assigned') && b.pilgrimCode != null) ...[
           const SizedBox(height: 12),
-          Text(t.stage == 'accepted' ? '${tr('المتطوع رايح يستلم العربة من')} ${b.zoneName}${tr('، وما تحتاج تمسح شي.')}' : '${tr('المتطوع جايك بالعربة')} #${t.cartId}${tr('. لما يوصل وريه هذا الرمز.')}',
+          Text(t.stage == 'accepted' ? '${tr('تم قبول طلبك، وانسندت للمتطوع العربة')} #${t.cartId} ${tr('من')} ${b.zoneName}${tr('، وما تحتاج تمسح شي.')}' : '${tr('المتطوع جايك بالعربة')} #${t.cartId}${tr('. لما يوصل وريه هذا الرمز.')}',
               textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted)),
           const SizedBox(height: 8),
           Center(child: Container(color: Colors.white, padding: const EdgeInsets.all(8), child: QrImageView(data: b.pilgrimCode!, size: 170))),

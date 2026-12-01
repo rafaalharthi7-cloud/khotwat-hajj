@@ -1093,7 +1093,9 @@ function dispatch_driver($booking_id) {
         notify((int)$b['renter_id'], 'driver', 'لا يوجد متطوع متاح حاليًا', 'كل المتطوعين مشغولين الحين. تقدر تطلب مرة ثانية من صفحة الحجز.', (int)$booking_id);
         return false;
     }
+    $first = (int)scalar("SELECT COUNT(*) FROM DRIVER_REQUEST WHERE booking_id = ?", 'i', [(int)$booking_id]) === 0;
     q("UPDATE BOOKING SET driver_status='searching' WHERE booking_id=?", 'i', [(int)$booking_id]);
+    if ($first) notify((int)$b['renter_id'], 'trip', 'تم استلام طلبك', 'نبحث لك الحين عن أقرب متطوع، وبيوصلك تنبيه أول ما يقبل طلبك.', (int)$booking_id);
     foreach ($cands as $c) {
         q("INSERT INTO DRIVER_REQUEST (booking_id, driver_id) VALUES (?, ?)", 'ii', [(int)$booking_id, (int)$c['driver_id']]);
         notify((int)$c['driver_id'], 'driver_request', 'طلب مساعدة جديد', 'حاج يحتاج دفّاع في «' . $b['zone_name'] . '». رد خلال ' . DRIVER_OFFER_MIN . ' دقائق.', (int)$booking_id);

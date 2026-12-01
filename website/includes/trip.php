@@ -12,7 +12,7 @@
 // =====================================================================
 
 function trip_stage_labels() {
-    return ['accepted' => 'قبل المتطوع طلبك', 'cart_assigned' => 'تم اختيار العربة', 'met' => 'وصل المتطوع', 'ended' => 'انتهت الرحلة',
+    return ['searching' => 'جاري البحث عن متطوع', 'accepted' => 'تم قبول طلبك', 'cart_assigned' => 'المتطوع في الطريق لك', 'met' => 'وصل المتطوع', 'ended' => 'انتهت الرحلة',
             'closed' => 'رجعت العربة للمنطقة', 'cancelled' => 'أُلغيت الرحلة'];
 }
 function trip_by_booking($booking_id) {
@@ -23,10 +23,15 @@ function pilgrim_code(array $b) {
     return 'KP' . (int)$b['booking_id'] . 'X' . strtoupper(substr((string)($b['qr_token'] ?? ''), 0, 4));
 }
 function trip_public(?array $t = null, ?array $b = null) {
+    // قبل ما يقبل متطوع: الحاج يشوف «جاري البحث عن متطوع» (مثل تطبيقات التوصيل)
+    if (!$t && $b && ($b['driver_status'] ?? '') === 'searching' && in_array($b['status'], ['pending_pickup', 'active'], true)) {
+        $t = ['assignment_id' => 0, 'stage' => 'searching', 'driver_id' => 0, 'driver_name' => null, 'cart_id' => (int)$b['cart_id'],
+              'accepted_at' => null, 'cart_assigned_at' => null, 'met_at' => null, 'ended_at' => null, 'closed_at' => null];
+    }
     if (!$t) return null;
     $stage = $t['stage'];
     if ($b && in_array($b['status'], ['cancelled', 'expired'], true) && !in_array($stage, ['closed'], true)) $stage = 'cancelled';
-    $order = ['accepted', 'cart_assigned', 'met', 'ended', 'closed'];
+    $order = ['searching', 'accepted', 'cart_assigned', 'met', 'ended', 'closed'];
     return ['assignment_id' => (int)$t['assignment_id'], 'stage' => $stage, 'stage_label' => trip_stage_labels()[$stage] ?? $stage,
             'step' => array_search($stage, $order, true) === false ? 0 : array_search($stage, $order, true) + 1,
             'driver_id' => (int)$t['driver_id'], 'driver_name' => $t['driver_name'] ?? null, 'cart_id' => $t['cart_id'] !== null ? (int)$t['cart_id'] : null,

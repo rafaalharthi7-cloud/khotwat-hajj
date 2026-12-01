@@ -184,7 +184,7 @@ class Booking {
         pilgrimCode = _sn(j['pilgrim_code']);
 
   /// رحلة مع متطوع شغّالة: المتطوع هو اللي يمسح ويسلّم
-  bool get tripOn => trip != null && trip!.stage != 'cancelled' && trip!.stage != 'closed';
+  bool get tripOn => trip != null && trip!.stage != 'cancelled' && trip!.stage != 'closed' && trip!.stage != 'searching';
 
   bool get isOpen => status == 'pending_pickup' || status == 'active' || status == 'overdue';
 }

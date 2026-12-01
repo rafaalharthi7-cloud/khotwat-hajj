@@ -24,7 +24,8 @@ $st = $b['status'];
 // رحلة مع متطوع: المتطوع هو اللي يمسح ويسلّم، فالحاج يشوف المراحل ورمزه بس
 $trip = trip_public(trip_by_booking((int)$b['booking_id']), $b);
 $tripOn = $trip && !in_array($trip['stage'], ['cancelled', 'closed'], true);
-$selfFlow = !($tripOn && $is_renter);
+// وقت البحث عن متطوع يظل عند الحاج خيار الاستلام بنفسه والمهلة
+$selfFlow = !($tripOn && $is_renter && $trip['stage'] !== 'searching');
 $page_title = 'تذكرة الحجز #' . $b['booking_id'];
 require_once 'includes/header.php';
 ?>
@@ -60,9 +61,11 @@ require_once 'includes/header.php';
             <div class="form-card trip-card">
                 <h4><i class="fa-solid fa-route"></i> رحلتك مع المتطوع<?php echo $trip['driver_name'] ? ': ' . e($trip['driver_name']) : ''; ?></h4>
                 <?php echo trip_steps_html($trip); ?>
-                <?php if ($is_renter && in_array($trip['stage'], ['accepted', 'cart_assigned'], true)): $pc = pilgrim_code($b); ?>
+                <?php if ($is_renter && $trip['stage'] === 'searching'): ?>
+                    <p class="muted center"><i class="fa-solid fa-spinner fa-spin"></i> نبحث لك عن أقرب متطوع. العربة #<?php echo (int)$b['cart_id']; ?> محجوزة لك في <?php echo e($b['zone_name']); ?>، وبيوصلك تنبيه أول ما يقبل متطوع طلبك.</p>
+                <?php elseif ($is_renter && in_array($trip['stage'], ['accepted', 'cart_assigned'], true)): $pc = pilgrim_code($b); ?>
                     <div class="pilgrim-code">
-                        <p class="muted"><?php echo $trip['stage'] === 'accepted' ? 'المتطوع رايح يستلم العربة من ' . e($b['zone_name']) . '، وما تحتاج تمسح شي.' : 'المتطوع جايك بالعربة #' . (int)$trip['cart_id'] . '. لما يوصل وريه هذا الرمز عشان يتأكد إنك صاحب الطلب.'; ?></p>
+                        <p class="muted"><?php echo $trip['stage'] === 'accepted' ? 'تم قبول طلبك، وانسندت للمتطوع العربة #' . (int)$trip['cart_id'] . '. هو رايح يستلمها من ' . e($b['zone_name']) . '، وما تحتاج تمسح شي.' : 'المتطوع جايك بالعربة #' . (int)$trip['cart_id'] . '. لما يوصل وريه هذا الرمز عشان يتأكد إنك صاحب الطلب.'; ?></p>
                         <div id="pcQr" data-code="<?php echo e($pc); ?>"></div>
                         <div class="muted">رمز الحاج</div><div class="code"><?php echo e($pc); ?></div>
                     </div>
@@ -124,7 +127,7 @@ require_once 'includes/header.php';
             <?php echo show_alert('انتهت مهلة الاستلام (' . PICKUP_TIMEOUT_MIN . ' دقيقة) وانلغى الحجز، والعربة رجعت متاحة.', 'warning'); ?>
         <?php endif; ?>
 
-        <?php if ($tripOn && $is_renter && $st === 'pending_pickup'): ?>
+        <?php if ($tripOn && !$selfFlow && $is_renter && $st === 'pending_pickup'): ?>
             <form method="POST" onsubmit="return confirm('متأكد تبي تلغي الحجز؟');"><?php echo csrf_field(); ?><input type="hidden" name="action" value="cancel">
                 <button class="btn btn-outline btn-block text-red"><i class="fa-solid fa-xmark"></i> إلغاء الحجز</button></form>
         <?php endif; ?>

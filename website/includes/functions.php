@@ -200,13 +200,14 @@ function save_user_photo($field = 'photo') {
 // مراحل الرحلة مع المتطوع (مثل تطبيقات التوصيل) — تظهر للحاج والمتطوع والفريق
 function trip_steps_html($trip) {
     if (!$trip) return '';
-    $steps = [['accepted', 'user-check', 'قبل المتطوع'], ['cart_assigned', 'wheelchair', 'اختار العربة' . ($trip['cart_id'] ? ' #' . (int)$trip['cart_id'] : '')],
+    $steps = [['searching', 'magnifying-glass', 'البحث عن متطوع'], ['accepted', 'user-check', 'تم قبول طلبك'],
+              ['cart_assigned', 'person-walking-arrow-right', 'استلم العربة' . ($trip['cart_id'] ? ' #' . (int)$trip['cart_id'] : '') . ' وفي الطريق'],
               ['met', 'handshake', 'وصل لك'], ['ended', 'flag-checkered', 'انتهت الرحلة']];
     if ($trip['stage'] === 'cancelled') return '<div class="trip-steps cancelled"><i class="fa-solid fa-ban"></i> أُلغيت الرحلة</div>';
     $h = '<ol class="trip-steps">';
     foreach ($steps as $i => [$k, $icon, $label]) {
         $state = $trip['step'] > $i + 1 || $trip['stage'] === 'closed' ? 'done' : ($trip['step'] === $i + 1 ? 'on' : '');
-        $time = $trip[$k === 'cart_assigned' ? 'cart_assigned_at' : ($k === 'met' ? 'met_at' : ($k === 'ended' ? 'ended_at' : 'accepted_at'))];
+        $time = $k === 'searching' ? null : $trip[$k === 'cart_assigned' ? 'cart_assigned_at' : ($k === 'met' ? 'met_at' : ($k === 'ended' ? 'ended_at' : 'accepted_at'))];
         $h .= '<li class="' . $state . '"><span><i class="fa-solid fa-' . $icon . '"></i></span><b>' . e($label) . '</b>' . ($time ? '<small>' . e(date('H:i', strtotime($time))) . '</small>' : '') . '</li>';
     }
     return $h . '</ol>';
