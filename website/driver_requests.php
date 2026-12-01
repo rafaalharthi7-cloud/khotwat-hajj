@@ -15,6 +15,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     elseif ($a === 'trip_cart') [$ok, $msg] = trip_scan_cart($me['user_id'], $_POST['code'] ?? '');
     elseif ($a === 'trip_meet') [$ok, $msg] = trip_meet($me['user_id'], $_POST['code'] ?? '');
     elseif ($a === 'trip_end')  [$ok, $msg] = trip_end($me['user_id'], $_POST['lat'] ?? null, $_POST['lng'] ?? null);
+    elseif ($a === 'collect_arrive')  [$ok, $msg] = collection_arrive($me['user_id'], (int)$_POST['collection_id']);
+    elseif ($a === 'location') { driver_update_location($me['user_id'], $_POST['lat'] ?? null, $_POST['lng'] ?? null); header('Content-Type: application/json'); echo '{"ok":true}'; exit; }
     elseif ($a === 'collect_finish')  [$ok, $msg] = collection_finish($me['user_id'], (int)$_POST['collection_id'], $_POST['code'] ?? '');
     else { $ok = false; $msg = 'إجراء غير صحيح.'; }
     flash($msg, $ok ? 'success' : 'error');
@@ -106,6 +108,9 @@ require_once 'includes/header.php';
                 <?php if ($coll['lat'] !== null): ?><div class="summary-row"><span>موقع الحاج</span><strong><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<?php echo $coll['lat'] . ',' . $coll['lng']; ?>">افتح الطريق في الخرائط</a></strong></div><?php endif; ?>
                 <?php if (!empty($coll['hotel_name'])): ?><div class="summary-row"><span>فندقه (احتياط)</span><strong><?php echo e($coll['hotel_name']); ?><?php if ($coll['hotel_lat'] !== null): ?> · <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<?php echo $coll['hotel_lat'] . ',' . $coll['hotel_lng']; ?>">الطريق</a><?php endif; ?></strong></div><?php endif; ?>
             </div>
+            <?php $arrived = (bool)scalar("SELECT arrived_at IS NOT NULL FROM CART_COLLECTION WHERE collection_id = ?", 'i', [(int)$coll['collection_id']]); ?>
+            <?php if (!$arrived): ?><form method="POST" style="margin-bottom:8px"><?php echo csrf_field(); ?><input type="hidden" name="action" value="collect_arrive"><input type="hidden" name="collection_id" value="<?php echo (int)$coll['collection_id']; ?>">
+                <button class="btn btn-outline btn-block"><i class="fa-solid fa-location-dot"></i> وصلت لمكان الحاج</button></form><?php endif; ?>
             <a href="scan.php" class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-qrcode"></i> امسح QR العربة #<?php echo $coll['cart_id']; ?> (استلمتها)</a>
             <p class="muted small-text">الحاج ما يمشي لين تمسح QR العربة. أو اكتب الكود المطبوع تحت الـ QR على العربة:</p>
             <form method="POST" class="manual-code"><?php echo csrf_field(); ?><input type="hidden" name="action" value="collect_finish"><input type="hidden" name="collection_id" value="<?php echo $coll['collection_id']; ?>">
@@ -178,6 +183,21 @@ require_once 'includes/header.php';
     }
     try { localStorage.setItem('kh_seen_alerts', JSON.stringify(seen.concat(fresh.map(function (a) { return a.k; })).slice(-200))); } catch (e) {}
     setTimeout(function () { location.reload(); }, 20000);
+})();
+</script>
+<?php endif; ?>
+<?php if (!empty($d['is_online'])): ?>
+<script>
+// موقع المتطوع الحي: نرسله كل دقيقة عشان طلبات التسليم توصل للأقرب فعليًا
+(function () {
+    if (!navigator.geolocation) return;
+    var csrf = <?php echo json_encode($_SESSION['csrf'] ?? ''); ?>;
+    function send() { navigator.geolocation.getCurrentPosition(function (p) {
+        var body = new URLSearchParams({ csrf: csrf, action: 'location', lat: p.coords.latitude, lng: p.coords.longitude });
+        if (navigator.sendBeacon) navigator.sendBeacon('driver_requests.php', body);
+        else fetch('driver_requests.php', { method: 'POST', body: body, credentials: 'same-origin', keepalive: true }).catch(function () {});
+    }, function () {}, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }); }
+    send(); setInterval(send, 60000);
 })();
 </script>
 <?php endif; ?>

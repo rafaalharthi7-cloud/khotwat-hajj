@@ -81,6 +81,9 @@ erDiagram
         int current_zone_id FK
         int approved_by FK
         datetime approved_at
+        double last_lat
+        double last_lng
+        datetime loc_at
     }
     STAFF {
         int staff_id PK,FK "USER.user_id"
@@ -207,6 +210,9 @@ erDiagram
         timestamp created_at
         datetime assigned_at
         datetime done_at
+        datetime arrived_at
+        datetime escalated_at
+        datetime left_at
     }
     CAMPAIGN {
         int campaign_id PK,FK "USER.user_id"

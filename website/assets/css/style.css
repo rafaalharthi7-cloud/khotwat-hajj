@@ -583,3 +583,5 @@ html[data-contrast] .btn, html[data-contrast] .form-control { border-width: 2px;
 .pilgrim-code { text-align: center; }
 .pilgrim-code canvas, .pilgrim-code img { margin: 8px auto; }
 .pilgrim-code .code { font: 700 1.3rem/1 monospace; letter-spacing: 2px; direction: ltr; }
+.trip-steps.four { grid-template-columns: repeat(4, 1fr); }
+.handover-wait .wait-timer { font: 700 1.4rem/1 monospace; direction: ltr; }

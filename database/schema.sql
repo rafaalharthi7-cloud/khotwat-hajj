@@ -52,6 +52,9 @@ CREATE TABLE IF NOT EXISTS `DRIVER` (
     sign_language     TINYINT(1)   NOT NULL DEFAULT 0,              -- يعرف لغة الإشارة (يوصله طلب الحاج الأصم أول)
     status            VARCHAR(12)  NOT NULL DEFAULT 'pending',     -- pending | approved | rejected | suspended
     is_online         TINYINT(1)   NOT NULL DEFAULT 0,
+    last_lat          DOUBLE NULL,                                 -- موقع المتطوع الحي من جواله
+    last_lng          DOUBLE NULL,
+    loc_at            DATETIME NULL,
     current_zone_id   INT NULL,
     approved_by       INT NULL,
     approved_at       DATETIME NULL,
@@ -223,6 +226,9 @@ CREATE TABLE IF NOT EXISTS `CART_COLLECTION` (
     to_zone_id     INT NULL,                                        -- المنطقة اللي رجعت لها
     created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     assigned_at    DATETIME NULL,
+    arrived_at     DATETIME NULL,                                   -- المتطوع ضغط «وصلت»
+    escalated_at   DATETIME NULL,                                   -- بعد 5 دقايق بدون قبول: انرسل لكل المتطوعين والفريق
+    left_at        DATETIME NULL,                                   -- بعد 15 دقيقة: الحاج ترك العربة عند النقطة
     done_at        DATETIME NULL,
     CONSTRAINT fk_coll_cart FOREIGN KEY (cart_id) REFERENCES `CART`(cart_id),
     CONSTRAINT fk_coll_zone FOREIGN KEY (from_zone_id) REFERENCES `ZONE`(zone_id),

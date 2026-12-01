@@ -197,6 +197,19 @@ function save_user_photo($field = 'photo') {
     return ['assets/uploads/' . $new, null];
 }
 
+// مراحل تسليم العربة في مكان الحاج (مثل تطبيقات التوصيل)
+function handover_steps_html($h) {
+    if (!$h) return '';
+    $steps = [['searching', 'magnifying-glass', 'نبحث عن متطوع', 'created_at'], ['on_way', 'person-walking-arrow-right', 'المتطوع في الطريق', 'assigned_at'],
+              ['arrived', 'handshake', 'وصل المتطوع', 'arrived_at'], ['collected', 'box-archive', $h['stage'] === 'left' ? 'تُركت عند النقطة' : 'تم استلام العربة', 'done_at']];
+    $out = '<ol class="trip-steps four">';
+    foreach ($steps as $i => [$k, $icon, $label, $tk]) {
+        $state = $h['step'] > $i + 1 || in_array($h['stage'], ['collected', 'left'], true) ? 'done' : ($h['step'] === $i + 1 ? 'on' : '');
+        $out .= '<li class="' . $state . '"><span><i class="fa-solid fa-' . $icon . '"></i></span><b>' . e($label) . '</b>' . (!empty($h[$tk]) ? '<small>' . e(date('H:i', strtotime($h[$tk]))) . '</small>' : '') . '</li>';
+    }
+    return $out . '</ol>';
+}
+
 // مراحل الرحلة مع المتطوع (مثل تطبيقات التوصيل) — تظهر للحاج والمتطوع والفريق
 function trip_steps_html($trip) {
     if (!$trip) return '';

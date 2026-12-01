@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart' hide Text;
+import 'package:geolocator/geolocator.dart';
 
 import '../../api.dart';
 import '../../models.dart';
@@ -76,6 +77,21 @@ class _DriverHomeState extends State<DriverHome> {
     final (d, _) = await future!;
     zoneChoice ??= d.currentZoneId;
     _alertNew(d);
+    if (d.isOnline) _sendLocation();
+  }
+
+  /// موقع المتطوع الحي: يوصل طلب التسليم للأقرب فعليًا (مو للباب اللي اختاره بس)
+  DateTime? _lastLoc;
+  Future<void> _sendLocation() async {
+    if (_lastLoc != null && DateTime.now().difference(_lastLoc!) < const Duration(seconds: 50)) return;
+    _lastLoc = DateTime.now();
+    try {
+      var p = await Geolocator.checkPermission();
+      if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
+      if (p == LocationPermission.denied || p == LocationPermission.deniedForever) return;
+      final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(timeLimit: Duration(seconds: 10)));
+      await Api.I.driverAction('location', {'lat': pos.latitude, 'lng': pos.longitude});
+    } catch (_) {}
   }
 
   Future<void> _act(String action, [Map<String, dynamic> extra = const {}]) async {
@@ -110,6 +126,10 @@ class _DriverHomeState extends State<DriverHome> {
             if (c.lat != null) InfoRow('موقع الحاج', 'افتح الطريق', onTap: () => openDirections(c.lat!, c.lng!)),
             if (c.hotelName != null) InfoRow('فندقه (احتياط)', c.hotelName!, onTap: c.hotelLat == null ? null : () => openDirections(c.hotelLat!, c.hotelLng!)),
             const SizedBox(height: 8),
+            if (!c.arrived) ...[
+              CustomButton(text: 'وصلت لمكان الحاج', icon: Icons.location_on, outlined: true, loading: busy, onPressed: () => _act('collect_arrive', {'collection_id': c.id})),
+              const SizedBox(height: 8),
+            ],
             CustomButton(text: 'امسح QR العربة (استلمتها)', icon: Icons.qr_code_scanner, loading: busy, onPressed: () => _finishCollection(c)),
             const Text('الحاج ما يمشي لين تمسح QR الملصق على العربة.', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 12)),
             TextButton(onPressed: busy ? null : () => _act('collect_release', {'collection_id': c.id}), child: const Text('اعتذار عن المهمة')),

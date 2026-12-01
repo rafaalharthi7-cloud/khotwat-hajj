@@ -97,6 +97,17 @@ class _PilgrimDashboardState extends State<PilgrimDashboard> {
           const SizedBox(width: 10),
           _tile(Icons.emergency_outlined, 'الطوارئ', () => _open(const EmergencyContactsScreen())),
         ]),
+        const SizedBox(height: 8),
+        // نفس محتوى الصفحة الرئيسية في الموقع
+        const SectionTitle('رحلتك مع خطوة حاج', icon: Icons.route),
+        _step('١', 'اختر الباب القريب منك', 'النظام يختار لك عربة متاحة وسليمة تلقائيًا.'),
+        _step('٢', 'معك متطوع أو بدونه', 'مع متطوع: يستلم العربة ويجيك، وتتابع حالته خطوة بخطوة. بدونه: تستلمها بمسح QR الباب.'),
+        _step('٣', 'سلّمها في مكانك', 'في فندقك أو محطة الباص، وأقرب متطوع يجي يستلمها.'),
+        const SectionTitle('لماذا خطوة حاج؟', icon: Icons.volunteer_activism),
+        _service(Icons.money_off, 'مجانية بالكامل', 'خدمة تطوعية لضيوف الرحمن بدون أي رسوم.'),
+        _service(Icons.volunteer_activism, 'متطوع يدفع العربة', 'يصل طلبك لأقرب متطوع معتمد ومتاح.'),
+        _service(Icons.my_location, 'تسليم في مكانك', 'ما تحتاج ترجع لنقطة الاستلام.'),
+        _service(Icons.accessibility_new, 'سهولة الوصول', 'تكبير الخط، والقراءة بصوت، وبطاقة تواصل لذوي الإعاقة السمعية وصعوبة النطق.'),
       ]),
     );
   }
@@ -118,5 +129,39 @@ class _PilgrimDashboardState extends State<PilgrimDashboard> {
             ),
           ),
         ),
+      );
+
+  Widget _step(String n, String title, String desc) => AppCard(
+        padding: const EdgeInsets.all(14),
+        child: Row(children: [
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: AppTheme.primaryLight, borderRadius: BorderRadius.circular(12)),
+            child: Text(n, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.primaryColor)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+              Text(desc, style: const TextStyle(color: AppTheme.muted, fontSize: 13)),
+            ]),
+          ),
+        ]),
+      );
+
+  Widget _service(IconData icon, String title, String desc) => AppCard(
+        padding: const EdgeInsets.all(14),
+        child: Row(children: [
+          Icon(icon, color: AppTheme.secondaryColor, size: 30),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text(desc, style: const TextStyle(color: AppTheme.muted, fontSize: 13)),
+            ]),
+          ),
+        ]),
       );
 }

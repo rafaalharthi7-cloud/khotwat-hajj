@@ -142,6 +142,8 @@ class Booking {
   final double? dropoffLat, dropoffLng;
   /// التسليم في المكان: المتطوع اللي جاي يستلم (الحاج ينتظر لين يأكد)
   final String? collectionStatus, collectionDriverName, collectionDriverPhone;
+  /// مراحل التسليم في المكان: searching → on_way → arrived → collected (أو left بعد 15 دقيقة)
+  final HandoverInfo? handover;
   final PersonInfo? driver, renter;
   /// إسناد الرحلة مع المتطوع (المتطوع + العربة + الحاج) ومرحلتها
   final TripInfo? trip;
@@ -178,6 +180,7 @@ class Booking {
         collectionStatus = _sn((j['collection'] as Map?)?['status']),
         collectionDriverName = _sn((j['collection'] as Map?)?['driver_name']),
         collectionDriverPhone = _sn((j['collection'] as Map?)?['driver_phone']),
+        handover = (j['collection'] as Map?)?['stage'] == null ? null : HandoverInfo.fromJson(Map<String, dynamic>.from(j['collection'])),
         driver = j['driver'] == null ? null : PersonInfo.fromJson(j['driver']),
         renter = j['renter'] == null ? null : PersonInfo.fromJson(j['renter']),
         trip = j['trip'] == null ? null : TripInfo.fromJson(Map<String, dynamic>.from(j['trip'])),
@@ -187,6 +190,27 @@ class Booking {
   bool get tripOn => trip != null && trip!.stage != 'cancelled' && trip!.stage != 'closed' && trip!.stage != 'searching';
 
   bool get isOpen => status == 'pending_pickup' || status == 'active' || status == 'overdue';
+}
+
+class HandoverInfo {
+  final String stage, stageLabel;
+  final int step, leaveInSeconds, maxWaitMin;
+  final int? etaMin;
+  final bool canLeave;
+  final String? place, createdAt, assignedAt, arrivedAt, doneAt;
+  HandoverInfo.fromJson(Map<String, dynamic> j)
+      : stage = _s(j['stage']),
+        stageLabel = _s(j['stage_label']),
+        step = _i(j['step']),
+        leaveInSeconds = _i(j['leave_in_seconds']),
+        maxWaitMin = _i(j['max_wait_min']),
+        etaMin = _in(j['eta_min']),
+        canLeave = _b(j['can_leave']),
+        place = _sn(j['place']),
+        createdAt = _sn(j['created_at']),
+        assignedAt = _sn(j['assigned_at']),
+        arrivedAt = _sn(j['arrived_at']),
+        doneAt = _sn(j['done_at']);
 }
 
 /// مراحل الرحلة: accepted → cart_assigned → met → ended → closed (أو cancelled)
@@ -247,8 +271,10 @@ class CartCollection {
   final String status, fromZoneName, cartCondition;
   final String? driverName, note, hotelName;
   final double? lat, lng, hotelLat, hotelLng;
+  final bool arrived;
   CartCollection.fromJson(Map<String, dynamic> j)
       : id = _i(j['collection_id']),
+        arrived = _b(j['arrived']),
         cartId = _i(j['cart_id']),
         fromZoneId = _in(j['from_zone_id']),
         distanceM = _in(j['distance_m']),

@@ -462,3 +462,36 @@ class TripSteps extends StatelessWidget {
     ]);
   }
 }
+
+
+/// مراحل تسليم العربة في مكان الحاج — نفس الموقع
+class HandoverSteps extends StatelessWidget {
+  final HandoverInfo h;
+  const HandoverSteps(this.h, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final done = h.stage == 'collected' || h.stage == 'left';
+    String? t(String? v) => v != null && v.length >= 16 ? v.substring(11, 16) : null;
+    final steps = [
+      (Icons.search, 'نبحث عن متطوع', t(h.createdAt)),
+      (Icons.directions_walk, 'المتطوع في الطريق', t(h.assignedAt)),
+      (Icons.handshake_outlined, 'وصل المتطوع', t(h.arrivedAt)),
+      (Icons.inventory_2_outlined, h.stage == 'left' ? 'تُركت عند النقطة' : 'تم استلام العربة', t(h.doneAt)),
+    ];
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      for (var i = 0; i < steps.length; i++)
+        Expanded(
+          child: Column(children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: done || h.step > i + 1 ? AppTheme.primaryColor : (h.step == i + 1 ? AppTheme.secondaryColor : AppTheme.soft),
+              child: Icon(steps[i].$1, size: 18, color: done || h.step >= i + 1 ? Colors.white : AppTheme.muted),
+            ),
+            const SizedBox(height: 4),
+            Text(steps[i].$2, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: h.step == i + 1 ? FontWeight.bold : FontWeight.normal)),
+            if (steps[i].$3 != null) Text(steps[i].$3!, style: const TextStyle(fontSize: 10, color: AppTheme.muted)),
+          ]),
+        ),
+    ]);
+  }
+}

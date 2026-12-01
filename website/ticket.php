@@ -14,6 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     elseif ($a === 'driver' && $is_renter)    [$ok, $msg] = request_driver($me['user_id'], $b['booking_id']);
     elseif ($a === 'sos' && $is_renter)       [$ok, $msg] = booking_sos($me['user_id'], $b['booking_id'], $_POST['lat'] ?? null, $_POST['lng'] ?? null);
     elseif ($a === 'handover')                [$ok, $msg] = handover_here($me['user_id'], $b['booking_id'], $_POST['lat'] ?? null, $_POST['lng'] ?? null, $_POST['condition'] ?? 'good', $_POST['note'] ?? null);
+    elseif ($a === 'handover_leave' && $is_renter) [$ok, $msg] = handover_leave($me['user_id'], $b['booking_id']);
     elseif ($a === 'rate' && $is_renter)      [$ok, $msg] = rate_booking($me['user_id'], $b['booking_id'], $_POST['stars'] ?? 5, $_POST['comment'] ?? null, $_POST['driver_stars'] ?? null);
     else { $ok = false; $msg = 'إجراء غير صحيح.'; }
     flash($msg, $ok ? 'success' : 'error');
@@ -112,13 +113,22 @@ require_once 'includes/header.php';
             <?php echo show_alert('مرّت أكثر من ' . RETURN_DUE_HOURS . ' ساعات على استلام العربة ولم تُسلَّم. سلّمها في مكانك بزر «أبي أسلّم العربة هنا» أو رجّعها لأي باب حرم، وفريق خطوة حاج بيتواصل معك.', 'error'); ?>
         <?php elseif ($st === 'handover'): $cl = booking_public($b)['collection']; ?>
             <div class="handover-wait">
-                <i class="fa-solid fa-hourglass-half"></i>
-                <h4>انتظر عند العربة لين يوصل المتطوع</h4>
-                <p>لا تترك العربة. أول ما يستلمها المتطوع ويمسح QR العربة ينقفل الحجز وتقدر تمشي.</p>
-                <?php if ($cl && $cl['driver_name']): ?>
-                    <div class="summary-row"><span>المتطوع الجاي</span><strong><?php echo e($cl['driver_name']); ?><br><a dir="ltr" style="white-space:nowrap" href="tel:<?php echo e(preg_replace('/\s/', '', (string)$cl['driver_phone'])); ?>"><?php echo e($cl['driver_phone']); ?></a></strong></div>
-                <?php else: ?>
-                    <p class="muted"><i class="fa-solid fa-spinner fa-spin"></i> نبحث عن أقرب متطوع…</p>
+                <h4><i class="fa-solid fa-hand-holding"></i> تسليم العربة في مكانك</h4>
+                <?php echo handover_steps_html($cl); ?>
+                <?php if ($cl && $cl['stage'] === 'searching'): ?>
+                    <p class="muted"><i class="fa-solid fa-spinner fa-spin"></i> أرسلنا طلبك لأقرب المتطوعين. انتظر عند العربة.</p>
+                <?php elseif ($cl && in_array($cl['stage'], ['on_way', 'arrived'], true)): ?>
+                    <div class="summary-row"><span><?php echo $cl['stage'] === 'arrived' ? 'المتطوع عندك' : 'المتطوع الجاي'; ?></span><strong><?php echo e($cl['driver_name']); ?><br><a dir="ltr" style="white-space:nowrap" href="tel:<?php echo e(preg_replace('/\s/', '', (string)$cl['driver_phone'])); ?>"><?php echo e($cl['driver_phone']); ?></a></strong></div>
+                    <?php if ($cl['stage'] === 'on_way' && $cl['eta_min']): ?><div class="summary-row"><span>يوصل خلال</span><strong>~<?php echo (int)$cl['eta_min']; ?> دقيقة</strong></div><?php endif; ?>
+                <?php endif; ?>
+                <?php if ($cl && $is_renter): ?>
+                    <?php if ($cl['can_leave']): ?>
+                        <?php echo show_alert('مرّت ' . (int)$cl['max_wait_min'] . ' دقيقة. لو ما وصل المتطوع تقدر تترك العربة عند ' . e($cl['place'] ?: 'النقطة') . '، وفريق خطوة حاج يتابعها.', 'warning'); ?>
+                        <form method="POST" onsubmit="return confirm('بتترك العربة هنا وينقفل حجزك؟');"><?php echo csrf_field(); ?><input type="hidden" name="action" value="handover_leave">
+                            <button class="btn btn-outline btn-block"><i class="fa-solid fa-person-walking"></i> ما وصل المتطوع: أترك العربة عند النقطة</button></form>
+                    <?php else: ?>
+                        <p class="muted small-text">أقصى انتظار <?php echo (int)$cl['max_wait_min']; ?> دقيقة. لو ما وصل أحد تقدر تترك العربة بعد <span class="wait-timer" data-countdown="<?php echo (int)$cl['leave_in_seconds']; ?>" data-reload="1"></span></p>
+                    <?php endif; ?>
                 <?php endif; ?>
                 <small class="muted">الصفحة تتحدث تلقائيًا.</small>
             </div>

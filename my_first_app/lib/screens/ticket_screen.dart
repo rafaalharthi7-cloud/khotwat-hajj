@@ -329,24 +329,33 @@ class _TicketScreenState extends State<TicketScreen> {
       case 'overdue':
         return [const Notice('مرّت المهلة ولم تُسلَّم العربة. سلّمها في مكانك بزر «أبي أسلّم العربة هنا» أو رجّعها لأي باب حرم، وفريق خطوة حاج بيتواصل معك.', error: true)];
       case 'handover':
+        final h = b.handover;
         return [
           Container(
             padding: const EdgeInsets.all(16),
             margin: const EdgeInsets.only(bottom: 10),
             decoration: BoxDecoration(color: AppTheme.goldLight, borderRadius: BorderRadius.circular(18)),
-            child: Column(children: [
-              const Icon(Icons.hourglass_top, color: AppTheme.secondaryColor, size: 34),
-              const SizedBox(height: 6),
-              const Text('انتظر عند العربة لين يوصل المتطوع', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16), textAlign: TextAlign.center),
-              const SizedBox(height: 4),
-              const Text('لا تترك العربة. أول ما يستلمها المتطوع ويمسح QR العربة ينقفل الحجز وتقدر تمشي.',
-                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, height: 1.6)),
-              const SizedBox(height: 8),
-              if (b.collectionDriverName != null)
-                InfoRow('المتطوع الجاي', '${b.collectionDriverName} ${b.collectionDriverPhone ?? ''}',
-                    onTap: b.collectionDriverPhone == null ? null : () => callPhone(b.collectionDriverPhone!))
-              else
-                const Text('نبحث عن أقرب متطوع…', style: TextStyle(color: AppTheme.muted)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('تسليم العربة في مكانك', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16), textAlign: TextAlign.center),
+              const SizedBox(height: 10),
+              if (h != null) HandoverSteps(h),
+              const SizedBox(height: 10),
+              if (h == null || h.stage == 'searching')
+                const Text('أرسلنا طلبك لأقرب المتطوعين. انتظر عند العربة.', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted))
+              else if (b.collectionDriverName != null) ...[
+                InfoRow(h.stage == 'arrived' ? 'المتطوع عندك' : 'المتطوع الجاي', '${b.collectionDriverName} ${b.collectionDriverPhone ?? ''}',
+                    onTap: b.collectionDriverPhone == null ? null : () => callPhone(b.collectionDriverPhone!)),
+                if (h.stage == 'on_way' && h.etaMin != null) InfoRow('يوصل خلال', '~${h.etaMin} ${tr('دقيقة')}'),
+              ],
+              if (h != null && h.canLeave) ...[
+                const SizedBox(height: 8),
+                Text('${tr('مرّت')} ${h.maxWaitMin} ${tr('دقيقة. لو ما وصل المتطوع تقدر تترك العربة عند النقطة، وفريق خطوة حاج يتابعها.')}',
+                    textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.red)),
+                const SizedBox(height: 6),
+                CustomButton(text: 'ما وصل المتطوع: أترك العربة عند النقطة', icon: Icons.directions_walk, outlined: true, loading: busy, onPressed: () => _do(b, 'handover_leave')),
+              ] else if (h != null)
+                Text('${tr('أقصى انتظار')} ${h.maxWaitMin} ${tr('دقيقة. لو ما وصل أحد تقدر تترك العربة بعد')} ${(h.leaveInSeconds / 60).ceil()} ${tr('دقيقة')}.',
+                    textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
             ]),
           ),
         ];
