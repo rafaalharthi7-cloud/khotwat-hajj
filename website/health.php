@@ -33,6 +33,16 @@ try {
 } catch (Throwable $ex) { $add(false, 'الاتصال بقاعدة البيانات', $ex->getMessage()); $conn = null; }
 if ($conn instanceof mysqli) {
     $add(true, 'الاتصال بقاعدة البيانات', 'من ' . $source);
+    // محاولة مباشرة لإنشاء الجدولين الجداد، ونعرض سبب الفشل لو صار
+    $newTables = [
+        'ASSISTANT_LOG' => "CREATE TABLE IF NOT EXISTS `ASSISTANT_LOG` (log_id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, utterance VARCHAR(255) NOT NULL, intent VARCHAR(20) NOT NULL, zone_id INT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX idx_assistant_user (user_id)) CHARACTER SET utf8mb4",
+        'TRIP_ASSIGNMENT' => "CREATE TABLE IF NOT EXISTS `TRIP_ASSIGNMENT` (assignment_id INT AUTO_INCREMENT PRIMARY KEY, booking_id INT NOT NULL, driver_id INT NOT NULL, pilgrim_id INT NOT NULL, cart_id INT NULL, stage VARCHAR(16) NOT NULL DEFAULT 'accepted', accepted_at DATETIME NULL, cart_assigned_at DATETIME NULL, met_at DATETIME NULL, ended_at DATETIME NULL, ended_by INT NULL, end_lat DOUBLE NULL, end_lng DOUBLE NULL, closed_at DATETIME NULL, return_zone_id INT NULL, UNIQUE KEY uq_trip_booking (booking_id), INDEX idx_trip_driver (driver_id)) CHARACTER SET utf8mb4",
+    ];
+    foreach ($newTables as $tn => $sql) {
+        try { $ex0 = $conn->query("SHOW TABLES LIKE '$tn'"); if ($ex0 && $ex0->num_rows) continue; } catch (Throwable $ex) {}
+        try { $ok = $conn->query($sql); $add((bool)$ok, 'إنشاء جدول ' . $tn, $ok ? 'انخلق الحين ✓' : $conn->error); }
+        catch (Throwable $ex) { $add(false, 'إنشاء جدول ' . $tn, $ex->getMessage()); }
+    }
     $tables = [];
     $r = $conn->query('SHOW TABLES');
     while ($r && ($row = $r->fetch_row())) $tables[] = $row[0];
