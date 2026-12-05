@@ -4,7 +4,7 @@
 // المصدر الوحيد للجداول: database/schema.sql
 // الرقم SCHEMA_VERSION محفوظ في جدول APP_META، فالترقية تنفّذ مرة وحدة لكل قاعدة.
 // =====================================================================
-const SCHEMA_VERSION = '2026.12.01b';
+const SCHEMA_VERSION = '2026.12.06';
 
 function ensure_schema($conn) {
     static $done = false;
@@ -12,7 +12,8 @@ function ensure_schema($conn) {
     $conn->query("CREATE TABLE IF NOT EXISTS APP_META (k VARCHAR(40) PRIMARY KEY, v VARCHAR(100) NOT NULL) CHARACTER SET utf8mb4");
     $r = $conn->query("SELECT v FROM APP_META WHERE k = 'schema_version'");
     $cur = $r ? ($r->fetch_row()[0] ?? null) : null;
-    if ($cur === SCHEMA_VERSION) return;
+    // حتى لو الرقم محدّث: لو فيه جدول ناقص (مثل TRIP_ASSIGNMENT) نعيد الترقية
+    if ($cur === SCHEMA_VERSION && !schema_missing_tables($conn)) return;
 
     fix_table_case($conn);
     // schema.sql: بجانب الموقع (database/) أو داخل مجلد الموقع نفسه
@@ -71,6 +72,17 @@ function run_schema_file($conn, $path) {
             try { $conn->query($plain); } catch (Throwable $ex2) { error_log('khatwa schema: ' . $ex2->getMessage()); }
         }
     }
+}
+
+// الجداول اللي يحتاجها النظام وناقصة من القاعدة
+function schema_missing_tables($conn) {
+    $need = ['USER', 'ZONE', 'DRIVER', 'STAFF', 'CART', 'BOOKING', 'CART_RETURN', 'DRIVER_REQUEST', 'NOTIFICATION', 'API_TOKEN', 'RATING',
+             'SUPPORT_MESSAGE', 'LOGIN_ATTEMPT', 'CART_COLLECTION', 'EMERGENCY_CONTACT', 'APP_META', 'CAMPAIGN', 'HAJJ_VOLUNTEER', 'HAJJ_REQUEST',
+             'HAJJ_CART', 'HAJJ_CHECK', 'DEMAND_FORECAST', 'ASSISTANT_LOG', 'TRIP_ASSIGNMENT'];
+    $have = [];
+    $r = $conn->query('SHOW TABLES');
+    while ($r && ($row = $r->fetch_row())) $have[] = strtoupper($row[0]);
+    return array_values(array_diff($need, $have));
 }
 
 function has_table($conn, $t) {

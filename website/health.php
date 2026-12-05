@@ -36,9 +36,10 @@ if ($conn instanceof mysqli) {
     $tables = [];
     $r = $conn->query('SHOW TABLES');
     while ($r && ($row = $r->fetch_row())) $tables[] = $row[0];
-    // الجداول الـ 21 (نفس database/schema.sql والـ ERD)
+    // الجداول الـ 24 (نفس database/schema.sql والـ ERD)
     $need = ['USER', 'ZONE', 'DRIVER', 'STAFF', 'CART', 'BOOKING', 'CART_RETURN', 'DRIVER_REQUEST', 'NOTIFICATION', 'API_TOKEN', 'RATING',
-             'SUPPORT_MESSAGE', 'LOGIN_ATTEMPT', 'CART_COLLECTION', 'EMERGENCY_CONTACT', 'APP_META', 'CAMPAIGN', 'HAJJ_VOLUNTEER', 'HAJJ_REQUEST', 'HAJJ_CART', 'HAJJ_CHECK'];
+             'SUPPORT_MESSAGE', 'LOGIN_ATTEMPT', 'CART_COLLECTION', 'EMERGENCY_CONTACT', 'APP_META', 'CAMPAIGN', 'HAJJ_VOLUNTEER', 'HAJJ_REQUEST', 'HAJJ_CART', 'HAJJ_CHECK',
+             'DEMAND_FORECAST', 'ASSISTANT_LOG', 'TRIP_ASSIGNMENT'];
     $missing = array_values(array_diff($need, $tables));
     $add(!$missing, 'جداول قاعدة البيانات (' . (count($need) - count($missing)) . ' من ' . count($need) . ')', $missing ? 'ناقص: ' . implode('، ', $missing) . ' — تتسوّى تلقائيًا أول ما تفتحين أي صفحة' : '');
     $extra = array_values(array_intersect(['COLLECTIONPOINT', 'PASSWORD_RESETS'], $tables));
