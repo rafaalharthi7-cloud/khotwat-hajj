@@ -20,6 +20,7 @@ function ensure_schema($conn) {
     foreach ([__DIR__ . '/../../database/schema.sql', __DIR__ . '/../database/schema.sql'] as $f) {
         if (file_exists($f)) { run_schema_file($conn, $f); break; }
     }
+    ensure_new_tables($conn);
     add_missing_columns($conn);
     drop_stale_foreign_keys($conn);
     migrate_data($conn);
@@ -78,6 +79,26 @@ function run_schema_file($conn, $path) {
 }
 
 // الجداول اللي يحتاجها النظام وناقصة من القاعدة
+// احتياط: لو ملف schema.sql على الاستضافة قديم وما فيه الجداول الجديدة، ننشئها من هنا (بدون مفاتيح أجنبية)
+function ensure_new_tables($conn) {
+    $tables = [
+        'ASSISTANT_LOG' => "CREATE TABLE IF NOT EXISTS `ASSISTANT_LOG` (
+            log_id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, utterance VARCHAR(255) NOT NULL,
+            intent VARCHAR(20) NOT NULL, zone_id INT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_assistant_user (user_id)) CHARACTER SET utf8mb4",
+        'TRIP_ASSIGNMENT' => "CREATE TABLE IF NOT EXISTS `TRIP_ASSIGNMENT` (
+            assignment_id INT AUTO_INCREMENT PRIMARY KEY, booking_id INT NOT NULL, driver_id INT NOT NULL,
+            pilgrim_id INT NOT NULL, cart_id INT NULL, stage VARCHAR(16) NOT NULL DEFAULT 'accepted',
+            accepted_at DATETIME NULL, cart_assigned_at DATETIME NULL, met_at DATETIME NULL, ended_at DATETIME NULL,
+            ended_by INT NULL, end_lat DOUBLE NULL, end_lng DOUBLE NULL, closed_at DATETIME NULL, return_zone_id INT NULL,
+            UNIQUE KEY uq_trip_booking (booking_id), INDEX idx_trip_driver (driver_id)) CHARACTER SET utf8mb4",
+    ];
+    foreach ($tables as $name => $sql) {
+        if (has_table($conn, $name)) continue;
+        try { $conn->query($sql); } catch (Throwable $ex) { error_log('khatwa schema: ' . $ex->getMessage()); }
+    }
+}
+
 function schema_missing_tables($conn) {
     $need = ['USER', 'ZONE', 'DRIVER', 'STAFF', 'CART', 'BOOKING', 'CART_RETURN', 'DRIVER_REQUEST', 'NOTIFICATION', 'API_TOKEN', 'RATING',
              'SUPPORT_MESSAGE', 'LOGIN_ATTEMPT', 'CART_COLLECTION', 'EMERGENCY_CONTACT', 'APP_META', 'CAMPAIGN', 'HAJJ_VOLUNTEER', 'HAJJ_REQUEST',
