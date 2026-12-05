@@ -68,7 +68,10 @@ function run_schema_file($conn, $path) {
         try {
             $conn->query($stmt);
         } catch (Throwable $ex) {
-            $plain = preg_replace('/,\s*CONSTRAINT[^\n]*/', '', $stmt);
+            // نشيل التعليقات وكل سطور CONSTRAINT، ثم الفاصلة الزايدة قبل القوس الأخير
+            $plain = preg_replace('/--[^\n]*/', '', $stmt);
+            $plain = preg_replace('/^\s*CONSTRAINT\b[^\n]*\n?/mi', '', $plain);
+            $plain = preg_replace('/,\s*\)(\s*(CHARACTER|ENGINE|DEFAULT|$))/i', ')$1', $plain);
             try { $conn->query($plain); } catch (Throwable $ex2) { error_log('khatwa schema: ' . $ex2->getMessage()); }
         }
     }
