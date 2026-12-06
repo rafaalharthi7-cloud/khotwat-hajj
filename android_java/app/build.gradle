@@ -27,7 +27,11 @@ android {
     testOptions {
         unitTests {
             includeAndroidResources = true
-            all { systemProperty 'kh.server', System.getProperty('kh.server', '') }
+            all {
+                systemProperty 'kh.server', System.getProperty('kh.server', '')
+                def mirror = System.getProperty('robolectric.dependency.repo.url')
+                if (mirror) systemProperty 'robolectric.dependency.repo.url', mirror
+            }
         }
     }
     compileOptions {

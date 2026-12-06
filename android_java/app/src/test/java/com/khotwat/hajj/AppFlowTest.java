@@ -58,8 +58,10 @@ public class AppFlowTest {
         type(login, R.id.passwordBox, System.getProperty("kh.pass", "Test@12345"));
         login.findViewById(R.id.loginBtn).performClick();
         Repository repo = new Repository(RuntimeEnvironment.getApplication());
-        waitFor(() -> repo.session().isLoggedIn());
-        Intent next = shadowOf(login).getNextStartedActivity();
+        Intent[] started = new Intent[1];
+        waitFor(() -> (started[0] = shadowOf(login).getNextStartedActivity()) != null);
+        Intent next = started[0];
+        assertTrue(repo.session().isLoggedIn());
         assertTrue(next.getComponent().getClassName().endsWith("MainActivity"));
 
         // 2) احجز: قائمة الأبواب
