@@ -312,10 +312,11 @@ function assistant_handle(array $u, array $in) {
             $drop = ($a['dropoff_type'] ?? '') === 'bus' && !empty($a['dropoff_zone_id'])
                 ? ['dropoff_type' => 'bus', 'dropoff_zone_id' => (int)$a['dropoff_zone_id']]
                 : ['dropoff_type' => 'zone', 'dropoff_zone_id' => (int)($a['zone_id'] ?? 0)];
-            [$ok, $msg, $b] = create_booking($u['user_id'], (int)($a['zone_id'] ?? 0), !empty($a['want_driver']), $drop);
+            $gps = $lat !== null && $lng !== null && in_service_area($lat, $lng) ? ['lat' => $lat, 'lng' => $lng, 'note' => 'موقعي الحالي'] : null;
+            [$ok, $msg, $b] = create_booking($u['user_id'], (int)($a['zone_id'] ?? 0), !empty($a['want_driver']), $drop, $gps);
             ai_log($u['user_id'], '[confirm book]', 'book_confirmed', (int)($a['zone_id'] ?? 0));
-            $say = $ok ? $T('تم الحجز. استلم العربة من ' . $b['zone_name'] . ' خلال ' . PICKUP_TIMEOUT_MIN . ' دقيقة، وامسح رمز المنطقة.' . (!empty($a['want_driver']) ? ' ونبحث لك عن متطوع الحين.' : '') . (($a['dropoff_type'] ?? '') === 'bus' ? ' ولما ترجع سلّم العربة في المحطة.' : ''),
-                             'Booked. Pick up the cart at ' . $ZN($b['zone_name']) . ' within ' . PICKUP_TIMEOUT_MIN . ' minutes and scan the zone code.' . (!empty($a['want_driver']) ? ' We are finding you a volunteer now.' : ''))
+            $say = $ok ? $T('تم الحجز. حجزنا لك العربة #' . $b['cart_id'] . ' من ' . $b['zone_name'] . '، ونبحث الحين عن أقرب متطوع يجيبها لين عندك. تابع وصوله من تذكرتك، ولما يوصل امسح QR العربة.' . (($a['dropoff_type'] ?? '') === 'bus' ? ' ولما ترجع سلّم العربة في المحطة.' : ''),
+                             'Booked. Cart #' . $b['cart_id'] . ' from ' . $ZN($b['zone_name']) . ' is reserved and we are finding the nearest volunteer to bring it to you. Follow them from your ticket and scan the cart QR when they arrive.')
                        : ($en && function_exists('kh_tr') ? kh_tr($msg) : $msg);
             return [$say, ['intent' => 'book', 'done' => $ok, 'booking' => $b, 'open' => $ok ? 'ticket' : null]];
         }

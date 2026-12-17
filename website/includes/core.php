@@ -15,7 +15,8 @@ const DRIVER_OFFER_MIN   = 5;   // مهلة رد المتطوع على طلب ا
 require_once __DIR__ . '/schema.php';
 require_once __DIR__ . '/ai.php';
 require_once __DIR__ . '/trip.php';
-require_once __DIR__ . '/handover.php'; // تسليم العربة في مكان الحاج: مراحل وأوقات انتظار وموقع المتطوع الحي   // إسناد الرحلة: المتطوع + العربة + الحاج     // الذكاء الاصطناعي: توقع الطلب + المساعد الصوتي
+require_once __DIR__ . '/handover.php'; // تسليم العربة في مكان الحاج: مراحل وأوقات انتظار وموقع المتطوع الحي
+require_once __DIR__ . '/delivery.php'; // العربة تروح للحاج: البحث عن متطوع، التوصيل، المناوبات وساعات التطوع
 
 // ---------------------------------------------------------------------
 // أدوات قاعدة البيانات
@@ -699,6 +700,11 @@ function booking_public(array $b, $with_contact = false) {
         'dropoff_place' => $b['dropoff_place'] ?? null, 'dropoff_label' => dropoff_label($b),
         'dropoff_lat' => isset($b['dropoff_lat']) ? (float)$b['dropoff_lat'] : null, 'dropoff_lng' => isset($b['dropoff_lng']) ? (float)$b['dropoff_lng'] : null,
         'return_method' => $b['return_method'] ?? null,
+        // توصيل العربة لمكان الحاج
+        'service' => $b['service'] ?? null,
+        'pickup_lat' => isset($b['pickup_lat']) ? (float)$b['pickup_lat'] : null, 'pickup_lng' => isset($b['pickup_lng']) ? (float)$b['pickup_lng'] : null,
+        'pickup_note' => $b['pickup_note'] ?? null, 'delivered_at' => $b['delivered_at'] ?? null,
+        'delivery' => !empty($b['service']) ? delivery_live($b) : null,
         // التسليم في المكان: مين المتطوع اللي جاي يستلم (الحاج ينتظر لين يأكد)
         // إسناد الرحلة (لو فيه متطوع): المرحلة الحالية ورقم العربة وأوقات كل مرحلة
         'trip' => trip_public(trip_by_booking((int)$b['booking_id']), $b),
@@ -735,7 +741,9 @@ function booking_actor_ok(array $b, $user_id) {
     return (int)$b['renter_id'] === (int)$user_id || ((int)$b['driver_id'] === (int)$user_id && $b['driver_id']);
 }
 
-function create_booking($user_id, $zone_id, $want_driver = false, $dropoff = null) {
+// الحجز: الحاج يحدد موقعه ($loc = lat, lng, note)، والنظام يحجز عربة من أقرب نقطة توزيع فيها عربات،
+// ويرسل الطلب لأقرب المتطوعين يوصلونها له. بدون $loc (التطبيق القديم/المساعد): موقعه = المنطقة اللي اختارها.
+function create_booking($user_id, $zone_id, $want_driver = false, $dropoff = null, $loc = null) {
     run_housekeeping();
     $u = load_user($user_id);
     if (!$u || $u['role'] !== 'pilgrim') return [false, 'الحجز متاح لحسابات الحجاج فقط.', null];
@@ -747,28 +755,55 @@ function create_booking($user_id, $zone_id, $want_driver = false, $dropoff = nul
         return [false, $msg, booking_public($open)];
     }
     if (hajj_season()['active']) return [false, 'في موسم الحج خدمة خطوة حاج متاحة لحملات الحج فقط. تقدر تطلب العربة من حملتك.', null];
-    $zone = row("SELECT zone_name, zone_type FROM `ZONE` WHERE zone_id = ?", 'i', [(int)$zone_id]);
-    if (!$zone) return [false, 'المنطقة غير موجودة.', null];
-    if (in_array($zone['zone_type'], ['bus', 'hajj', 'hotel'], true)) return [false, 'هذي النقطة مو للحجز، اختر باب من أبواب الحرم.', null];
-    [$dok, $dmsg, $drop] = parse_dropoff($dropoff, $zone_id);
-    if (!$dok) return [false, $dmsg, null];
 
-    $bid = in_tx(function () use ($user_id, $zone_id, $want_driver, $drop) {
+    $loc = is_array($loc) ? $loc : [];
+    $lat = $loc['lat'] ?? null; $lng = $loc['lng'] ?? null;
+    $note = clean_place_note($loc['note'] ?? '');
+    if (!valid_point($lat, $lng)) {
+        $zone = (int)$zone_id ? row("SELECT zone_name, zone_type, lat, lng FROM `ZONE` WHERE zone_id = ?", 'i', [(int)$zone_id]) : null;
+        if (!$zone || $zone['lat'] === null) return [false, 'حدد موقعك عشان نوصّل لك العربة.', null];
+        if (in_array($zone['zone_type'], ['hajj', 'mashair'], true)) return [false, 'هذي النقطة مو للحجز، اختر مكانك داخل الحرم.', null];
+        $lat = (float)$zone['lat']; $lng = (float)$zone['lng']; $note = $note ?: 'عند ' . $zone['zone_name'];
+    }
+    $lat = (float)$lat; $lng = (float)$lng;
+    if (!in_service_area($lat, $lng)) return [false, service_area_msg(), null];
+    $depots = nearest_depots($lat, $lng);
+    if (!$depots) return [false, 'نقاط توزيع العربات مغلقة حاليًا. حاول بعد شوي.', null];
+    [$dok, $dmsg, $drop] = parse_dropoff($dropoff, (int)$depots[0]['zone_id']);
+    if (!$dok) return [false, $dmsg, null];
+    $service = $want_driver ? 'push' : 'deliver';
+
+    $res = in_tx(function () use ($user_id, $depots, $service, $drop, $lat, $lng, $note) {
         global $conn;
-        $cid = pick_cart_in_zone($zone_id);
-        if (!$cid) return null;
-        $ds = $want_driver ? 'searching' : 'not_requested';
-        q("INSERT INTO BOOKING (cart_id, renter_id, zone_id, status, driver_status, qr_token, pickup_deadline, dropoff_type, dropoff_zone_id, dropoff_place)
-           VALUES (?, ?, ?, 'pending_pickup', ?, ?, NOW() + INTERVAL " . PICKUP_TIMEOUT_MIN . " MINUTE, ?, ?, ?)", 'iiisssis',
-          [$cid, (int)$user_id, (int)$zone_id, $ds, bin2hex(random_bytes(12)), $drop[0], $drop[1], $drop[2]]);
-        $bid = (int)$conn->insert_id;
-        $upd = q("UPDATE CART SET status='booked', light_status='red' WHERE cart_id=? AND status='available'", 'i', [$cid]);
-        if ($upd->affected_rows !== 1) throw new RuntimeException('cart taken');
-        return $bid;
+        foreach ($depots as $d) {
+            $cid = pick_cart_in_zone((int)$d['zone_id']);
+            if (!$cid) continue;
+            q("INSERT INTO BOOKING (cart_id, renter_id, zone_id, status, driver_status, qr_token, pickup_deadline, dropoff_type, dropoff_zone_id, dropoff_place,
+                                   service, pickup_lat, pickup_lng, pickup_note, search_started_at, dispatch_phase)
+               VALUES (?, ?, ?, 'pending_pickup', 'searching', ?, NOW() + INTERVAL " . DELIVERY_DEADLINE_MIN . " MINUTE, ?, ?, ?, ?, ?, ?, ?, NOW(), 1)", 'iiississdds',
+              [$cid, (int)$user_id, (int)$d['zone_id'], bin2hex(random_bytes(12)), $drop[0], $drop[1], $drop[2], $service, $lat, $lng, $note]);
+            $bid = (int)$conn->insert_id;
+            $upd = q("UPDATE CART SET status='booked', light_status='red' WHERE cart_id=? AND status='available'", 'i', [$cid]);
+            if ($upd->affected_rows !== 1) throw new RuntimeException('cart taken');
+            return [$bid, $d];
+        }
+        return null;
     });
-    if (!$bid) return [false, 'ما بقي عربات متاحة في «' . $zone['zone_name'] . '»، اختر منطقة ثانية.', null];
-    if ($want_driver) dispatch_driver($bid);
-    return [true, 'تم حجز العربة. استلمها خلال ' . PICKUP_TIMEOUT_MIN . ' دقيقة وامسح QR المنطقة.', booking_public(booking_detail($bid))];
+    if (!$res) {
+        notify_staff((int)$depots[0]['zone_id'], 'fleet', 'نفدت العربات', 'حاج حاول يحجز وما فيه عربات متاحة في كل نقاط التوزيع. وزّعوا العربات أو رجّعوا المتروكة.');
+        return [false, 'نعتذر، العربات كلها محجوزة حاليًا في نقاط التوزيع. حاول بعد دقايق.', null];
+    }
+    [$bid, $depot] = $res;
+    // أقرب نقطة كانت فاضية: أخذنا من اللي بعدها، وننبّه مشرف النقطة الفاضية
+    if ((int)$depot['zone_id'] !== (int)$depots[0]['zone_id']) {
+        notify_staff((int)$depots[0]['zone_id'], 'fleet', 'نفدت العربات في ' . $depots[0]['zone_name'], 'حجز #' . $bid . ' أخذ عربة من «' . $depot['zone_name'] . '» لأن «' . $depots[0]['zone_name'] . '» ما فيها عربات متاحة. انقلوا لها عربات.', $bid);
+    } elseif ((int)scalar("SELECT COUNT(*) FROM CART WHERE zone_id = ? AND status = 'available'", 'i', [(int)$depot['zone_id']]) === 0) {
+        notify_staff((int)$depot['zone_id'], 'fleet', 'آخر عربة في ' . $depot['zone_name'], 'انحجزت آخر عربة متاحة في «' . $depot['zone_name'] . '». الحجوزات الجاية بتاخذ من النقطة اللي بعدها، انقلوا لها عربات.', $bid);
+    }
+    $b = booking_detail($bid);
+    dispatch_delivery($b, 1);
+    notify((int)$user_id, 'trip', 'تم استلام طلبك', 'حجزنا لك العربة #' . $b['cart_id'] . ' من «' . $depot['zone_name'] . '»، ونبحث الحين عن أقرب متطوع يوصلها لك.', $bid);
+    return [true, 'تم حجز العربة #' . $b['cart_id'] . ' من «' . $depot['zone_name'] . '». نبحث لك الحين عن أقرب متطوع يوصلها لمكانك.', booking_public(booking_detail($bid))];
 }
 
 function cancel_booking($user_id, $booking_id) {
@@ -776,12 +811,14 @@ function cancel_booking($user_id, $booking_id) {
     $b = booking_detail($booking_id);
     if (!$b || (int)$b['renter_id'] !== (int)$user_id) return [false, 'الحجز غير موجود.', null];
     if ($b['status'] !== 'pending_pickup') return [false, 'تقدر تلغي الحجز قبل الاستلام فقط.', null];
+    $t = trip_by_booking((int)$b['booking_id']);
+    $withCart = $t && $t['stage'] === 'cart_assigned';   // المتطوع ماسك العربة: يرجّعها لنقطتها
     in_tx(function () use ($b) {
         q("UPDATE BOOKING SET status='cancelled', ended_at=NOW(), driver_status=IF(driver_id IS NULL, 'not_requested', driver_status) WHERE booking_id=? AND status='pending_pickup'", 'i', [(int)$b['booking_id']]);
         q("UPDATE CART SET status='available', light_status='green' WHERE cart_id=? AND status='booked'", 'i', [(int)$b['cart_id']]);
         q("UPDATE DRIVER_REQUEST SET status='expired', responded_at=NOW() WHERE booking_id=? AND status='offered'", 'i', [(int)$b['booking_id']]);
     });
-    if ($b['driver_id']) notify((int)$b['driver_id'], 'booking', 'تم إلغاء المهمة', 'الحاج ألغى حجز العربة #' . $b['cart_id'] . '.', (int)$b['booking_id']);
+    if ($b['driver_id']) notify((int)$b['driver_id'], 'booking', 'الحاج ألغى الطلب', 'الحاج ألغى حجز العربة #' . $b['cart_id'] . '.' . ($withCart ? ' رجّع العربة لـ«' . $b['zone_name'] . '». شكرًا لك.' : ' صرت متاح لطلب جديد.'), (int)$b['booking_id']);
     return [true, 'تم إلغاء الحجز.', booking_public(booking_detail($booking_id))];
 }
 
@@ -792,6 +829,7 @@ function confirm_pickup($user_id, $booking_id, $code) {
     if (!$b || !booking_actor_ok($b, $user_id)) return [false, 'الحجز غير موجود.', null];
     if ($b['status'] === 'expired') return [false, 'انتهت مهلة الاستلام (' . PICKUP_TIMEOUT_MIN . ' دقيقة) وانلغى الحجز. احجز من جديد.', booking_public($b)];
     if ($b['status'] !== 'pending_pickup') return [false, 'هذا الحجز مو بانتظار الاستلام.', booking_public($b)];
+    if (booking_is_delivery($b)) return [false, 'العربة بتوصلك مع متطوع لمكانك. لما يوصل امسح QR الملصق على العربة.', booking_public($b)];
     $z = zone_by_code($code);
     if (!$z) return [false, 'الكود غير صحيح. امسح QR المنطقة الموجود في نقطة الاستلام.', null];
     if ((int)$z['zone_id'] !== (int)$b['zone_id']) {
@@ -847,7 +885,7 @@ function handover_here($user_id, $booking_id, $lat = null, $lng = null, $conditi
         q("UPDATE CART SET zone_id=?, status='collection', light_status='red', maintenance_note=? WHERE cart_id=?",
           'isi', [$zone_id, $condition === 'damaged' ? $note : null, (int)$b['cart_id']]);
         // لو معه متطوع دفّاع، هو اللي يستلمها ويأكد (المهمة له مباشرة)
-        $own = $b['driver_id'] ? (int)$b['driver_id'] : null;
+        $own = booking_has_pusher($b) ? (int)$b['driver_id'] : null;
         q("INSERT INTO CART_COLLECTION (cart_id, from_zone_id, booking_id, cart_condition, lat, lng, place_note, driver_id, status, assigned_at) VALUES (?,?,?,?,?,?,?,?,?,IF(? IS NULL, NULL, NOW()))",
           'iiisddsisi', [(int)$b['cart_id'], $zone_id, (int)$b['booking_id'], $condition, $lat, $lng, $place, $own, $own ? 'assigned' : 'waiting', $own]);
         $cid = (int)$conn->insert_id;
@@ -855,7 +893,7 @@ function handover_here($user_id, $booking_id, $lat = null, $lng = null, $conditi
         return $cid;
     });
     if (!$cid) return [false, 'تم إنهاء هذا الحجز من قبل.', booking_public(booking_detail($b['booking_id']))];
-    if ($b['driver_id']) {
+    if (booking_has_pusher($b)) {
         if ((int)$b['driver_id'] !== (int)$user_id) notify((int)$b['driver_id'], 'collection', 'أكّد استلام العربة', 'الحاج يبي يسلّمك العربة #' . $b['cart_id'] . ' عند «' . $place . '». استلمها وامسح QR العربة.', (int)$b['booking_id']);
         $msg = 'طلبنا من متطوعك ' . $b['driver_name'] . ' يستلم العربة. انتظر لين يأكد الاستلام، وبعدها تقدر تمشي.';
     } else {
@@ -906,13 +944,13 @@ function finish_booking(array $b, array $z, $by_user, $method, $condition, $note
 
     if ($is_bus) {
         notify_collection_drivers($z, (int)$b['cart_id']);
-        if ($b['driver_id'] && (int)$b['driver_id'] !== (int)$by_user) notify((int)$b['driver_id'], 'booking', 'انتهت المهمة', 'الحاج سلّم العربة #' . $b['cart_id'] . ' في «' . $z['zone_name'] . '». شكرًا لتطوعك.', (int)$b['booking_id']);
+        if (booking_has_pusher($b) && (int)$b['driver_id'] !== (int)$by_user) notify((int)$b['driver_id'], 'booking', 'انتهت المهمة', 'الحاج سلّم العربة #' . $b['cart_id'] . ' في «' . $z['zone_name'] . '». شكرًا لتطوعك.', (int)$b['booking_id']);
         return [true, 'سجّلنا العربة عند «' . $z['zone_name'] . '». انتظر لين يوصل المتطوع ويأكد الاستلام، وبعدها تقدر تركب الحافلة.', booking_public(booking_detail($b['booking_id']))];
     }
     if ($condition === 'damaged') notify_staff($z['zone_id'], 'maintenance', 'عربة تحتاج صيانة', 'العربة #' . $b['cart_id'] . ' رجعت لـ«' . $z['zone_name'] . '» وفيها: ' . $note, (int)$b['booking_id']);
     if ($was_overdue && $method === 'zone_qr') notify_staff($b['zone_id'], 'returned', 'رجعت عربة متأخرة', 'العربة #' . $b['cart_id'] . ' رجعت لـ«' . $z['zone_name'] . '».', (int)$b['booking_id']);
     if ($method === 'staff') notify((int)$b['renter_id'], 'returned', 'تم استلام العربة', 'فريق خطوة حاج استلم العربة #' . $b['cart_id'] . ' وأُغلق الحجز.', (int)$b['booking_id']);
-    if ($b['driver_id'] && (int)$b['driver_id'] !== (int)$by_user) notify((int)$b['driver_id'], 'booking', 'انتهت المهمة', 'تم إرجاع العربة #' . $b['cart_id'] . '. شكرًا لتطوعك.', (int)$b['booking_id']);
+    if (booking_has_pusher($b) && (int)$b['driver_id'] !== (int)$by_user) notify((int)$b['driver_id'], 'booking', 'انتهت المهمة', 'تم إرجاع العربة #' . $b['cart_id'] . '. شكرًا لتطوعك.', (int)$b['booking_id']);
     return [true, 'تم إرجاع العربة إلى «' . $z['zone_name'] . '». شكرًا لك!', booking_public(booking_detail($b['booking_id']))];
 }
 
@@ -920,8 +958,7 @@ function finish_booking(array $b, array $z, $by_user, $method, $condition, $note
 // المتطوعين (الدفّاعين)
 // =====================================================================
 function driver_is_busy($driver_id) {
-    return (bool)row("SELECT 1 FROM BOOKING WHERE driver_id = ? AND status IN (" . OPEN_STATUSES . ") LIMIT 1", 'i', [(int)$driver_id])
-        || (bool)row("SELECT 1 FROM CART_COLLECTION WHERE driver_id = ? AND status = 'assigned' LIMIT 1", 'i', [(int)$driver_id]);
+    return (bool)row("SELECT 1 FROM (" . driver_busy_ids_sql() . ") busy WHERE busy.driver_id = ? LIMIT 1", 'i', [(int)$driver_id]);
 }
 
 // ---------- استلام العربات من نقاط الحافلات (تسليم ذاتي) ----------
@@ -1067,15 +1104,17 @@ function booking_sos($user_id, $booking_id, $lat = null, $lng = null, $note = nu
     $acc = access_needs_text($b['renter_access'] ?? null);
     $body = $b['renter_name'] . ' (العربة #' . $b['cart_id'] . '، جوال ' . full_phone(['phone' => $b['renter_phone'], 'country_code' => $b['renter_cc']]) . ') يحتاج مساعدة الحين.'
           . ($note ? ' «' . $note . '»' : '') . ($acc ? ' طريقة التواصل: ' . $acc . '.' : '') . $where;
-    if ($b['driver_id']) notify((int)$b['driver_id'], 'sos', 'الحاج يحتاج مساعدة الحين', $body, (int)$booking_id);
+    $withVol = $b['driver_id'] && (booking_has_pusher($b) || $b['status'] === 'pending_pickup');
+    if ($withVol) notify((int)$b['driver_id'], 'sos', 'الحاج يحتاج مساعدة الحين', $body, (int)$booking_id);
     notify_staff($b['zone_id'], 'sos', 'طلب مساعدة عاجل', $body, (int)$booking_id);
-    return [true, 'وصل طلبك لفريق خطوة حاج' . ($b['driver_id'] ? ' ومتطوعك' : '') . '، وبيتواصلون معك الحين. لو الحالة خطيرة اتصل على 911.', null];
+    return [true, 'وصل طلبك لفريق خطوة حاج' . ($withVol ? ' ومتطوعك' : '') . '، وبيتواصلون معك الحين. لو الحالة خطيرة اتصل على 911.', null];
 }
 
 // يرسل الطلب لأقرب المتطوعين المتاحين (نفس المنطقة أولًا)، بحد أقصى 5
 function dispatch_driver($booking_id) {
     $b = booking_detail($booking_id);
     if (!$b || !in_array($b['status'], ['pending_pickup', 'active'], true) || $b['driver_id']) return false;
+    if (booking_is_delivery($b)) return $b['status'] === 'pending_pickup' ? dispatch_delivery($b) : false;
     $bz = row("SELECT * FROM `ZONE` WHERE zone_id = ?", 'i', [(int)$b['zone_id']]);
     $deaf = (bool)array_intersect(['deaf', 'mute'], access_needs_array($b['renter_access'] ?? null));
     $sick = (int)(row("SELECT u.has_condition FROM BOOKING b JOIN `USER` u ON u.user_id = b.renter_id WHERE b.booking_id = ?", 'i', [(int)$booking_id])['has_condition'] ?? 0) === 1;
@@ -1083,8 +1122,7 @@ function dispatch_driver($booking_id) {
                    JOIN `USER` u ON u.user_id = d.driver_id
                    LEFT JOIN `ZONE` z ON z.zone_id = d.current_zone_id
                    WHERE d.status = 'approved' AND d.is_online = 1
-                     AND d.driver_id NOT IN (SELECT driver_id FROM BOOKING WHERE driver_id IS NOT NULL AND status IN (" . OPEN_STATUSES . "))
-                     AND d.driver_id NOT IN (SELECT driver_id FROM CART_COLLECTION WHERE driver_id IS NOT NULL AND status = 'assigned')
+                     AND d.driver_id NOT IN (" . driver_busy_ids_sql() . ")
                      AND d.driver_id NOT IN (SELECT driver_id FROM DRIVER_REQUEST WHERE booking_id = ?)", 'i', [(int)$booking_id]);
     usort($cands, function ($x, $y) use ($bz, $deaf, $sick) {
         // الحاج ذو الإعاقة السمعية أو صعوبة النطق: المتطوع اللي يعرف لغة الإشارة أول
@@ -1115,41 +1153,57 @@ function request_driver($user_id, $booking_id) {
     $b = booking_detail($booking_id);
     if (!$b || (int)$b['renter_id'] !== (int)$user_id) return [false, 'الحجز غير موجود.', null];
     if (!in_array($b['status'], ['pending_pickup', 'active'], true)) return [false, 'الحجز منتهي.', null];
+    if (booking_is_delivery($b)) return [false, $b['status'] === 'pending_pickup' ? 'طلبك قيد المعالجة، ونبحث لك عن أقرب متطوع.' : 'تم توصيل العربة لك. للمساعدة استخدم «أحتاج مساعدة الحين».', booking_public($b)];
     if ($b['driver_id'] || $b['driver_status'] === 'searching') return [false, 'طلبك قيد المعالجة.', booking_public($b)];
     // نسمح بإعادة الطلب للجميع من جديد
     q("DELETE FROM DRIVER_REQUEST WHERE booking_id = ? AND status IN ('expired','rejected')", 'i', [(int)$booking_id]);
     $ok = dispatch_driver($booking_id);
     return [$ok, $ok ? 'أرسلنا طلبك لأقرب المتطوعين.' : 'لا يوجد متطوع متاح حاليًا، حاول بعد شوي.', booking_public(booking_detail($booking_id))];
 }
-function driver_set_online($driver_id, $online, $zone_id = null) {
+// متاح للتطوع: يختار نقطته ومدة مناوبته (ساعة إلى 4). بعد المدة يصير غير متاح تلقائيًا.
+function driver_set_online($driver_id, $online, $zone_id = null, $hours = 2) {
     $u = load_user($driver_id);
     if (!$u || $u['role'] !== 'driver' || $u['driver_account_status'] !== 'approved') return [false, 'الحساب غير معتمد.', null];
     if ($online) {
         $z = row("SELECT zone_id FROM `ZONE` WHERE zone_id = ?", 'i', [(int)$zone_id]);
         if (!$z) return [false, 'اختر المنطقة اللي أنت فيها.', null];
         q("UPDATE DRIVER SET is_online = 1, current_zone_id = ? WHERE driver_id = ?", 'ii', [(int)$zone_id, (int)$driver_id]);
-        return [true, 'أنت الآن متاح لاستقبال الطلبات.', null];
+        $h = shift_start($driver_id, $hours);
+        return [true, 'بدأت مناوبتك (' . shift_hours_options()[$h] . '). أنت الآن متاح لاستقبال الطلبات، وخلّ الصفحة مفتوحة والموقع مفعّل.', null];
     }
     q("UPDATE DRIVER SET is_online = 0 WHERE driver_id = ?", 'i', [(int)$driver_id]);
-    return [true, 'تم إيقاف استقبال الطلبات.', null];
+    shift_end($driver_id);
+    return [true, 'انتهت مناوبتك وتم إيقاف استقبال الطلبات. جزاك الله خير.', null];
 }
 function driver_dashboard($driver_id) {
     run_housekeeping();
     $offers = rows("SELECT r.request_id, r.booking_id, r.offered_at,
                            GREATEST(0, " . (DRIVER_OFFER_MIN * 60) . " - TIMESTAMPDIFF(SECOND, r.offered_at, NOW())) AS seconds_left,
-                           z.zone_name, u.full_name AS renter_name, u.has_condition, u.condition_type, u.condition_note, u.access_needs, b.status AS booking_status
+                           z.zone_name, z.lat AS depot_lat, z.lng AS depot_lng, u.full_name AS renter_name, u.has_condition, u.condition_type, u.condition_note, u.access_needs, b.status AS booking_status,
+                           b.service, b.cart_id, b.pickup_lat, b.pickup_lng, b.pickup_note
                     FROM DRIVER_REQUEST r JOIN BOOKING b ON b.booking_id = r.booking_id
                     JOIN `USER` u ON u.user_id = b.renter_id LEFT JOIN `ZONE` z ON z.zone_id = b.zone_id
                     WHERE r.driver_id = ? AND r.status = 'offered' ORDER BY r.request_id DESC", 'i', [(int)$driver_id]);
+    $me = driver_point($driver_id);
     foreach ($offers as &$o) {
         $o['request_id'] = (int)$o['request_id']; $o['booking_id'] = (int)$o['booking_id'];
         $o['seconds_left'] = (int)$o['seconds_left']; $o['condition_text'] = condition_text($o); $o['has_condition'] = (bool)$o['has_condition'];
         $o['access_text'] = access_needs_text($o['access_needs']); unset($o['access_needs']);
         // اسم أول فقط قبل القبول (خصوصية الحاج)
         $o['renter_name'] = explode(' ', trim($o['renter_name']))[0];
+        // المسافة: منك لنقطة العربة، ومنها لمكان الحاج
+        $o['cart_id'] = (int)$o['cart_id'];
+        $o['distance_m'] = null; $o['route_m'] = null;
+        if ($me && $me['lat'] !== null && $o['pickup_lat'] !== null) {
+            $o['distance_m'] = meters_between((float)$me['lat'], (float)$me['lng'], (float)$o['pickup_lat'], (float)$o['pickup_lng']);
+            $o['route_m'] = $o['depot_lat'] !== null ? meters_between((float)$me['lat'], (float)$me['lng'], (float)$o['depot_lat'], (float)$o['depot_lng'])
+                          + meters_between((float)$o['depot_lat'], (float)$o['depot_lng'], (float)$o['pickup_lat'], (float)$o['pickup_lng']) : $o['distance_m'];
+        }
+        unset($o['pickup_lat'], $o['pickup_lng'], $o['depot_lat'], $o['depot_lng']);
     }
     unset($o);
-    $cur = row("SELECT booking_id FROM BOOKING WHERE driver_id = ? AND status IN (" . OPEN_STATUSES . ") ORDER BY booking_id DESC LIMIT 1", 'i', [(int)$driver_id]);
+    $cur = row("SELECT b.booking_id FROM BOOKING b WHERE b.driver_id = ? AND b.status IN (" . OPEN_STATUSES . ")
+                AND NOT EXISTS (SELECT 1 FROM TRIP_ASSIGNMENT t WHERE t.booking_id = b.booking_id AND t.stage = 'delivered') ORDER BY b.booking_id DESC LIMIT 1", 'i', [(int)$driver_id]);
     $done = (int)scalar("SELECT COUNT(*) FROM BOOKING WHERE driver_id = ? AND status = 'completed'", 'i', [(int)$driver_id]);
     $avg = scalar("SELECT ROUND(AVG(stars),1) FROM RATING WHERE target_type = 'driver' AND target_id = ?", 'i', [(int)$driver_id]);
     $u = load_user($driver_id);
@@ -1160,6 +1214,7 @@ function driver_dashboard($driver_id) {
         'completed_count' => $done, 'rating' => $avg !== null ? (float)$avg : null,
         'collections' => $u['is_online'] ? collections_near_driver($u) : [],
         'current_collection' => (list_collections("'assigned'", $driver_id)[0] ?? null),
+        'stats' => volunteer_stats($driver_id),
     ];
 }
 function driver_respond($driver_id, $request_id, $accept) {
@@ -1178,15 +1233,17 @@ function driver_respond($driver_id, $request_id, $accept) {
         }
         if (driver_is_busy($driver_id)) return [false, 'عندك مهمة مفتوحة، أنهِها أول.', null];
         q("UPDATE BOOKING SET driver_id=?, driver_status='assigned' WHERE booking_id=?", 'ii', [(int)$driver_id, (int)$b['booking_id']]);
+        if (!empty($b['service'])) q("UPDATE BOOKING SET pickup_deadline = NOW() + INTERVAL " . DELIVERY_DEADLINE_MIN . " MINUTE WHERE booking_id=?", 'i', [(int)$b['booking_id']]);
         q("UPDATE DRIVER_REQUEST SET status='accepted', responded_at=NOW() WHERE request_id=?", 'i', [(int)$request_id]);
         q("UPDATE DRIVER_REQUEST SET status='taken', responded_at=NOW() WHERE booking_id=? AND request_id<>? AND status='offered'", 'ii', [(int)$b['booking_id'], (int)$request_id]);
         trip_create((int)$b['booking_id'], (int)$driver_id);
-        return [true, 'تم قبول المهمة، وانسندت لك العربة #' . (int)$b['cart_id'] . '. توجّه لنقطة الاستلام وامسح QR العربة.', ['booking_id' => (int)$b['booking_id'], 'renter_id' => (int)$b['renter_id']]];
+        $zn = scalar("SELECT zone_name FROM `ZONE` WHERE zone_id = ?", 'i', [(int)$b['zone_id']]);
+        return [true, 'تم قبول المهمة. روح لـ«' . $zn . '» وخذ العربة #' . (int)$b['cart_id'] . ' وامسح الـ QR الملصق عليها خلال ' . TRIP_CART_MAX_MIN . ' دقايق، وبعدها وصّلها للحاج.', ['booking_id' => (int)$b['booking_id'], 'renter_id' => (int)$b['renter_id']]];
     });
     if ($res[0] && $accept) {
         $d = load_user($driver_id);
         $cid = (int)scalar("SELECT cart_id FROM BOOKING WHERE booking_id = ?", 'i', [(int)$res[2]['booking_id']]);
-        notify($res[2]['renter_id'], 'trip', 'قبل المتطوع طلبك', $d['full_name'] . ' قبل طلبك، وانسندت له العربة #' . $cid . '. بيستلمها ويجيك — جواله: ' . full_phone($d), $res[2]['booking_id']);
+        notify($res[2]['renter_id'], 'trip', 'قبل المتطوع طلبك', $d['full_name'] . ' قبل طلبك، ورايح ياخذ العربة #' . $cid . ' ويجيك فيها — جواله: ' . full_phone($d), $res[2]['booking_id']);
     }
     if ($res[0] && !$accept) {
         $left = (int)scalar("SELECT COUNT(*) FROM DRIVER_REQUEST WHERE booking_id=? AND status='offered'", 'i', [$res[2]['redispatch']]);
@@ -1204,7 +1261,9 @@ function run_housekeeping() {
     hajj_check_reminders();
 
     // 1) حجز ما تأكد استلامه خلال 30 دقيقة → ينلغي والعربة ترجع متاحة
-    foreach (rows("SELECT booking_id, cart_id, renter_id, driver_id FROM BOOKING WHERE status='pending_pickup' AND pickup_deadline < NOW()") as $b) {
+    // (طلبات التوصيل: المتطوع اللي ماسك العربة ما ينلغى حجزه، ينبّه المشرف بدالها)
+    foreach (rows("SELECT b.booking_id, b.cart_id, b.renter_id, b.driver_id FROM BOOKING b WHERE b.status='pending_pickup' AND b.pickup_deadline < NOW()
+                   AND NOT EXISTS (SELECT 1 FROM TRIP_ASSIGNMENT t WHERE t.booking_id = b.booking_id AND t.stage = 'cart_assigned')") as $b) {
         $ok = in_tx(function () use ($b) {
             $u = q("UPDATE BOOKING SET status='expired', ended_at=NOW(), driver_status=IF(driver_id IS NULL, 'not_requested', driver_status) WHERE booking_id=? AND status='pending_pickup'", 'i', [(int)$b['booking_id']]);
             if ($u->affected_rows !== 1) return false;
@@ -1228,6 +1287,9 @@ function run_housekeeping() {
 
     // 2ب) تسليم في مكان الحاج بدون قبول خلال 5 دقايق → لكل المتطوعين + الفريق
     handover_escalate();
+
+    // 2ج) توصيل العربة للحاج: توسيع البحث بعد 5 دقايق، والإلغاء بعد 15، وسحب المهمة من المتطوع اللي ما تحرك، والمناوبات
+    delivery_housekeeping();
 
     // 3) طلبات المتطوعين اللي ما انرد عليها → تنتهي، ونرسل لغيرهم
     q("UPDATE DRIVER_REQUEST SET status='expired', responded_at=NOW() WHERE status='offered' AND offered_at < NOW() - INTERVAL " . DRIVER_OFFER_MIN . " MINUTE");
@@ -1464,12 +1526,13 @@ function support_reset_password(array $staff, $email) {
 // الأسئلة الشائعة (نفسها في الموقع والتطبيق)
 function faq_list() {
     return [
-        ['كيف أحجز عربة؟', 'اختر المنطقة القريبة منك (أو حدد موقعك تلقائيًا) وأكّد الحجز. النظام يختار لك عربة سليمة وجاهزة ويطلع لك تذكرة.'],
-        ['كيف أستلم العربة؟', 'روح لنقطة المنطقة خلال ' . PICKUP_TIMEOUT_MIN . ' دقيقة، خذ العربة برقمها، وامسح QR المنطقة المعلّق في النقطة. لو ما تأكد الاستلام خلال المهلة ينلغي الحجز تلقائيًا.'],
+        ['كيف أحجز عربة؟', 'حدد موقعك (تلقائيًا أو على الخريطة) واكتب وصف مكانك، وأكّد الحجز. النظام يحجز لك عربة من أقرب نقطة توزيع، ويرسل طلبك لأقرب المتطوعين.'],
+        ['كيف توصلني العربة؟', 'ما تحتاج تروح لأي مكان: المتطوع ياخذ العربة من نقطة التوزيع ويجيبها لمكانك. تشوفه على الخريطة مع اسمه وجواله والوقت المتوقع. لما يوصل امسح QR الملصق على العربة من تذكرتك.'],
+        ['كم أنتظر؟', 'أول ' . DISPATCH_PHASE1_MIN . ' دقايق يوصل طلبك للمتطوعين القريبين منك، وبعدها لكل متطوعي الحرم. لو ما قبل أحد خلال ' . DELIVERY_MAX_WAIT_MIN . ' دقيقة ينلغي الطلب وتقدر تطلب من جديد.'],
         ['كيف أسلّم العربة؟', 'وقت الحجز تختار مكان التسليم (باب حرم، نقطة حافلات، الفندق…). لما توصل اضغط «أبي أسلّم العربة هنا» في تذكرتك: نحدد موقعك وأقرب متطوع يجي يستلمها. أو رجّعها لأي باب حرم وامسح QR المنطقة.'],
         ['كم مدة الاستخدام؟', 'لازم تسلّم العربة خلال ' . RETURN_DUE_HOURS . ' ساعات من الاستلام. بعدها تُسجَّل «لم تُسلَّم» ويتواصل معك فريق خطوة حاج على جوالك أو بريدك.'],
         ['هل الخدمة مجانية؟', 'نعم، العربات والمتطوعين مجانًا بالكامل.'],
-        ['وش هو الدفّاع؟', 'متطوع معتمد من خطوة حاج يدفع لك العربة. تطلبه وقت الحجز، والنظام يرسل طلبك لأقرب متطوع متاح ويطلع لك اسمه وصورته ورقمه.'],
+        ['وش هو الدفّاع؟', 'لو اخترت «مع دفّاع» المتطوع يوصلك العربة ويكمل معك ويدفعها. ولو اخترت «بدون دفّاع» يسلّمك العربة في مكانك بس، وتكمل بنفسك أو مع مرافقك.'],
         ['كيف أصير متطوع؟', 'سجّل من «انضم كمتطوع دفّاع»، وبعد ما تعتمد الإدارة طلبك تقدر تدخل وتستقبل الطلبات.'],
     ];
 }

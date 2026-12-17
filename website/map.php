@@ -27,7 +27,7 @@ require_once 'includes/header.php';
     <div class="point <?php echo $z['bookable'] ? '' : 'off'; ?>" data-id="<?php echo $z['zone_id']; ?>" data-group="<?php echo in_array($z['zone_type'], ['mashair', 'bus', 'hotel'], true) ? $z['zone_type'] : 'haram'; ?>">
         <span class="pin"><?php echo $z['zone_type'] === 'bus' ? '<i class="fa-solid fa-bus"></i>' : ($z['zone_type'] === 'hotel' ? '<i class="fa-solid fa-hotel"></i>' : ($z['bookable'] ? $z['carts_available'] : '—')); ?></span>
         <span><strong><?php echo e($z['zone_name']); ?></strong>
-            <small><?php echo $z['zone_type'] === 'hotel' ? 'سلّم العربة عند الفندق، والمتطوع يستلمها منك' : ($z['zone_type'] === 'bus' ? 'اترك العربة هنا واركب الحافلة (تسليم ذاتي)' : ($z['bookable'] ? $z['carts_available'] . ' عربة متاحة الآن' : e($z['block_reason']))); ?></small></span>
+            <small><?php echo $z['zone_type'] === 'hotel' ? 'سلّم العربة عند الفندق، والمتطوع يستلمها منك' : ($z['zone_type'] === 'bus' ? 'اترك العربة هنا واركب الحافلة (تسليم ذاتي)' : ($z['bookable'] ? 'العربات المتاحة الآن: ' . $z['carts_available'] : e($z['block_reason']))); ?></small></span>
         <?php if ($z['lat'] !== null): ?><a class="go muted" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<?php echo $z['lat'] . ',' . $z['lng']; ?>"><i class="fa-solid fa-diamond-turn-right"></i> الطريق</a><?php endif; ?>
         <?php if ($z['bookable']): ?><a class="go" href="cart.php?zone=<?php echo $z['zone_id']; ?>">احجز <i class="fa-solid fa-chevron-left"></i></a><?php endif; ?>
     </div>
@@ -52,7 +52,7 @@ if (!window.L) {
         markers[z.zone_id] = L.marker([z.lat, z.lng], { icon: icon, title: z.zone_name, alt: z.zone_name, keyboard: true }).addTo(map);
         markers[z.zone_id].getElement && markers[z.zone_id].getElement() && markers[z.zone_id].getElement().setAttribute('aria-label', z.zone_name);
         markers[z.zone_id].bindPopup(
-            '<b>' + esc(z.zone_name) + '</b><br>' + (z.zone_type === 'hotel' ? 'سلّم العربة هنا لما تخلص' : (z.bookable ? z.carts_available + ' عربة متاحة<br><a href="cart.php?zone=' + z.zone_id + '">احجز من هنا</a>' : esc(z.block_reason))) +
+            '<b>' + esc(z.zone_name) + '</b><br>' + (z.zone_type === 'hotel' ? 'سلّم العربة هنا لما تخلص' : (z.bookable ? 'العربات المتاحة: ' + z.carts_available + '<br><a href="cart.php?zone=' + z.zone_id + '">احجز من هنا</a>' : esc(z.block_reason))) +
             '<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + z.lat + ',' + z.lng + '">افتح الطريق في الخرائط</a>');
     });
     function show(g) {

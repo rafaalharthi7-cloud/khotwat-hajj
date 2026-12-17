@@ -1,6 +1,6 @@
 <?php
 // GET ?id= (أو بدون id = الحجز المفتوح) → تفاصيل الحجز
-// POST {booking_id, action: pickup|return|handover|sos|cancel|request_driver|rate, code, condition, note, lat, lng, stars, driver_stars, comment}
+// POST {booking_id, action: confirm_cart(code: QR العربة لما يوصل المتطوع)|update_location(lat,lng,note)|pickup|return|handover|sos|cancel|request_driver|rate, code, condition, note, lat, lng, stars, driver_stars, comment}
 //   handover = «أبي أسلّم العربة هنا»: يرسل موقع الحاج والمتطوعين القريبين يستلمونها
 require_once 'config.php';
 $u = api_auth('pilgrim', 'driver');
@@ -16,6 +16,8 @@ api_require_post();
 $in = api_input();
 $id = (int)($in['booking_id'] ?? 0);
 switch ($in['action'] ?? '') {
+    case 'confirm_cart':   $r = pilgrim_confirm_cart($u['user_id'], $id, $in['code'] ?? ''); break;
+    case 'update_location': $r = booking_update_location($u['user_id'], $id, $in['lat'] ?? null, $in['lng'] ?? null, $in['note'] ?? null); break;
     case 'pickup':         $r = confirm_pickup($u['user_id'], $id, $in['code'] ?? ''); break;
     case 'return':         $r = return_cart($u['user_id'], $id, $in['code'] ?? '', $in['condition'] ?? 'good', $in['note'] ?? null); break;
     case 'sos':            $r = booking_sos($u['user_id'], $id, $in['lat'] ?? null, $in['lng'] ?? null, $in['note'] ?? null); break;

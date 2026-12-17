@@ -46,7 +46,7 @@ require_once 'includes/header.php';
 
     <div class="form-card info-grid">
         <div><span>الجنسية</span><strong><?php echo e($me['nationality'] ?: '—'); ?></strong></div>
-        <div><span>فصيلة الدم</span><strong><?php echo e($me['blood_type'] ?: '—'); ?></strong></div>
+        <div><span>فصيلة الدم</span><strong dir="ltr"><?php echo e($me['blood_type'] ?: '—'); ?></strong></div>
         <div><span>حالة صحية</span><strong><?php echo $me['has_condition'] ? e(condition_text($me) ?: 'نعم') : 'لا'; ?></strong></div>
     </div>
 </div>

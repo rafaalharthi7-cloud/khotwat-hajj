@@ -4,7 +4,7 @@
 // المصدر الوحيد للجداول: database/schema.sql
 // الرقم SCHEMA_VERSION محفوظ في جدول APP_META، فالترقية تنفّذ مرة وحدة لكل قاعدة.
 // =====================================================================
-const SCHEMA_VERSION = '2026.12.06';
+const SCHEMA_VERSION = '2026.12.17';
 
 function ensure_schema($conn) {
     static $done = false;
@@ -35,7 +35,7 @@ function ensure_schema($conn) {
 // جداول من نسخة قديمة فيها ربط (Foreign Key) على جداول ما عادت مستخدمة (مثل USERS بدل USER) → نشيله
 function drop_stale_foreign_keys($conn) {
     $ours = ['USER', 'ZONE', 'CART', 'BOOKING', 'DRIVER', 'STAFF', 'CART_RETURN', 'DRIVER_REQUEST', 'NOTIFICATION', 'API_TOKEN',
-             'SUPPORT_MESSAGE', 'RATING', 'LOGIN_ATTEMPT', 'APP_META', 'EMERGENCY_CONTACT', 'CART_COLLECTION', 'CAMPAIGN', 'HAJJ_VOLUNTEER', 'HAJJ_REQUEST', 'HAJJ_CART', 'HAJJ_CHECK', 'DEMAND_FORECAST', 'ASSISTANT_LOG', 'TRIP_ASSIGNMENT'];
+             'SUPPORT_MESSAGE', 'RATING', 'LOGIN_ATTEMPT', 'APP_META', 'EMERGENCY_CONTACT', 'CART_COLLECTION', 'CAMPAIGN', 'HAJJ_VOLUNTEER', 'HAJJ_REQUEST', 'HAJJ_CART', 'HAJJ_CHECK', 'DEMAND_FORECAST', 'ASSISTANT_LOG', 'TRIP_ASSIGNMENT', 'VOLUNTEER_SHIFT'];
     try {
         $r = $conn->query("SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS
                            WHERE CONSTRAINT_SCHEMA = DATABASE()");
@@ -92,6 +92,11 @@ function ensure_new_tables($conn) {
             accepted_at DATETIME NULL, cart_assigned_at DATETIME NULL, met_at DATETIME NULL, ended_at DATETIME NULL,
             ended_by INT NULL, end_lat DOUBLE NULL, end_lng DOUBLE NULL, closed_at DATETIME NULL, return_zone_id INT NULL,
             UNIQUE KEY uq_trip_booking (booking_id), INDEX idx_trip_driver (driver_id)) CHARACTER SET utf8mb4",
+        // مناوبات المتطوع: المدة اللي التزم فيها + الوقت الفعلي داخل منطقة الخدمة (ساعات التطوع)
+        'VOLUNTEER_SHIFT' => "CREATE TABLE IF NOT EXISTS `VOLUNTEER_SHIFT` (
+            shift_id INT AUTO_INCREMENT PRIMARY KEY, driver_id INT NOT NULL, started_at DATETIME NOT NULL,
+            planned_end_at DATETIME NOT NULL, ended_at DATETIME NULL, active_seconds INT NOT NULL DEFAULT 0, last_ping_at DATETIME NULL,
+            INDEX idx_shift_driver (driver_id, started_at)) CHARACTER SET utf8mb4",
     ];
     foreach ($tables as $name => $sql) {
         if (has_table($conn, $name)) continue;
@@ -102,7 +107,7 @@ function ensure_new_tables($conn) {
 function schema_missing_tables($conn) {
     $need = ['USER', 'ZONE', 'DRIVER', 'STAFF', 'CART', 'BOOKING', 'CART_RETURN', 'DRIVER_REQUEST', 'NOTIFICATION', 'API_TOKEN', 'RATING',
              'SUPPORT_MESSAGE', 'LOGIN_ATTEMPT', 'CART_COLLECTION', 'EMERGENCY_CONTACT', 'APP_META', 'CAMPAIGN', 'HAJJ_VOLUNTEER', 'HAJJ_REQUEST',
-             'HAJJ_CART', 'HAJJ_CHECK', 'DEMAND_FORECAST', 'ASSISTANT_LOG', 'TRIP_ASSIGNMENT'];
+             'HAJJ_CART', 'HAJJ_CHECK', 'DEMAND_FORECAST', 'ASSISTANT_LOG', 'TRIP_ASSIGNMENT', 'VOLUNTEER_SHIFT'];
     $have = [];
     $r = $conn->query('SHOW TABLES');
     while ($r && ($row = $r->fetch_row())) $have[] = strtoupper($row[0]);
@@ -148,7 +153,8 @@ function add_missing_columns($conn) {
         'DRIVER' => ['organization_name' => "VARCHAR(150) NULL", 'national_id' => "VARCHAR(20) NULL", 'sign_language' => "TINYINT(1) NOT NULL DEFAULT 0",
                      'status' => "VARCHAR(12) NOT NULL DEFAULT 'approved'", 'is_online' => "TINYINT(1) NOT NULL DEFAULT 0",
                      'current_zone_id' => "INT NULL", 'approved_by' => "INT NULL", 'approved_at' => "DATETIME NULL",
-                     'last_lat' => "DOUBLE NULL", 'last_lng' => "DOUBLE NULL", 'loc_at' => "DATETIME NULL"],
+                     'last_lat' => "DOUBLE NULL", 'last_lng' => "DOUBLE NULL", 'loc_at' => "DATETIME NULL",
+                     'shift_end_at' => "DATETIME NULL", 'daily_goal_min' => "SMALLINT NULL"],
         'STAFF' => ['status' => "VARCHAR(12) NOT NULL DEFAULT 'approved'"],
         'SUPPORT_MESSAGE' => ['reply' => "TEXT NULL", 'replied_by' => "INT NULL", 'replied_at' => "DATETIME NULL"],
         'CART' => ['qr_code' => "VARCHAR(20) NULL", 'zone_id' => "INT NULL", 'light_status' => "VARCHAR(10) NOT NULL DEFAULT 'green'", 'donated_by' => "INT NULL",
@@ -158,7 +164,12 @@ function add_missing_columns($conn) {
                       'driver_status' => "VARCHAR(16) NOT NULL DEFAULT 'not_requested'", 'qr_token' => "VARCHAR(40) NULL",
                       'pickup_deadline' => "DATETIME NULL", 'picked_up_at' => "DATETIME NULL", 'due_at' => "DATETIME NULL",
                       'overdue_at' => "DATETIME NULL", 'ended_at' => "DATETIME NULL", 'fault_flag' => "TINYINT(1) NOT NULL DEFAULT 0",
-                      'dropoff_type' => "VARCHAR(10) NULL", 'dropoff_zone_id' => "INT NULL", 'dropoff_place' => "VARCHAR(150) NULL"],
+                      'dropoff_type' => "VARCHAR(10) NULL", 'dropoff_zone_id' => "INT NULL", 'dropoff_place' => "VARCHAR(150) NULL",
+                      // توصيل العربة لمكان الحاج: deliver = المتطوع يسلّمه العربة فقط | push = يسلّمه ويدفّه
+                      'service' => "VARCHAR(8) NULL", 'pickup_lat' => "DOUBLE NULL", 'pickup_lng' => "DOUBLE NULL", 'pickup_note' => "VARCHAR(150) NULL",
+                      'search_started_at' => "DATETIME NULL", 'dispatch_phase' => "TINYINT NOT NULL DEFAULT 0",
+                      'delivered_at' => "DATETIME NULL", 'delivered_by' => "VARCHAR(12) NULL", 'late_alert_at' => "DATETIME NULL"],
+        'TRIP_ASSIGNMENT' => ['arrived_at' => "DATETIME NULL", 'delivered_at' => "DATETIME NULL"],
         'CART_COLLECTION' => ['lat' => "DOUBLE NULL", 'lng' => "DOUBLE NULL", 'place_note' => "VARCHAR(150) NULL",
                               'arrived_at' => "DATETIME NULL", 'escalated_at' => "DATETIME NULL", 'left_at' => "DATETIME NULL"],
         'HAJJ_CART' => ['pilgrim_nationality' => "VARCHAR(60) NULL", 'pilgrim_gender' => "VARCHAR(10) NULL",

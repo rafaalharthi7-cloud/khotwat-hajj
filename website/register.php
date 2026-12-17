@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $type) {
             if (!$ok) $error = $msg;
             elseif ($user) {
                 login_session($user);
-                flash($msg); redirect($user['role'] === 'pilgrim' ? (!empty($_SESSION['booking_zone']) ? 'checkout.php' : 'carts.php') : home_for_role($user['role'])); }
+                flash($msg); redirect($user['role'] === 'pilgrim' ? (!empty($_SESSION['booking_zone']) || !empty($_SESSION['booking_loc']) ? 'checkout.php' : 'carts.php') : home_for_role($user['role'])); }
             else $done = $msg;
         }
     }

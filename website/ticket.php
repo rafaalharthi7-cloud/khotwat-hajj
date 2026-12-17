@@ -15,6 +15,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     elseif ($a === 'sos' && $is_renter)       [$ok, $msg] = booking_sos($me['user_id'], $b['booking_id'], $_POST['lat'] ?? null, $_POST['lng'] ?? null);
     elseif ($a === 'handover')                [$ok, $msg] = handover_here($me['user_id'], $b['booking_id'], $_POST['lat'] ?? null, $_POST['lng'] ?? null, $_POST['condition'] ?? 'good', $_POST['note'] ?? null);
     elseif ($a === 'handover_leave' && $is_renter) [$ok, $msg] = handover_leave($me['user_id'], $b['booking_id']);
+    elseif ($a === 'confirm_cart' && $is_renter) [$ok, $msg] = pilgrim_confirm_cart($me['user_id'], $b['booking_id'], $_POST['code'] ?? '');
+    elseif ($a === 'update_loc' && $is_renter)   [$ok, $msg] = booking_update_location($me['user_id'], $b['booking_id'], $_POST['lat'] ?? null, $_POST['lng'] ?? null, $_POST['note'] ?? null);
     elseif ($a === 'rate' && $is_renter)      [$ok, $msg] = rate_booking($me['user_id'], $b['booking_id'], $_POST['stars'] ?? 5, $_POST['comment'] ?? null, $_POST['driver_stars'] ?? null);
     else { $ok = false; $msg = 'إجراء غير صحيح.'; }
     flash($msg, $ok ? 'success' : 'error');
@@ -24,7 +26,12 @@ $rated = $is_renter && row("SELECT 1 FROM RATING WHERE booking_id = ? AND user_i
 $st = $b['status'];
 // رحلة مع متطوع: المتطوع هو اللي يمسح ويسلّم، فالحاج يشوف المراحل ورمزه بس
 $trip = trip_public(trip_by_booking((int)$b['booking_id']), $b);
-$tripOn = $trip && !in_array($trip['stage'], ['cancelled', 'closed'], true);
+$tripOn = $trip && !in_array($trip['stage'], ['cancelled', 'closed', 'delivered'], true);
+// توصيل العربة لمكان الحاج (الحجوزات الجديدة)
+$isDel = booking_is_delivery($b);
+$delOn = $isDel && $st === 'pending_pickup';
+if ($delOn) $tripOn = false;
+$live = $isDel ? delivery_live($b) : null;
 // وقت البحث عن متطوع يظل عند الحاج خيار الاستلام بنفسه والمهلة
 $selfFlow = !($tripOn && $is_renter && $trip['stage'] !== 'searching');
 $page_title = 'تذكرة الحجز #' . $b['booking_id'];
@@ -40,7 +47,13 @@ require_once 'includes/header.php';
             <?php echo status_badge($st); ?>
         </div>
         <div class="ticket-body">
+            <?php if ($isDel): ?>
+            <div class="summary-row"><span>الخدمة</span><strong><span class="svc-tag"><i class="fa-solid fa-<?php echo $b['service'] === 'push' ? 'person-walking-luggage' : 'wheelchair'; ?>"></i> <?php echo $b['service'] === 'push' ? 'عربة مع دفّاع' : 'توصيل عربة (بدون دفّاع)'; ?></span></strong></div>
+            <div class="summary-row"><span>مكانك</span><strong><?php echo e($b['pickup_note'] ?: 'على الخريطة'); ?></strong></div>
+            <div class="summary-row"><span>العربة من</span><strong><?php echo e($b['zone_name']); ?></strong></div>
+            <?php else: ?>
             <div class="summary-row"><span>منطقة الاستلام</span><strong><?php echo e($b['zone_name']); ?></strong></div>
+            <?php endif; ?>
             <?php if (dropoff_label($b)): ?><div class="summary-row"><span>مكان التسليم</span><strong><?php echo e(dropoff_label($b)); ?></strong></div><?php endif; ?>
             <?php if (!$is_renter): ?>
                 <div class="summary-row"><span>الحاج</span><strong><?php echo e($b['renter_name']); ?></strong></div>
@@ -58,7 +71,146 @@ require_once 'includes/header.php';
             <button type="button" class="btn btn-ghost btn-sm" onclick="khA11y.read(document.querySelector('.ticket'))"><i class="fa-solid fa-volume-high"></i> اقرأ التذكرة بصوت</button>
         </div>
 
-        <?php if ($tripOn || ($trip && $trip['stage'] === 'closed')): ?>
+
+        <?php if ($delOn && $is_renter): $lv = $live; $vol = $lv['volunteer']; $stg = $lv['stage']; $tr = trip_by_booking((int)$b['booking_id']); ?>
+            <div class="form-card trip-card" id="liveCard">
+                <div class="big-status">
+                    <h3 id="lvTitle"><?php echo e(delivery_stage_label($stg)); ?></h3>
+                    <p id="lvSub"><?php
+                        if ($stg === 'searching') echo $lv['phase'] >= 2 ? 'أرسلنا طلبك لكل متطوعي الحرم، وأول واحد يقبل بيجيك.' : 'أرسلنا طلبك لأقرب المتطوعين منك. لو ما قبل أحد خلال ' . DISPATCH_PHASE1_MIN . ' دقايق نوسّع البحث لكل الحرم.';
+                        elseif ($stg === 'accepted') echo e($vol['name'] ?? 'المتطوع') . ' رايح لـ«' . e($b['zone_name']) . '» ياخذ العربة #' . (int)$b['cart_id'] . '، وبعدها يجيك.';
+                        elseif ($stg === 'cart_assigned') echo e($vol['name'] ?? 'المتطوع') . ' استلم العربة #' . (int)$b['cart_id'] . ' وهو في الطريق لك. خلك في مكانك.';
+                        elseif ($stg === 'arrived') echo 'المتطوع وصل عندك. امسح QR الملصق على العربة #' . (int)$b['cart_id'] . ' عشان تأكد الاستلام.';
+                    ?></p>
+                </div>
+                <?php echo delivery_steps_html($stg, $tr); ?>
+                <div class="eta-box">
+                    <?php if ($stg === 'searching'): ?>
+                        <div><strong data-countdown="<?php echo (int)$lv['search_seconds_left']; ?>" data-reload="1"></strong><small>أقصى انتظار</small></div>
+                        <div><strong id="lvNear"><?php echo count($lv['nearby']); ?></strong><small>متطوعين متاحين حولك</small></div>
+                        <div><strong>#<?php echo (int)$b['cart_id']; ?></strong><small>رقم عربتك</small></div>
+                    <?php else: ?>
+                        <div><strong id="lvEta"><?php echo $lv['eta_min'] !== null ? ($lv['eta_min'] ? '~' . (int)$lv['eta_min'] : '0') : '—'; ?></strong><small>دقيقة للوصول</small></div>
+                        <div><strong id="lvDist"><?php echo $lv['distance_m'] !== null ? e(fmt_meters($lv['distance_m'])) : '—'; ?></strong><small>المسافة</small></div>
+                        <div><strong>#<?php echo (int)$b['cart_id']; ?></strong><small>رقم عربتك</small></div>
+                    <?php endif; ?>
+                </div>
+                <div id="liveMap" class="live-map" aria-label="خريطة متابعة المتطوع"></div>
+                <p class="live-note" id="lvNote"><?php echo $stg === 'searching' ? 'النقاط الخضراء متطوعين متاحين حولك (بدون أسماء). ' : ''; ?>الخريطة تتحدث تلقائيًا.</p>
+
+                <?php if ($vol): ?>
+                <div class="vol-card">
+                    <?php echo render_avatar($vol['photo_url'], 56); ?>
+                    <div class="info"><strong><?php echo e($vol['name']); ?></strong>
+                        <span class="muted small-text">متطوع معتمد<?php echo $vol['organization'] ? ' · ' . e($vol['organization']) : ''; ?></span>
+                        <div class="tags">
+                            <?php if ($vol['rating']): ?><span class="pill"><i class="fa-solid fa-star" style="color:var(--gold)"></i> <?php echo e($vol['rating']); ?></span><?php endif; ?>
+                            <span class="pill"><?php echo (int)$vol['tasks']; ?> مهمة</span>
+                            <?php if ($vol['sign_language']): ?><span class="pill ok"><i class="fa-solid fa-hands"></i> لغة الإشارة</span><?php endif; ?>
+                            <?php if ($vol['first_aid']): ?><span class="pill ok"><i class="fa-solid fa-kit-medical"></i> إسعافات أولية</span><?php endif; ?>
+                        </div>
+                        <a dir="ltr" class="small-text" href="tel:<?php echo e(preg_replace('/\s/', '', $vol['phone'])); ?>"><?php echo e($vol['phone']); ?></a>
+                    </div>
+                    <div class="acts">
+                        <a href="tel:<?php echo e(preg_replace('/\s/', '', $vol['phone'])); ?>" aria-label="اتصال بالمتطوع"><i class="fa-solid fa-phone"></i></a>
+                        <a href="sms:<?php echo e(preg_replace('/\s/', '', $vol['phone'])); ?>" aria-label="رسالة نصية للمتطوع"><i class="fa-solid fa-comment-sms"></i></a>
+                    </div>
+                </div>
+                <?php endif; ?>
+
+                <?php if (in_array($stg, ['cart_assigned', 'arrived'], true)): $pc = pilgrim_code($b); ?>
+                <form method="POST" id="cartForm"><?php echo csrf_field(); ?><input type="hidden" name="action" value="confirm_cart">
+                    <button type="button" class="btn btn-primary btn-block btn-lg" onclick="khCartScan()"><i class="fa-solid fa-qrcode"></i> وصلتني العربة: امسح QR العربة</button>
+                    <div id="cartReader" hidden style="margin-top:10px"></div>
+                    <div class="manual-code"><input type="text" name="code" id="cartCode" class="form-control" dir="ltr" placeholder="أو اكتب الكود المطبوع على العربة (KC…)" aria-label="كود العربة"><button class="btn btn-outline">تأكيد</button></div>
+                </form>
+                <details class="driver-box" style="margin-top:10px"><summary><strong>ما تقدر تمسح؟</strong> <small class="muted">ورّ المتطوع رمزك وهو يمسحه</small></summary>
+                    <div class="pilgrim-code"><div id="pcQr" data-code="<?php echo e($pc); ?>"></div><div class="muted">رمز الحاج</div><div class="code"><?php echo e($pc); ?></div></div>
+                </details>
+                <script src="<?php echo asset('assets/vendor/qr/qrcode.min.js'); ?>"></script>
+                <script>(function () { var el = document.getElementById('pcQr'); if (window.QRCode) new QRCode(el, { text: el.dataset.code, width: 160, height: 160 }); })();</script>
+                <?php endif; ?>
+
+                <details class="driver-box" style="margin-top:10px" <?php echo $stg === 'searching' ? '' : ''; ?>>
+                    <summary><strong><i class="fa-solid fa-location-crosshairs"></i> تحركت أو الموقع مو دقيق؟</strong> <small class="muted">حدّث مكانك<?php echo $vol ? ' ويوصل للمتطوع' : ''; ?></small></summary>
+                    <form method="POST" id="locUpd" style="margin-top:8px"><?php echo csrf_field(); ?><input type="hidden" name="action" value="update_loc">
+                        <input type="hidden" name="lat" id="upLat"><input type="hidden" name="lng" id="upLng">
+                        <input type="text" name="note" class="form-control" maxlength="150" value="<?php echo e($b['pickup_note']); ?>" placeholder="وصف مكانك الحين" aria-label="وصف مكانك">
+                        <button type="button" class="btn btn-outline btn-block" id="upBtn" style="margin-top:8px"><i class="fa-solid fa-location-crosshairs"></i> حدّث موقعي من الـ GPS</button>
+                        <p class="muted small-text">أو اسحب الدبوس الأزرق على الخريطة لمكانك.</p>
+                    </form>
+                </details>
+
+                <form method="POST" onsubmit="return confirm('متأكد تبي تلغي الطلب؟');" style="margin-top:10px"><?php echo csrf_field(); ?><input type="hidden" name="action" value="cancel">
+                    <button class="btn btn-ghost btn-block text-red"><i class="fa-solid fa-xmark"></i> إلغاء الطلب</button></form>
+            </div>
+            <link rel="stylesheet" href="<?php echo asset('assets/vendor/leaflet/leaflet.css'); ?>">
+            <script src="<?php echo asset('assets/vendor/leaflet/leaflet.js'); ?>"></script>
+            <script src="<?php echo asset('assets/js/khmap.js'); ?>"></script>
+            <script src="<?php echo asset('assets/vendor/qr/html5-qrcode.min.js'); ?>"></script>
+            <script>
+            (function () {
+                var LV = <?php echo json_encode($lv, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+                var el = document.getElementById('liveMap');
+                var p0 = LV.pilgrim || { lat: <?php echo MAKKAH_LAT; ?>, lng: <?php echo MAKKAH_LNG; ?> };
+                var map = KHMap.base(el, p0.lat, p0.lng, 17), ic = map ? KHMap.icons() : null, mP = null, mV = null, dots = [], line = null;
+                if (!map) { el.innerHTML = '<p class="muted center" style="padding:30px">ما قدرنا نحمّل الخريطة، بس المتابعة شغّالة.</p>'; }
+                function draw(L2) {
+                    if (!map) return;
+                    var pts = [];
+                    if (L2.pilgrim) {
+                        if (!mP) {
+                            mP = L.marker([L2.pilgrim.lat, L2.pilgrim.lng], { icon: ic.pilgrim, draggable: true, title: 'مكانك', zIndexOffset: 900 }).addTo(map).bindPopup('مكانك' + (L2.pilgrim.note ? ': ' + KHMap.esc(L2.pilgrim.note) : ''));
+                            mP.on('dragend', function () { var q = mP.getLatLng(); if (confirm('تحدّث مكانك لهنا؟')) { upLat.value = q.lat; upLng.value = q.lng; document.getElementById('locUpd').submit(); } else mP.setLatLng([L2.pilgrim.lat, L2.pilgrim.lng]); });
+                        }
+                        pts.push([L2.pilgrim.lat, L2.pilgrim.lng]);
+                    }
+                    if (L2.depot && !draw.depot) { draw.depot = L.marker([L2.depot.lat, L2.depot.lng], { icon: ic.depot(null), title: L2.depot.name }).addTo(map).bindPopup('العربة #' + L2.cart_id + ' من ' + KHMap.esc(L2.depot.name)); }
+                    if (L2.depot && (L2.stage === 'searching' || L2.stage === 'accepted')) pts.push([L2.depot.lat, L2.depot.lng]);
+                    dots.forEach(function (d) { map.removeLayer(d); }); dots = [];
+                    (L2.nearby || []).forEach(function (n) { dots.push(KHMap.dot(map, n.lat, n.lng)); });
+                    if (L2.stage === 'searching') (L2.nearby || []).slice(0, 3).forEach(function (n) { pts.push([n.lat, n.lng]); });
+                    var v = L2.volunteer;
+                    if (v && v.lat != null) {
+                        if (!mV) mV = L.marker([v.lat, v.lng], { icon: ic.volunteer, title: v.name, zIndexOffset: 800 }).addTo(map).bindPopup(KHMap.esc(v.name));
+                        else mV.setLatLng([v.lat, v.lng]);
+                        pts.push([v.lat, v.lng]);
+                        var path = L2.stage === 'accepted' && L2.depot ? [[v.lat, v.lng], [L2.depot.lat, L2.depot.lng], [L2.pilgrim.lat, L2.pilgrim.lng]] : [[v.lat, v.lng], [L2.pilgrim.lat, L2.pilgrim.lng]];
+                        if (line) map.removeLayer(line);
+                        line = L.polyline(path, { color: '#3F4935', weight: 4, opacity: .7, dashArray: '2 8', interactive: false }).addTo(map);
+                    }
+                    if (!draw.fitted || L2.stage !== 'searching') { KHMap.fit(map, pts, 18); draw.fitted = true; }
+                }
+                draw(LV);
+                KHMap.poll('live.php?booking=<?php echo (int)$b['booking_id']; ?>', 8000, function (d) {
+                    if (d.status !== 'pending_pickup') { location.reload(); return; }
+                    var L2 = d.live; draw(L2);
+                    var e1 = document.getElementById('lvEta'), e2 = document.getElementById('lvDist'), e3 = document.getElementById('lvNear');
+                    if (e1) e1.textContent = L2.eta_min == null ? '—' : (L2.eta_min ? '~' + L2.eta_min : '0');
+                    if (e2) e2.textContent = L2.distance_m == null ? '—' : KHMap.meters(L2.distance_m);
+                    if (e3) e3.textContent = (L2.nearby || []).length;
+                }, LV.stage);
+                var up = document.getElementById('upBtn');
+                if (up) up.onclick = function () {
+                    if (!navigator.geolocation) return alert('المتصفح ما يدعم تحديد الموقع. اسحب الدبوس على الخريطة.');
+                    up.disabled = true; up.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> نحدد موقعك…';
+                    navigator.geolocation.getCurrentPosition(function (p) { upLat.value = p.coords.latitude; upLng.value = p.coords.longitude; document.getElementById('locUpd').submit(); },
+                        function () { up.disabled = false; up.innerHTML = '<i class="fa-solid fa-location-crosshairs"></i> حدّث موقعي من الـ GPS'; alert('ما قدرنا نحدد موقعك. اسحب الدبوس على الخريطة.'); },
+                        { enableHighAccuracy: true, timeout: 12000, maximumAge: 20000 });
+                };
+            })();
+            function khCartScan() {
+                var box = document.getElementById('cartReader'); box.hidden = false;
+                if (typeof Html5Qrcode === 'undefined') { alert('اكتب الكود المطبوع تحت الـ QR على العربة.'); return; }
+                var q = new Html5Qrcode('cartReader');
+                q.start({ facingMode: 'environment' }, { fps: 10, qrbox: 230 }, function (txt) {
+                    q.stop(); var m = txt.match(/KC[0-9A-Z]{4,18}/i); document.getElementById('cartCode').value = m ? m[0] : txt; document.getElementById('cartForm').submit();
+                }).catch(function () { box.hidden = true; alert('ما قدرنا نفتح الكاميرا. اسمح بالكاميرا أو اكتب الكود المطبوع على العربة.'); });
+            }
+            </script>
+        <?php endif; ?>
+
+        <?php if (!$delOn && ($tripOn || ($trip && $trip['stage'] === 'closed'))): ?>
             <div class="form-card trip-card">
                 <h4><i class="fa-solid fa-route"></i> رحلتك مع المتطوع<?php echo $trip['driver_name'] ? ': ' . e($trip['driver_name']) : ''; ?></h4>
                 <?php echo trip_steps_html($trip); ?>
@@ -81,7 +233,7 @@ require_once 'includes/header.php';
             </div>
         <?php endif; ?>
 
-        <?php if ($selfFlow && $st === 'pending_pickup'): ?>
+        <?php if ($selfFlow && $st === 'pending_pickup' && !$isDel): ?>
             <div class="countdown-box">
                 <span>باقي على انتهاء مهلة الاستلام</span>
                 <strong data-countdown="<?php echo max(0, (int)$b['pickup_seconds_left']); ?>" data-reload="1"></strong>
@@ -141,7 +293,7 @@ require_once 'includes/header.php';
             <form method="POST" onsubmit="return confirm('متأكد تبي تلغي الحجز؟');"><?php echo csrf_field(); ?><input type="hidden" name="action" value="cancel">
                 <button class="btn btn-outline btn-block text-red"><i class="fa-solid fa-xmark"></i> إلغاء الحجز</button></form>
         <?php endif; ?>
-        <?php if ($selfFlow && in_array($st, ['pending_pickup', 'active', 'overdue'], true)): $pick = $st === 'pending_pickup'; ?>
+        <?php if ($selfFlow && in_array($st, ['pending_pickup', 'active', 'overdue'], true) && !$delOn): $pick = $st === 'pending_pickup'; ?>
             <div class="action-row">
                 <button type="button" class="btn <?php echo $pick ? 'btn-primary' : 'btn-outline'; ?> btn-lg" onclick="openScan()"><i class="fa-solid fa-<?php echo $pick ? 'hand-holding' : 'qrcode'; ?>"></i> <?php echo $pick ? 'استلام العربة' : 'إرجاع لباب حرم (QR)'; ?></button>
                 <?php if ($pick && $is_renter): ?>
@@ -216,7 +368,16 @@ require_once 'includes/header.php';
         <script>function khTalk(el) { khTalkFill(document.getElementById('talkBig'), el); }</script>
         <?php endif; ?>
 
+        <?php if ($is_renter && $isDel && !$delOn && $b['driver_id']): ?>
+        <div class="driver-box">
+            <h4><i class="fa-solid fa-hand-holding-heart"></i> <?php echo $b['service'] === 'push' ? 'المتطوع الدفّاع' : 'المتطوع اللي وصّل لك العربة'; ?></h4>
+            <div class="person-row"><?php echo render_avatar($b['driver_photo'], 52); ?>
+                <div><strong><?php echo e($b['driver_name']); ?></strong>
+                    <a dir="ltr" href="tel:<?php echo e(preg_replace('/\s/', '', full_phone(['phone' => $b['driver_phone'], 'country_code' => $b['driver_cc']]))); ?>"><?php echo e(full_phone(['phone' => $b['driver_phone'], 'country_code' => $b['driver_cc']])); ?></a></div></div>
+        </div>
+        <?php endif; ?>
         <?php if ($is_renter): ?>
+        <?php if (!$isDel): ?>
         <div class="driver-box">
             <h4><i class="fa-solid fa-hand-holding-heart"></i> المتطوع الدفّاع</h4>
             <?php if ($b['driver_id']): ?>
@@ -235,6 +396,7 @@ require_once 'includes/header.php';
                 <?php endif; ?>
             <?php endif; ?>
         </div>
+        <?php endif; ?>
 
 
         <?php if ($is_renter && ($st === 'completed' || ($trip && in_array($trip['stage'], ['ended', 'closed'], true))) && !$rated): ?>

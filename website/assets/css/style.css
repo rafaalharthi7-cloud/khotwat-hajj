@@ -585,3 +585,55 @@ html[data-contrast] .btn, html[data-contrast] .form-control { border-width: 2px;
 .pilgrim-code .code { font: 700 1.3rem/1 monospace; letter-spacing: 2px; direction: ltr; }
 .trip-steps.four { grid-template-columns: repeat(4, 1fr); }
 .handover-wait .wait-timer { font: 700 1.4rem/1 monospace; direction: ltr; }
+
+/* ===== توصيل العربة للحاج: الخرائط والمتابعة الحية ===== */
+.kh-ico span { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; gap: 2px; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.35); color: #fff; font-size: 1rem; position: relative; }
+.kh-ico.pilgrim span { background: #2F6FB5; }
+.kh-ico.depot span { background: var(--primary); }
+.kh-ico.depot em { position: absolute; top: -8px; inset-inline-end: -10px; background: var(--gold); color: var(--text); font-style: normal; font-size: .7rem; font-weight: 700; border-radius: 10px; padding: 0 6px; border: 2px solid #fff; }
+.kh-ico.vol span { background: var(--olive); }
+.kh-ico.vol.busy span { background: #B9AC9A; }
+.kh-ico.wait span { background: var(--gold); color: var(--text); }
+.loc-map { height: 340px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: var(--soft); position: relative; z-index: 0; margin-bottom: 12px; }
+.live-map { height: 300px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: var(--soft); position: relative; z-index: 0; margin: 12px 0; }
+@media (max-width: 600px) { .loc-map { height: 300px; } .live-map { height: 260px; } }
+.loc-tip { font-size: .88rem; color: var(--muted); margin: -4px 0 10px; }
+.loc-status { border-radius: 14px; padding: 12px 14px; background: var(--soft); margin: 10px 0; line-height: 1.8; }
+.loc-status.bad { background: #F4DEDA; color: var(--red); }
+.loc-status.good { background: #E3E8DC; color: var(--olive); }
+.loc-status b { color: var(--text); }
+.eta-box { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.eta-box div { background: var(--soft); border-radius: 14px; padding: 10px; text-align: center; }
+.eta-box strong { display: block; font-size: 1.35rem; font-family: 'Reem Kufi'; color: var(--primary-dark); direction: ltr; }
+.eta-box small { color: var(--muted); font-size: .8rem; }
+.vol-card { display: flex; gap: 12px; align-items: center; background: var(--soft); border-radius: 16px; padding: 12px; margin: 10px 0; }
+.vol-card .info { flex: 1; min-width: 0; }
+.vol-card .info strong { display: block; font-size: 1.08rem; }
+.vol-card .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.vol-card .acts { display: flex; flex-direction: column; gap: 6px; }
+.vol-card .acts a { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--primary); color: #fff; }
+.live-note { font-size: .82rem; color: var(--muted); text-align: center; }
+.big-status { text-align: center; padding: 6px 0 2px; }
+.big-status h3 { font-size: 1.3rem; margin-bottom: 4px; }
+.big-status p { color: var(--muted); }
+.task-step { border: 1.5px solid var(--line); border-radius: 16px; padding: 14px; margin: 10px 0; }
+.task-step.on { border-color: var(--primary); background: var(--primary-light); }
+.task-step.done { opacity: .6; }
+.task-step h4 { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.task-step h4 b { width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: .85rem; flex: none; }
+.svc-tag { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; border-radius: 10px; padding: 4px 10px; background: var(--gold-light); color: #7A4E2E; }
+.hours-card .bar { height: 12px; background: var(--soft); border-radius: 10px; overflow: hidden; margin: 8px 0 4px; }
+.hours-card .bar i { display: block; height: 100%; background: var(--olive); border-radius: 10px; }
+.hours-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.hours-grid div { background: var(--soft); border-radius: 14px; padding: 10px; text-align: center; }
+.hours-grid strong { display: block; font-size: 1.15rem; color: var(--primary-dark); }
+.hours-grid small { color: var(--muted); font-size: .8rem; }
+.shift-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+.shift-pick label { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 4px; text-align: center; cursor: pointer; font-weight: 600; }
+.shift-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.shift-pick label:has(input:checked) { border-color: var(--primary); background: var(--primary-light); color: var(--primary-dark); }
+.ops-live-list .form-card { padding: 14px; }
+.map-legend.live span { display: inline-flex; align-items: center; gap: 6px; }
+.map-legend.live i.c { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+.how-list { padding-inline-start: 20px; line-height: 2; color: var(--muted); }
+.how-list strong { color: var(--text); }
