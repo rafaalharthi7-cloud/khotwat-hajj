@@ -9,8 +9,11 @@ import '../../i18n.dart';
 
 /// تأكيد الحجز — نفس checkout.php
 class CheckoutScreen extends StatefulWidget {
+  /// نقطة التوزيع اللي بتجي منها العربة
   final Zone zone;
-  const CheckoutScreen({super.key, required this.zone});
+  /// مكان الحاج (العربة تجيه)
+  final PickupLoc? loc;
+  const CheckoutScreen({super.key, required this.zone, this.loc});
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
 }
@@ -64,7 +67,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       'dropoff_type': dropType,
       'dropoff_zone_id': dropType == 'zone' ? dropZoneId : (dropType == 'bus' ? dropBusId : (dropType == 'hotel' && (dropHotelId ?? 0) > 0 ? dropHotelId : null)),
       'dropoff_place': (typedHotel || dropType == 'other') ? place.text.trim() : null,
-    });
+    }, widget.loc);
     if (!mounted) return;
     setState(() => loading = false);
     if (r.ok) {
@@ -77,7 +80,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final pickup = info?.pickupTimeoutMin ?? 30, due = info?.returnDueHours ?? 4;
+    final due = info?.returnDueHours ?? 4;
     return Scaffold(
       appBar: AppBar(title: const Text('تأكيد الحجز')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -85,8 +88,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         if (error != null) Notice(error!, error: true),
         AppCard(
           child: Column(children: [
-            InfoRow('نقطة الاستلام', widget.zone.name),
-            const InfoRow('العربة', 'النظام يختارها لك تلقائيًا'),
+            if (widget.loc != null) InfoRow('مكانك', widget.loc!.note.isEmpty ? 'موقعك على الخريطة' : widget.loc!.note),
+            InfoRow('العربة تجي من', widget.zone.name),
+            const InfoRow('العربة', 'النظام يحجزها لك، والمتطوع يجيبها لين عندك'),
             const InfoRow('التكلفة', 'مجانًا', valueColor: AppTheme.green),
           ]),
         ),
@@ -94,8 +98,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('اختر الخدمة المناسبة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 8),
-            _choice(false, 'عربة بدون دفّاع', 'تدفع العربة بنفسك أو مع مرافقك', Icons.accessible),
-            _choice(true, 'عربة مع متطوع دفّاع', 'نرسل طلبك لأقرب متطوع متاح', Icons.volunteer_activism),
+            _choice(false, 'توصيل العربة فقط', 'المتطوع يجيب العربة لمكانك، وتدفعها بنفسك أو مع مرافقك', Icons.accessible),
+            _choice(true, 'توصيل العربة مع دفّاع', 'المتطوع يجيب العربة ويبقى معك يدفعها', Icons.volunteer_activism),
           ]),
         ),
         _dropoffCard(),
@@ -104,7 +108,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           margin: const EdgeInsets.only(bottom: 14),
           decoration: BoxDecoration(color: AppTheme.goldLight, borderRadius: BorderRadius.circular(14)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _rule(Icons.timer_outlined, 'استلم العربة خلال $pickup دقيقة بمسح QR المنطقة، وإلا ينلغي الحجز تلقائيًا.'),
+            _rule(Icons.timer_outlined, 'لو ما قبل طلبك أي متطوع خلال 15 دقيقة ينلغي تلقائيًا وتقدر تطلب من جديد.'),
+            _rule(Icons.qr_code_2, 'لما يوصل المتطوع، امسح QR الملصق على العربة من تذكرتك عشان تأكد الاستلام.'),
             _rule(Icons.assignment_return_outlined, 'سلّم العربة خلال $due ساعات: في أي منطقة بمسح QR، أو في مكانك بزر «أبي أسلّم العربة هنا».'),
             _rule(Icons.warning_amber_rounded, 'لو ما رجعت العربة، تُسجَّل «لم تُسلَّم» ويتواصل معك فريق خطوة حاج.'),
           ]),

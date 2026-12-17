@@ -495,3 +495,36 @@ class HandoverSteps extends StatelessWidget {
     ]);
   }
 }
+
+
+/// مراحل توصيل العربة للحاج — نفس الموقع
+class DeliverySteps extends StatelessWidget {
+  final DeliveryLive d;
+  const DeliverySteps(this.d, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    if (d.stage == 'cancelled') return const Center(child: Text('أُلغي الطلب', style: TextStyle(color: AppTheme.red)));
+    final steps = [
+      (Icons.search, 'البحث عن متطوع'),
+      (Icons.how_to_reg, 'قبل المتطوع'),
+      (Icons.directions_walk, 'استلم العربة وفي الطريق'),
+      (Icons.location_on_outlined, 'وصل لمكانك'),
+      (Icons.handshake_outlined, 'استلمت العربة'),
+    ];
+    final cur = d.step;
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      for (var i = 0; i < steps.length; i++)
+        Expanded(
+          child: Column(children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: cur > i ? AppTheme.primaryColor : (cur == i ? AppTheme.secondaryColor : AppTheme.soft),
+              child: Icon(steps[i].$1, size: 18, color: cur >= i ? Colors.white : AppTheme.muted),
+            ),
+            const SizedBox(height: 4),
+            Text(steps[i].$2, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: cur == i ? FontWeight.bold : FontWeight.normal)),
+          ]),
+        ),
+    ]);
+  }
+}

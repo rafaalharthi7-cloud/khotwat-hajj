@@ -53,7 +53,7 @@ class _PilgrimDashboardState extends State<PilgrimDashboard> {
                   const Icon(Icons.accessible_forward, color: Colors.white, size: 34),
                   const SizedBox(height: 8),
                   const Text('احجز عربتك مجانًا', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold)),
-                  const Text('استلمها من أقرب باب، ومعها متطوع لو تحتاج.', style: TextStyle(color: Colors.white70)),
+                  const Text('حدد مكانك، والمتطوع يجيب لك العربة لين عندك.', style: TextStyle(color: Colors.white70)),
                   const SizedBox(height: 12),
                   FilledButton.icon(
                     style: FilledButton.styleFrom(backgroundColor: AppTheme.secondaryColor, foregroundColor: AppTheme.primaryDark),
@@ -100,13 +100,13 @@ class _PilgrimDashboardState extends State<PilgrimDashboard> {
         const SizedBox(height: 8),
         // نفس محتوى الصفحة الرئيسية في الموقع
         const SectionTitle('رحلتك مع خطوة حاج', icon: Icons.route),
-        _step('١', 'اختر الباب القريب منك', 'النظام يختار لك عربة متاحة وسليمة تلقائيًا.'),
-        _step('٢', 'معك متطوع أو بدونه', 'مع متطوع: يستلم العربة ويجيك، وتتابع حالته خطوة بخطوة. بدونه: تستلمها بمسح QR الباب.'),
+        _step('١', 'حدد مكانك', 'بالـ GPS أو من قائمة الفنادق ونقاط الحافلات، والنظام يحجز لك عربة من أقرب نقطة.'),
+        _step('٢', 'المتطوع يجيبها لك', 'تتابع وصوله خطوة بخطوة، ولما يوصل امسح QR العربة. وتقدر تطلبه يبقى معك يدفعها.'),
         _step('٣', 'سلّمها في مكانك', 'في فندقك أو محطة الباص، وأقرب متطوع يجي يستلمها.'),
         const SectionTitle('لماذا خطوة حاج؟', icon: Icons.volunteer_activism),
         _service(Icons.money_off, 'مجانية بالكامل', 'خدمة تطوعية لضيوف الرحمن بدون أي رسوم.'),
         _service(Icons.volunteer_activism, 'متطوع يدفع العربة', 'يصل طلبك لأقرب متطوع معتمد ومتاح.'),
-        _service(Icons.my_location, 'تسليم في مكانك', 'ما تحتاج ترجع لنقطة الاستلام.'),
+        _service(Icons.my_location, 'تسليم في مكانك', 'ما تحتاج تروح لأي نقطة، لا وقت الاستلام ولا وقت التسليم.'),
         _service(Icons.accessibility_new, 'سهولة الوصول', 'تكبير الخط، والقراءة بصوت، وبطاقة تواصل لذوي الإعاقة السمعية وصعوبة النطق.'),
       ]),
     );

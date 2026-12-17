@@ -149,6 +149,11 @@ class Booking {
   final TripInfo? trip;
   /// رمز الحاج: يطلع في تذكرته، والمتطوع يمسحه لما يوصل له (ما يوصل للمتطوع)
   final String? pilgrimCode;
+  /// خدمة توصيل العربة للحاج: deliver (توصيل فقط) | push (مع دفّاع). null = حجز قديم (الحاج يستلم بنفسه)
+  final String? service, pickupNote, deliveredAt;
+  final double? pickupLat, pickupLng;
+  /// التتبع الحي (المتطوع، المسافة، الوقت المتوقع) — يجي مع الحجز ويتحدث من delivery.php
+  final DeliveryLive? delivery;
   final DateTime fetchedAt = DateTime.now();
 
   Booking.fromJson(Map<String, dynamic> j)
@@ -184,12 +189,85 @@ class Booking {
         driver = j['driver'] == null ? null : PersonInfo.fromJson(j['driver']),
         renter = j['renter'] == null ? null : PersonInfo.fromJson(j['renter']),
         trip = j['trip'] == null ? null : TripInfo.fromJson(Map<String, dynamic>.from(j['trip'])),
-        pilgrimCode = _sn(j['pilgrim_code']);
+        pilgrimCode = _sn(j['pilgrim_code']),
+        service = _sn(j['service']),
+        pickupNote = _sn(j['pickup_note']),
+        deliveredAt = _sn(j['delivered_at']),
+        pickupLat = _d(j['pickup_lat']),
+        pickupLng = _d(j['pickup_lng']),
+        delivery = j['delivery'] is Map ? DeliveryLive.fromJson(Map<String, dynamic>.from(j['delivery']), '') : null;
+
+  /// العربة تجي للحاج (النظام الجديد)
+  bool get isDelivery => service != null && service!.isNotEmpty;
+  bool get hasPusher => isDelivery ? service == 'push' : driverStatus == 'assigned';
+  /// المتطوع في طريقه بالعربة (قبل ما يستلمها الحاج)
+  bool get deliveryOn => isDelivery && status == 'pending_pickup';
 
   /// رحلة مع متطوع شغّالة: المتطوع هو اللي يمسح ويسلّم
-  bool get tripOn => trip != null && trip!.stage != 'cancelled' && trip!.stage != 'closed' && trip!.stage != 'searching';
+  bool get tripOn => trip != null && trip!.stage != 'cancelled' && trip!.stage != 'closed' && trip!.stage != 'searching' && trip!.stage != 'delivered';
 
   bool get isOpen => status == 'pending_pickup' || status == 'active' || status == 'overdue';
+}
+
+/// مكان الحاج وقت الحجز
+class PickupLoc {
+  final double lat, lng;
+  final String note;
+  const PickupLoc(this.lat, this.lng, this.note);
+}
+
+const _stageLabels = {
+  'searching': 'نبحث لك عن متطوع',
+  'accepted': 'المتطوع رايح ياخذ العربة',
+  'cart_assigned': 'المتطوع استلم العربة وجايك',
+  'arrived': 'المتطوع عندك',
+  'delivered': 'استلمت العربة',
+  'met': 'استلمت العربة والمتطوع معك',
+  'cancelled': 'أُلغي الطلب',
+};
+
+/// التتبع الحي لطلب التوصيل
+/// stage: searching → accepted → cart_assigned → arrived → delivered
+class DeliveryLive {
+  final String stage, stageLabel;
+  final String? service;
+  final int cartId, phase;
+  final int? distanceM, etaMin, searchSecondsLeft;
+  final double? pilgrimLat, pilgrimLng, depotLat, depotLng, volLat, volLng;
+  final String? pilgrimNote, depotName, volName, volPhone, volOrg;
+  final double? volRating;
+  final int volTasks;
+  final bool volSignLanguage, volFirstAid;
+  final int nearbyCount;
+  DeliveryLive.fromJson(Map<String, dynamic> j, String label)
+      : stage = _s(j['stage']),
+        stageLabel = label.isNotEmpty ? label : (_sn(j['stage_label']) ?? _stageLabels[_s(j['stage'])] ?? _s(j['stage'])),
+        service = _sn(j['service']),
+        cartId = _i(j['cart_id']),
+        phase = _i(j['phase']),
+        distanceM = _in(j['distance_m']),
+        etaMin = _in(j['eta_min']),
+        searchSecondsLeft = _in(j['search_seconds_left']),
+        pilgrimLat = _d((j['pilgrim'] as Map?)?['lat']),
+        pilgrimLng = _d((j['pilgrim'] as Map?)?['lng']),
+        pilgrimNote = _sn((j['pilgrim'] as Map?)?['note']),
+        depotName = _sn((j['depot'] as Map?)?['name']),
+        depotLat = _d((j['depot'] as Map?)?['lat']),
+        depotLng = _d((j['depot'] as Map?)?['lng']),
+        volName = _sn((j['volunteer'] as Map?)?['name']),
+        volPhone = _sn((j['volunteer'] as Map?)?['phone']),
+        volOrg = _sn((j['volunteer'] as Map?)?['organization']),
+        volRating = _d((j['volunteer'] as Map?)?['rating']),
+        volTasks = _i((j['volunteer'] as Map?)?['tasks']),
+        volSignLanguage = _b((j['volunteer'] as Map?)?['sign_language']),
+        volFirstAid = _b((j['volunteer'] as Map?)?['first_aid']),
+        volLat = _d((j['volunteer'] as Map?)?['lat']),
+        volLng = _d((j['volunteer'] as Map?)?['lng']),
+        nearbyCount = ((j['nearby'] as List?) ?? const []).length;
+  bool get hasVolunteer => volName != null;
+  String? get distanceText => distanceM == null ? null : (distanceM! < 1000 ? '$distanceM م' : '${(distanceM! / 1000).toStringAsFixed(1)} كم');
+  /// رقم الخطوة (0..4) لشريط المراحل
+  int get step => const {'searching': 0, 'accepted': 1, 'cart_assigned': 2, 'arrived': 3, 'delivered': 4, 'met': 4}[stage] ?? 0;
 }
 
 class HandoverInfo {
@@ -252,8 +330,16 @@ class DriverOffer {
   final String? conditionType, conditionText;
   final String? accessText;
   final bool hasCondition;
+  /// طلب توصيل: deliver | push، ورقم العربة ووصف مكان الحاج والمسافة
+  final String? service, pickupNote;
+  final int? cartId, distanceM, routeM;
   DriverOffer.fromJson(Map<String, dynamic> j)
-      : requestId = _i(j['request_id']),
+      : service = _sn(j['service']),
+        pickupNote = _sn(j['pickup_note']),
+        cartId = _in(j['cart_id']),
+        distanceM = _in(j['distance_m']),
+        routeM = _in(j['route_m']),
+        requestId = _i(j['request_id']),
         bookingId = _i(j['booking_id']),
         secondsLeft = _i(j['seconds_left']),
         zoneName = _s(j['zone_name']),
@@ -302,8 +388,11 @@ class DriverDashboard {
   final double? rating;
   final List<CartCollection> collections;
   final CartCollection? currentCollection;
+  /// ساعات التطوع والمناوبة
+  final VolunteerStats? stats;
   DriverDashboard.fromJson(Map<String, dynamic> j)
-      : collections = ((j['collections'] as List?) ?? const []).map((c) => CartCollection.fromJson(Map<String, dynamic>.from(c))).toList(),
+      : stats = j['stats'] is Map ? VolunteerStats.fromJson(Map<String, dynamic>.from(j['stats'])) : null,
+        collections = ((j['collections'] as List?) ?? const []).map((c) => CartCollection.fromJson(Map<String, dynamic>.from(c))).toList(),
         currentCollection = j['current_collection'] == null ? null : CartCollection.fromJson(Map<String, dynamic>.from(j['current_collection'])),
         isOnline = _b(j['is_online']),
         currentZoneId = _in(j['current_zone_id']),
@@ -311,6 +400,26 @@ class DriverDashboard {
         currentTask = j['current_task'] == null ? null : Booking.fromJson(j['current_task']),
         completedCount = _i(j['completed_count']),
         rating = _d(j['rating']);
+}
+
+class VolunteerStats {
+  final int todaySeconds, totalSeconds, tasks, tasksToday;
+  final int? goalSeconds, goalPct, shiftSecondsLeft;
+  final String? shiftEndAt;
+  VolunteerStats.fromJson(Map<String, dynamic> j)
+      : todaySeconds = _i(j['today_seconds']),
+        totalSeconds = _i(j['total_seconds']),
+        tasks = _i(j['tasks']),
+        tasksToday = _i(j['tasks_today']),
+        goalSeconds = _in(j['goal_seconds']),
+        goalPct = _in(j['goal_pct']),
+        shiftSecondsLeft = _in(j['shift_seconds_left']),
+        shiftEndAt = _sn(j['shift_end_at']);
+  static String hours(int sec) {
+    final h = sec ~/ 3600, m = (sec % 3600) ~/ 60;
+    if (h > 0 && m > 0) return '$h س $m د';
+    return h > 0 ? '$h ساعة' : '$m دقيقة';
+  }
 }
 
 class OpsDashboard {

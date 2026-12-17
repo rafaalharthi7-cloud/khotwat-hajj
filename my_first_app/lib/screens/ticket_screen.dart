@@ -26,6 +26,9 @@ class _TicketScreenState extends State<TicketScreen> {
   Future<(Booking?, bool)>? future;
   bool busy = false;
   Timer? _poll; // ينتظر تأكيد المتطوع (handover)
+  Timer? _livePoll; // التتبع الحي لطلب التوصيل (كل 8 ثواني بدون إعادة تحميل الصفحة)
+  DeliveryLive? live;
+  final cartCode = TextEditingController();
   String? _spoken; // آخر حالة قرأناها للكفيف
   int stars = 5, driverStars = 5;
   final comment = TextEditingController();
@@ -46,12 +49,32 @@ class _TicketScreenState extends State<TicketScreen> {
       AppA11y.I.speak(_speech(b));
     }
     _poll?.cancel();
+    _livePoll?.cancel();
+    live = b?.delivery;
+    if (b != null && b.deliveryOn) {
+      _livePoll = Timer.periodic(const Duration(seconds: 8), (_) async {
+        if (!mounted) return;
+        try {
+          final l = await Api.I.deliveryLive(b.id);
+          if (!mounted || l == null) return;
+          final changed = l.stage != live?.stage;
+          setState(() => live = l);
+          if (changed) {
+            if (AppA11y.I.autoSpeak) AppA11y.I.speak(l.stageLabel);
+            _load();
+          }
+        } catch (_) {}
+      });
+      return;
+    }
     if (b?.status == 'handover' || (b?.tripOn ?? false) || b?.trip?.stage == 'searching') _poll = Timer(const Duration(seconds: 20), () => mounted ? _load() : null);
   }
 
   @override
   void dispose() {
     _poll?.cancel();
+    _livePoll?.cancel();
+    cartCode.dispose();
     super.dispose();
   }
 
@@ -195,7 +218,12 @@ class _TicketScreenState extends State<TicketScreen> {
         Padding(
           padding: const EdgeInsets.all(18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            InfoRow('منطقة الاستلام', b.zoneName),
+            if (b.isDelivery) ...[
+              InfoRow('الخدمة', b.service == 'push' ? 'توصيل عربة مع دفّاع' : 'توصيل عربة (بدون دفّاع)'),
+              InfoRow('مكانك', b.pickupNote ?? 'موقعك على الخريطة'),
+              InfoRow('العربة من', b.zoneName),
+            ] else
+              InfoRow('منطقة الاستلام', b.zoneName),
             if (b.dropoffLabel != null) InfoRow('مكان التسليم', b.dropoffLabel!),
             if (!isRenter && b.renter != null) ...[
               InfoRow('الحاج', b.renter!.fullName),
@@ -222,18 +250,19 @@ class _TicketScreenState extends State<TicketScreen> {
                 ),
             ]),
             const SizedBox(height: 10),
-            if (b.trip != null) _tripCard(b, isRenter),
+            if (b.deliveryOn && isRenter) _deliveryCard(b),
+            if (b.trip != null && !b.deliveryOn && b.trip!.stage != 'delivered') _tripCard(b, isRenter),
             // رحلة مع متطوع: المتطوع هو اللي يمسح ويسلّم، فالحاج ما يحتاج أزرار الاستلام والتسليم
-            if (!(b.tripOn && isRenter)) ..._statusSection(b),
+            if (!(b.tripOn && isRenter) && !b.deliveryOn) ..._statusSection(b),
             if (!(b.tripOn && isRenter) && (b.status == 'active' || b.status == 'overdue')) _HandoverBox(booking: b, busy: busy, onHandOver: () => _handover(b)),
-            if (b.tripOn && isRenter && b.status == 'pending_pickup')
+            if (b.tripOn && isRenter && b.status == 'pending_pickup' && !b.deliveryOn)
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(foregroundColor: AppTheme.red, side: const BorderSide(color: AppTheme.red, width: 1.5), minimumSize: const Size.fromHeight(48)),
                 icon: const Icon(Icons.close),
                 label: const Text('إلغاء الحجز'),
                 onPressed: busy ? null : () => _do(b, 'cancel'),
               ),
-            if (b.isOpen && !(b.tripOn && isRenter)) ...[
+            if (b.isOpen && !(b.tripOn && isRenter) && !b.deliveryOn) ...[
               const SizedBox(height: 12),
               Row(children: [
                 Expanded(
@@ -279,9 +308,185 @@ class _TicketScreenState extends State<TicketScreen> {
                   textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
             ],
             if (isRenter && (b.isOpen || b.status == 'handover')) _sosButton(b),
-            if (isRenter) ..._driverSection(b),
+            if (isRenter && (!b.isDelivery || (b.hasPusher && b.status != 'pending_pickup'))) ..._driverSection(b),
             if (isRenter && (b.status == 'completed' || b.trip?.stage == 'ended' || b.trip?.stage == 'closed') && !rated) _rateBox(b),
           ]),
+        ),
+      ]),
+    );
+  }
+
+  /// الحاج يمسح QR العربة لما يوصل المتطوع → تصير العربة معه
+  Future<void> _scanCart(Booking b) async {
+    final code = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const ScanScreen(title: 'امسح QR العربة')));
+    if (code == null || !mounted) return;
+    _do(b, 'confirm_cart', {'code': code});
+  }
+
+  /// تحديث مكان الحاج لو تحرك (قبل ما يوصل المتطوع)
+  Future<void> _updateLoc(Booking b) async {
+    setState(() => busy = true);
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) throw Exception();
+      final p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)));
+      if (!mounted) return;
+      setState(() => busy = false);
+      _do(b, 'update_location', {'lat': p.latitude, 'lng': p.longitude});
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => busy = false);
+      showMsg(context, 'ما قدرنا نحدد موقعك. اسمح للتطبيق بالموقع.', error: true);
+    }
+  }
+
+  /// بطاقة التوصيل الحية: المراحل، الوقت المتوقع، المتطوع، ومسح QR العربة لما يوصل
+  Widget _deliveryCard(Booking b) {
+    final d = live ?? b.delivery;
+    if (d == null) return const SizedBox.shrink();
+    final canScan = d.stage == 'cart_assigned' || d.stage == 'arrived';
+    final title = switch (d.stage) {
+      'searching' => d.phase >= 2 ? 'وسّعنا البحث لكل متطوعي الحرم' : 'نبحث لك عن أقرب متطوع',
+      'accepted' => 'المتطوع رايح ياخذ العربة',
+      'cart_assigned' => 'المتطوع جايك بالعربة',
+      'arrived' => 'المتطوع عندك',
+      _ => d.stageLabel,
+    };
+    final sub = switch (d.stage) {
+      'searching' => '${tr('العربة')} #${d.cartId} ${tr('محجوزة لك من')} ${d.depotName ?? b.zoneName}. ${tr('بيوصلك تنبيه أول ما يقبل متطوع طلبك.')}',
+      'accepted' => '${d.volName ?? ''} ${tr('رايح لـ')}«${d.depotName ?? b.zoneName}» ${tr('ياخذ العربة')} #${d.cartId}${tr('، وبعدها يجيك.')}',
+      'cart_assigned' => '${tr('العربة')} #${d.cartId} ${tr('مع المتطوع وهو في الطريق لك. خلك في مكانك.')}',
+      'arrived' => '${tr('المتطوع وصل عندك. امسح QR الملصق على العربة')} #${d.cartId} ${tr('عشان تأكد الاستلام.')}',
+      _ => '',
+    };
+    Widget stat(String v, String l) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            decoration: BoxDecoration(color: AppTheme.soft, borderRadius: BorderRadius.circular(14)),
+            child: Column(children: [
+              Text(v, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.primaryColor)),
+              Text(l, style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
+            ]),
+          ),
+        );
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: AppTheme.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppTheme.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(sub, textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted, height: 1.5))),
+        const SizedBox(height: 12),
+        DeliverySteps(d),
+        const SizedBox(height: 12),
+        if (d.stage == 'searching')
+          Row(children: [
+            if (d.searchSecondsLeft != null)
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  decoration: BoxDecoration(color: AppTheme.soft, borderRadius: BorderRadius.circular(14)),
+                  child: Column(children: [
+                    Countdown(seconds: d.searchSecondsLeft!, from: DateTime.now(), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.primaryColor)),
+                    const Text('أقصى وقت للبحث', style: TextStyle(fontSize: 11, color: AppTheme.muted)),
+                  ]),
+                ),
+              ),
+            stat('${d.nearbyCount}', 'متطوعين حولك'),
+            stat('#${d.cartId}', 'رقم عربتك'),
+          ])
+        else
+          Row(children: [
+            stat(d.etaMin == null ? '—' : '~${d.etaMin}', 'دقيقة للوصول'),
+            stat(d.distanceText ?? '—', 'المسافة'),
+            stat('#${d.cartId}', 'رقم عربتك'),
+          ]),
+        if (d.hasVolunteer) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: AppTheme.primaryLight, borderRadius: BorderRadius.circular(16)),
+            child: Row(children: [
+              const CircleAvatar(radius: 24, backgroundColor: AppTheme.soft, child: Icon(Icons.person, color: AppTheme.primaryColor)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(d.volName!, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text('${tr('متطوع معتمد')}${d.volOrg != null ? ' · ${d.volOrg}' : ''}', style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
+                  Text('${d.volTasks} ${tr('مهمة')}${d.volRating != null ? ' · ★ ${d.volRating!.toStringAsFixed(1)}' : ''}${d.volSignLanguage ? ' · ${tr('يعرف لغة الإشارة')}' : ''}${d.volFirstAid ? ' · ${tr('إسعافات أولية')}' : ''}',
+                      style: const TextStyle(fontSize: 12)),
+                  if (d.volPhone != null) Text(d.volPhone!, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 13)),
+                ]),
+              ),
+              if (d.volPhone != null) ...[
+                IconButton.filledTonal(tooltip: tr('اتصال'), icon: const Icon(Icons.call), onPressed: () => callPhone(d.volPhone!)),
+                IconButton.filledTonal(tooltip: tr('رسالة'), icon: const Icon(Icons.sms_outlined), onPressed: () => smsPhone(d.volPhone!)),
+              ],
+            ]),
+          ),
+          if (d.volLat != null && d.volLng != null)
+            TextButton.icon(onPressed: () => openDirections(d.volLat!, d.volLng!), icon: const Icon(Icons.map_outlined), label: const Text('شوف مكان المتطوع على الخريطة')),
+        ],
+        if (canScan) ...[
+          const SizedBox(height: 12),
+          CustomButton(text: 'وصلتني العربة: امسح QR العربة', icon: Icons.qr_code_scanner, loading: busy, onPressed: () => _scanCart(b)),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(
+              child: TextField(
+                controller: cartCode,
+                textDirection: TextDirection.ltr,
+                decoration: const InputDecoration(hintText: 'أو اكتب الكود المطبوع على العربة (KC…)', isDense: true),
+              ),
+            ),
+            const SizedBox(width: 8),
+            OutlinedButton(
+              onPressed: busy
+                  ? null
+                  : () {
+                      final c = cartCode.text.trim();
+                      if (c.isNotEmpty) _do(b, 'confirm_cart', {'code': c});
+                    },
+              child: const Text('تأكيد'),
+            ),
+          ]),
+          if (b.pilgrimCode != null)
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: const Text('ما تقدر تمسح؟ المتطوع يمسح رمزك', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+              children: [
+                Center(child: Container(color: Colors.white, padding: const EdgeInsets.all(8), child: QrImageView(data: b.pilgrimCode!, size: 160))),
+                Text('${tr('رمز الحاج')}: ${b.pilgrimCode}', textAlign: TextAlign.center, textDirection: TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+              ],
+            ),
+        ],
+        if (d.stage == 'searching' || d.stage == 'accepted') ...[
+          const SizedBox(height: 6),
+          TextButton.icon(onPressed: busy ? null : () => _updateLoc(b), icon: const Icon(Icons.my_location), label: const Text('تحركت؟ حدّث مكاني')),
+        ],
+        const SizedBox(height: 4),
+        TextButton.icon(
+          style: TextButton.styleFrom(foregroundColor: AppTheme.red),
+          icon: const Icon(Icons.close),
+          label: const Text('إلغاء الطلب'),
+          onPressed: busy
+              ? null
+              : () async {
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (c) => AlertDialog(
+                      title: const Text('متأكد تبي تلغي الطلب؟'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('لا')),
+                        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('نعم، إلغاء', style: TextStyle(color: AppTheme.red))),
+                      ],
+                    ),
+                  );
+                  if (ok == true) _do(b, 'cancel');
+                },
         ),
       ]),
     );
@@ -300,7 +505,8 @@ class _TicketScreenState extends State<TicketScreen> {
       'الحالة: ${b.statusLabel}.',
       'منطقة الاستلام: ${b.zoneName}.',
       if (b.dropoffLabel != null) 'مكان التسليم: ${b.dropoffLabel}.',
-      if (b.status == 'pending_pickup' && b.pickupSecondsLeft != null) 'باقي على مهلة الاستلام ${dur(b.pickupSecondsLeft!)}.',
+      if (b.deliveryOn && (live ?? b.delivery) != null) '${(live ?? b.delivery)!.stageLabel}.',
+      if (b.status == 'pending_pickup' && !b.isDelivery && b.pickupSecondsLeft != null) 'باقي على مهلة الاستلام ${dur(b.pickupSecondsLeft!)}.',
       if (b.status == 'active' && b.dueSecondsLeft != null) 'باقي على تسليم العربة ${dur(b.dueSecondsLeft!)}. لما توصل اضغط زر أبي أسلّم العربة هنا.',
       if (b.status == 'overdue') 'مرّت المهلة. سلّم العربة في مكانك أو رجّعها لأي باب حرم.',
       if (b.status == 'handover') 'انتظر عند العربة لين يوصل المتطوع ويأكد الاستلام.${b.collectionDriverName != null ? ' المتطوع الجاي: ${b.collectionDriverName}.' : ''}',

@@ -27,7 +27,8 @@ class _DriverHomeState extends State<DriverHome> {
   Future<(DriverDashboard, List<Zone>)>? future;
   Timer? poll;
   int? zoneChoice;
-  bool busy = false;
+  int shiftHours = 2; // مدة المناوبة اللي يختارها المتطوع (1-4 ساعات)
+  bool busy = false, _hasTask = false;
   // الطلبات اللي سبق نبّهنا عنها (عشان ما يتكرر التنبيه)
   final Set<int> _seenOffers = {}, _seenCollections = {};
 
@@ -37,7 +38,7 @@ class _DriverHomeState extends State<DriverHome> {
     AppNotifications.I.requestPermission();
     _load();
     // تحديث تلقائي كل 20 ثانية عشان الطلبات الجديدة توصل وينبّه الجوال (حتى لو هو في صفحة «حسابي»)
-    poll = Timer.periodic(const Duration(seconds: 20), (_) {
+    poll = Timer.periodic(const Duration(seconds: 15), (_) {
       if (!mounted || busy) return;
       if (tab == 0) {
         _load();
@@ -51,7 +52,8 @@ class _DriverHomeState extends State<DriverHome> {
   void _alertNew(DriverDashboard d) {
     for (final o in d.offers) {
       if (_seenOffers.add(o.requestId)) {
-        AppNotifications.I.show(o.requestId, 'طلب مساعدة جديد', 'حاج يحتاج دفّاع في «${o.zoneName}»${o.hasCondition ? ' · عنده حالة صحية' : ''}${o.accessText != null ? ' · ${o.accessText}' : ''}. رد قبل ما تنتهي المهلة.');
+        final what = o.service == null ? 'حاج يحتاج دفّاع في «${o.zoneName}»' : 'حاج يحتاج عربة${o.service == 'push' ? ' مع دفّاع' : ''}: خذ العربة #${o.cartId ?? ''} من «${o.zoneName}» ووصّلها له';
+        AppNotifications.I.show(o.requestId, 'طلب جديد', '$what${o.hasCondition ? ' · عنده حالة صحية' : ''}${o.accessText != null ? ' · ${o.accessText}' : ''}. رد قبل ما تنتهي المهلة.');
       }
     }
     for (final c in d.collections) {
@@ -76,6 +78,7 @@ class _DriverHomeState extends State<DriverHome> {
         }());
     final (d, _) = await future!;
     zoneChoice ??= d.currentZoneId;
+    _hasTask = d.currentTask != null;
     _alertNew(d);
     if (d.isOnline) _sendLocation();
   }
@@ -83,7 +86,8 @@ class _DriverHomeState extends State<DriverHome> {
   /// موقع المتطوع الحي: يوصل طلب التسليم للأقرب فعليًا (مو للباب اللي اختاره بس)
   DateTime? _lastLoc;
   Future<void> _sendLocation() async {
-    if (_lastLoc != null && DateTime.now().difference(_lastLoc!) < const Duration(seconds: 50)) return;
+    // أثناء المهمة نرسل الموقع كل ~15 ثانية (الحاج يتابعك على الخريطة)، وغير كذا كل دقيقة تقريبًا
+    if (_lastLoc != null && DateTime.now().difference(_lastLoc!) < Duration(seconds: _hasTask ? 12 : 50)) return;
     _lastLoc = DateTime.now();
     try {
       var p = await Geolocator.checkPermission();
@@ -197,6 +201,7 @@ class _DriverHomeState extends State<DriverHome> {
                       ]),
                     ),
                     _availability(d, zones),
+                    _hours(d),
                     if (task != null) ...[
                       const SectionTitle('مهمتك الحالية', icon: Icons.assignment_ind_outlined),
                       AppCard(
@@ -207,7 +212,13 @@ class _DriverHomeState extends State<DriverHome> {
                             StatusBadge(task.status, task.statusLabel),
                           ]),
                           InfoRow('العربة', '#${task.cartId}'),
-                          InfoRow('المنطقة', task.zoneName),
+                          InfoRow(task.isDelivery ? 'نقطة التوزيع' : 'المنطقة', task.zoneName),
+                          if (task.isDelivery) ...[
+                            InfoRow('المطلوب', task.service == 'push' ? 'وصّل العربة للحاج وادفعها معه' : 'سلّم العربة للحاج فقط'),
+                            InfoRow('مكان الحاج', task.pickupNote ?? 'على الخريطة',
+                                onTap: task.pickupLat == null ? null : () => openDirections(task.pickupLat!, task.pickupLng!)),
+                            if (task.delivery?.distanceText != null) InfoRow('المسافة للحاج', task.delivery!.distanceText!),
+                          ],
                           if (task.renter != null) ...[
                             InfoRow('جوال الحاج', task.renter!.phone, onTap: () => task.renter!.prefersText ? smsPhone(task.renter!.phone) : callPhone(task.renter!.phone)),
                             if (task.renter!.accessText != null) ...[
@@ -222,7 +233,8 @@ class _DriverHomeState extends State<DriverHome> {
                             if (task.renter!.bloodType != null) InfoRow('فصيلة الدم', task.renter!.bloodType!),
                             for (final c in task.renter!.emergencyContacts) InfoRow('طوارئ: ${c.label}', c.phone, onTap: () => callPhone(c.phone)),
                           ],
-                          if (task.trip != null) ...[const SizedBox(height: 12), TripSteps(task.trip!)],
+                          if (task.deliveryOn && task.delivery != null) ...[const SizedBox(height: 12), DeliverySteps(task.delivery!)]
+                          else if (task.trip != null) ...[const SizedBox(height: 12), TripSteps(task.trip!)],
                           const SizedBox(height: 12),
                           ..._tripActions(task),
                         ]),
@@ -243,6 +255,15 @@ class _DriverHomeState extends State<DriverHome> {
                             const Text('ينتهي خلال ', style: TextStyle(color: AppTheme.muted, fontSize: 12)),
                             Countdown(seconds: o.secondsLeft, from: DateTime.now(), style: const TextStyle(fontWeight: FontWeight.bold)),
                           ]),
+                          if (o.service != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Text(
+                                  '${o.service == 'push' ? tr('توصيل عربة مع دفّاع') : tr('توصيل عربة فقط')} · ${tr('خذ العربة')} #${o.cartId ?? ''} ${tr('من')} «${o.zoneName}»'
+                                  '${o.routeM != null ? ' · ${tr('المشوار')} ${o.routeM} ${tr('م')}' : ''}',
+                                  style: const TextStyle(fontWeight: FontWeight.w600, color: AppTheme.primaryDark)),
+                            ),
+                          if (o.pickupNote != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${tr('مكان الحاج')}: ${o.pickupNote}')),
                           const SizedBox(height: 6),
                           Text('الحاج: ${o.renterName}${o.hasCondition ? ' · ${o.conditionText ?? o.conditionType ?? 'حالة صحية'}' : ''}', style: TextStyle(color: o.hasCondition ? AppTheme.red : null)),
                           if (o.accessText != null)
@@ -283,6 +304,35 @@ class _DriverHomeState extends State<DriverHome> {
       final code = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => ScanScreen(title: title)));
       if (code != null) await _act(action, {'code': code});
     }
+    if (task.deliveryOn) {
+      final d = task.delivery;
+      final st = d?.stage ?? stage;
+      if (st == 'accepted') {
+        return [
+          _step(1, 'خذ العربة #${task.trip?.cartId ?? task.cartId} من «${task.zoneName}»',
+              'روح لنقطة التوزيع وامسح الـ QR الملصق على العربة خلال 10 دقايق من القبول، وإلا تنتقل المهمة لمتطوع ثاني. لو العربة المحجوزة مو موجودة امسح أي عربة متاحة في نفس النقطة.'),
+          if (d?.depotLat != null)
+            CustomButton(text: 'الطريق لنقطة التوزيع', icon: Icons.directions, outlined: true, onPressed: () => openDirections(d!.depotLat!, d.depotLng!)),
+          const SizedBox(height: 8),
+          CustomButton(text: 'امسح QR العربة', icon: Icons.qr_code_scanner, loading: busy, onPressed: () => scan('trip_cart', tr('امسح QR العربة'))),
+          TextButton(onPressed: busy ? null : () => _act('trip_release'), child: const Text('اعتذار عن المهمة')),
+        ];
+      }
+      if (st == 'cart_assigned') {
+        return [
+          _step(2, 'وصّل العربة للحاج', 'افتح الطريق لمكان الحاج، ولما توصل اضغط «وصلت». لو ما لقيته اتصل عليه.'),
+          if (task.pickupLat != null)
+            CustomButton(text: 'الطريق لمكان الحاج', icon: Icons.directions, outlined: true, onPressed: () => openDirections(task.pickupLat!, task.pickupLng!)),
+          const SizedBox(height: 8),
+          CustomButton(text: 'وصلت عند الحاج', icon: Icons.location_on, loading: busy, onPressed: () => _act('trip_arrive')),
+        ];
+      }
+      return [
+        _step(3, 'سلّم العربة', 'خلّ الحاج يمسح QR العربة من تذكرته، والتسليم يتأكد تلقائيًا. لو ما قدر، امسح أنت «رمز الحاج» من تذكرته.'),
+        CustomButton(text: 'امسح رمز الحاج', icon: Icons.qr_code_2, loading: busy, onPressed: () => scan('trip_meet', tr('امسح رمز الحاج'))),
+        TextButton(onPressed: busy ? null : _load, child: const Text('الحاج مسح العربة؟ حدّث الصفحة')),
+      ];
+    }
     if (stage == 'accepted') {
       return [
         Text('${tr('النظام أسند لك العربة')} #${task.trip?.cartId ?? task.cartId} ${tr('في')} «${task.zoneName}»${tr('. روح لها وامسح الـ QR الملصق عليها عشان تأكد استلامها.')}', style: const TextStyle(color: AppTheme.muted)),
@@ -316,6 +366,65 @@ class _DriverHomeState extends State<DriverHome> {
     ];
   }
 
+  Widget _step(int n, String title, String body) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          CircleAvatar(radius: 14, backgroundColor: AppTheme.primaryColor, child: Text('$n', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold))),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text(body, style: const TextStyle(color: AppTheme.muted, fontSize: 13, height: 1.5)),
+            ]),
+          ),
+        ]),
+      );
+
+  /// ساعات التطوع: اليوم، الإجمالي، المهام، والهدف اليومي (اختياري)
+  Widget _hours(DriverDashboard d) {
+    final s = d.stats;
+    if (s == null) return const SizedBox.shrink();
+    Widget box(String v, String l) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            decoration: BoxDecoration(color: AppTheme.soft, borderRadius: BorderRadius.circular(14)),
+            child: Column(children: [
+              Text(v, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppTheme.primaryColor)),
+              Text(l, style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
+            ]),
+          ),
+        );
+    return AppCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Row(children: [Icon(Icons.hourglass_bottom, color: AppTheme.primaryColor), SizedBox(width: 8), Text('ساعات تطوعك', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16))]),
+        const SizedBox(height: 10),
+        Row(children: [box(VolunteerStats.hours(s.todaySeconds), 'اليوم'), box(VolunteerStats.hours(s.totalSeconds), 'الإجمالي'), box('${s.tasks}', 'مهمة منجزة')]),
+        if (s.goalSeconds != null) ...[
+          const SizedBox(height: 10),
+          Text('${tr('هدفك اليوم')}: ${VolunteerStats.hours(s.goalSeconds!)} (${s.goalPct ?? 0}%)', style: const TextStyle(fontSize: 13)),
+          const SizedBox(height: 4),
+          LinearProgressIndicator(value: ((s.goalPct ?? 0) / 100).clamp(0, 1).toDouble(), minHeight: 8, borderRadius: BorderRadius.circular(8)),
+        ],
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: PopupMenuButton<int>(
+            onSelected: (h) => _act('goal', {'hours': h}),
+            itemBuilder: (_) => [
+              for (final h in [1, 2, 3, 4, 5, 6]) PopupMenuItem(value: h, child: Text(h == 1 ? 'ساعة' : (h == 2 ? 'ساعتين' : '$h ساعات'))),
+              const PopupMenuItem(value: 0, child: Text('بدون هدف')),
+            ],
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.flag_outlined, size: 18), SizedBox(width: 6), Text('هدف يومي (اختياري)')]),
+            ),
+          ),
+        ),
+        const Text('تنحسب الساعات وأنت في مناوبة، داخل منطقة الخدمة، والتطبيق مفتوح وموقعك مفعّل.', style: TextStyle(color: AppTheme.muted, fontSize: 12)),
+      ]),
+    );
+  }
+
   Widget _availability(DriverDashboard d, List<Zone> zones) {
     if (d.isOnline) {
       final zn = zones.where((z) => z.id == d.currentZoneId).firstOrNull?.name ?? '';
@@ -329,11 +438,21 @@ class _DriverHomeState extends State<DriverHome> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('أنت متاح لاستقبال الطلبات', style: TextStyle(fontWeight: FontWeight.bold)),
                 Text('في منطقة $zn', style: const TextStyle(color: AppTheme.muted)),
+                if (d.stats?.shiftSecondsLeft != null)
+                  Row(children: [
+                    Text('باقي على نهاية مناوبتك ', style: TextStyle(color: AppTheme.muted, fontSize: 12)),
+                    Countdown(seconds: d.stats!.shiftSecondsLeft!, from: DateTime.now(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  ]),
               ]),
             ),
           ]),
           const SizedBox(height: 10),
-          CustomButton(text: 'إيقاف استقبال الطلبات', outlined: true, onPressed: busy ? null : () => _act('offline')),
+          Row(children: [
+            Expanded(child: CustomButton(text: 'مدّد ساعة', icon: Icons.more_time, outlined: true, onPressed: busy ? null : () => _act('extend', {'hours': 1}))),
+            const SizedBox(width: 8),
+            Expanded(child: CustomButton(text: 'إنهاء المناوبة', outlined: true, onPressed: busy ? null : () => _act('offline'))),
+          ]),
+          const Text('خلّ التطبيق مفتوح والموقع مفعّل عشان توصلك الطلبات وتنحسب ساعاتك.', style: TextStyle(color: AppTheme.muted, fontSize: 12)),
         ]),
       );
     }
@@ -353,12 +472,27 @@ class _DriverHomeState extends State<DriverHome> {
           onChanged: (v) => setState(() => zoneChoice = v),
         ),
         const SizedBox(height: 10),
+        const Text('كم ساعة تقدر تتطوع الحين؟', style: TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        SegmentedButton<int>(
+          segments: const [
+            ButtonSegment(value: 1, label: Text('ساعة')),
+            ButtonSegment(value: 2, label: Text('ساعتين')),
+            ButtonSegment(value: 3, label: Text('3 ساعات')),
+            ButtonSegment(value: 4, label: Text('4 ساعات')),
+          ],
+          selected: {shiftHours},
+          showSelectedIcon: false,
+          onSelectionChanged: (v) => setState(() => shiftHours = v.first),
+        ),
+        const SizedBox(height: 10),
         CustomButton(
-          text: 'متاح للتطوع',
+          text: 'ابدأ مناوبتي',
           icon: Icons.power_settings_new,
           loading: busy,
-          onPressed: zoneChoice == null ? null : () => _act('online', {'zone_id': zoneChoice}),
+          onPressed: zoneChoice == null ? null : () => _act('online', {'zone_id': zoneChoice, 'hours': shiftHours}),
         ),
+        const Text('المناوبة تنتهي تلقائيًا بعد المدة، وتقدر تمددها أو تنهيها بأي وقت.', style: TextStyle(color: AppTheme.muted, fontSize: 12)),
       ]),
     );
   }
