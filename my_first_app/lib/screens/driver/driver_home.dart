@@ -124,6 +124,8 @@ class _DriverHomeState extends State<DriverHome> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(c.fromZoneName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
             InfoRow('العربة', '#${c.cartId}'),
+            if (c.pilgrimName != null) InfoRow('الحاج', c.pilgrimName!),
+            if (c.pilgrimPhone != null) InfoRow('جوال الحاج', c.pilgrimPhone!, onTap: () => callPhone(c.pilgrimPhone!)),
             const InfoRow('المطلوب', 'روح لمكان الحاج، واستلم العربة منه، وامسح QR الملصق على العربة'),
             if (c.note != null) InfoRow('ملاحظة الحاج', c.note!),
             if (c.damaged) const InfoRow('حالة العربة', 'بلّغ الحاج عن عطل', valueColor: AppTheme.red),
@@ -220,6 +222,7 @@ class _DriverHomeState extends State<DriverHome> {
                             if (task.delivery?.distanceText != null) InfoRow('المسافة للحاج', task.delivery!.distanceText!),
                           ],
                           if (task.renter != null) ...[
+                            if (task.renter!.age != null) InfoRow('العمر', '${task.renter!.age} ${tr('سنة')}'),
                             InfoRow('جوال الحاج', task.renter!.phone, onTap: () => task.renter!.prefersText ? smsPhone(task.renter!.phone) : callPhone(task.renter!.phone)),
                             if (task.renter!.accessText != null) ...[
                               InfoRow('طريقة التواصل', task.renter!.accessText!, valueColor: AppTheme.primaryDark),

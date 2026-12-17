@@ -33,7 +33,7 @@ class _SignupScreenState extends State<SignupScreen> {
   bool fromOutside = false, signLanguage = false;
   bool get isHajj => type == 'campaign';
   String countryCode = '+966', gender = 'male', staffRole = 'support';
-  String? nationality, condition, blood;
+  String? nationality, condition, blood, birthDate;
   bool hasCondition = false, loading = false;
   Set<String> accessNeeds = {};
   String? doneMessage;
@@ -66,7 +66,7 @@ class _SignupScreenState extends State<SignupScreen> {
         if (type != 'staff' && !isHajj && !isHajjVol) ...{'nationality': nationality, 'gender': type == 'driver' ? 'male' : gender},
         if (type == 'campaign') ...{'campaign_name': campaignName.text.trim(), 'license_no': licenseNo.text.trim(), 'pilgrims_count': int.tryParse(pilgrimsCount.text.trim())},
         if (isHajjVol) ...{'permit_no': permitNo.text.trim(), 'permit_type': permitType, 'license_no': licenseNo.text.trim(), 'from_outside': fromOutside},
-        if (type == 'pilgrim') ...{'has_condition': hasCondition, 'condition_type': condition, 'condition_note': conditionNote.text.trim(), 'blood_type': blood, 'access_needs': accessNeeds.toList()},
+        if (type == 'pilgrim') ...{'birth_date': birthDate, 'has_condition': hasCondition, 'condition_type': condition, 'condition_note': conditionNote.text.trim(), 'blood_type': blood, 'access_needs': accessNeeds.toList()},
         if (type == 'driver' && !isHajjVol) ...{'national_id': nationalId.text.trim(), 'organization_name': org.text.trim(), 'sign_language': signLanguage},
         if (type == 'driver') 'first_aid': firstAid,
         if (type == 'staff') ...{'staff_role': staffRole, 'job_title': jobTitle.text.trim()},
@@ -158,6 +158,11 @@ class _SignupScreenState extends State<SignupScreen> {
                 if (type == 'pilgrim') _dropdown<String>(value: gender, items: const ['male', 'female'], labels: const {'male': 'ذكر', 'female': 'أنثى'}, label: tr('الجنس'), onChanged: (v) => setState(() => gender = v!)),
               ],
               if (type == 'pilgrim') ...[
+                BirthDateField(value: birthDate, required: true, onChanged: (v) => setState(() => birthDate = v)),
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: Text('الخدمة مخصصة لكبار السن (60 سنة فأكثر) وذوي الاحتياجات الخاصة والحالات الصحية.', style: TextStyle(color: AppTheme.muted, fontSize: 12)),
+                ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   value: hasCondition,

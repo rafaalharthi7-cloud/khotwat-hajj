@@ -56,7 +56,11 @@ if ($new) q("INSERT INTO DRIVER (driver_id, national_id, status) VALUES (?, '109
 $log[] = 'طلب تطوع بانتظار الاعتماد: volunteer.new@khatwa-hajj.sa';
 
 demo_user('pilgrim@khatwa-hajj.sa', 'أحمد عبدالرحمن', 'renter', ['nationality' => 'إندونيسيا', 'has_condition' => 1, 'condition_type' => 'سكري', 'blood_type' => 'O+']);
-$log[] = 'حاج تجريبي: pilgrim@khatwa-hajj.sa';
+q("UPDATE `USER` SET birth_date = '1956-03-10' WHERE email = 'pilgrim@khatwa-hajj.sa' AND birth_date IS NULL");
+// حاج عمره 30 بدون حالة صحية: لتجربة رفض الحجز (الخدمة لكبار السن وذوي الاحتياجات الخاصة)
+demo_user('pilgrim.young@khatwa-hajj.sa', 'سالم الشهري', 'renter', ['nationality' => 'السعودية']);
+q("UPDATE `USER` SET birth_date = '1996-05-20' WHERE email = 'pilgrim.young@khatwa-hajj.sa' AND birth_date IS NULL");
+$log[] = 'حاج تجريبي: pilgrim@khatwa-hajj.sa · حاج غير مؤهل (للتجربة): pilgrim.young@khatwa-hajj.sa';
 $log[] = 'كلمة المرور لكل الحسابات التجريبية: ' . DEMO_PASS;
 
 if (PHP_SAPI === 'cli') { echo implode("\n", $log), "\n"; exit; }

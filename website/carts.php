@@ -10,6 +10,7 @@ require_once 'includes/functions.php';
 $me = current_user();
 if ($me && $me['role'] !== 'pilgrim') redirect(home_for_role($me['role']));
 $open = $me ? open_booking_for_renter($me['user_id']) : null;
+$elig = $me ? booking_eligibility($me) : [true, ''];
 $err = $_SESSION['booking_error'] ?? '';
 unset($_SESSION['booking_error']);
 $prev = $_SESSION['booking_loc'] ?? null;
@@ -51,6 +52,7 @@ if (hajj_season()['active']) echo show_alert('في موسم الحج خدمة خ
         <i class="fa-solid fa-chevron-left"></i>
     </a>
 <?php endif; ?>
+<?php if (!$elig[0]): ?><?php echo show_alert(e($elig[1]) . ' <a href="account.php">افتح حسابي</a>', 'warning'); ?><?php endif; ?>
 <div class="stepper"><div class="step on"><b>1</b>وين أنت؟</div><div class="step"><b>2</b>تأكيد الحجز</div><div class="step"><b>3</b>التذكرة</div></div>
 
 <form method="POST" class="form-card" id="locForm">

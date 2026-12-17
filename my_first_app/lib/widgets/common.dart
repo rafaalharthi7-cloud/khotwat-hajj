@@ -528,3 +528,43 @@ class DeliverySteps extends StatelessWidget {
     ]);
   }
 }
+
+
+/// تاريخ الميلاد (YYYY-MM-DD) — نتحقق من العمر لأن الخدمة لكبار السن وذوي الاحتياجات الخاصة
+class BirthDateField extends StatelessWidget {
+  final String? value;
+  final ValueChanged<String> onChanged;
+  final bool required;
+  const BirthDateField({super.key, required this.value, required this.onChanged, this.required = false});
+  @override
+  Widget build(BuildContext context) {
+    final d = value == null ? null : DateTime.tryParse(value!);
+    int? age;
+    if (d != null) {
+      final n = DateTime.now();
+      age = n.year - d.year - ((n.month < d.month || (n.month == d.month && n.day < d.day)) ? 1 : 0);
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () async {
+          final picked = await showDatePicker(
+            context: context,
+            initialDate: d ?? DateTime(1960, 1, 1),
+            firstDate: DateTime(1900),
+            lastDate: DateTime.now(),
+            initialDatePickerMode: DatePickerMode.year,
+          );
+          if (picked != null) {
+            onChanged('${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}');
+          }
+        },
+        child: InputDecorator(
+          decoration: InputDecoration(labelText: required ? '${tr('تاريخ الميلاد')} *' : tr('تاريخ الميلاد'), prefixIcon: const Icon(Icons.cake_outlined)),
+          child: Text(d == null ? 'اختر التاريخ' : '${value!}${age != null ? '  ($age ${tr('سنة')})' : ''}', textDirection: TextDirection.ltr),
+        ),
+      ),
+    );
+  }
+}

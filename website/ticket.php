@@ -6,6 +6,21 @@ $me = require_role('pilgrim', 'driver');
 $b = booking_detail((int)($_GET['id'] ?? 0));
 if (!$b || !booking_actor_ok($b, $me['user_id'])) { flash('الحجز غير موجود.', 'error'); redirect(home_for_role($me['role'])); }
 $is_renter = (int)$b['renter_id'] === (int)$me['user_id'];
+// المتطوع بعد ما تخلص مهمته: ما يشوف مكان الحاج ولا بياناته ولا أزرار الحجز
+$volHidden = !$is_renter && !volunteer_sees_pilgrim($b);
+// بعد «إنهاء الرحلة» المتطوع لسا معه العربة ويرجّعها من هنا (بدون بيانات الحاج)
+$volReturning = $volHidden && ($t0 = trip_by_booking((int)$b['booking_id'])) && $t0['stage'] === 'ended' && (int)$t0['driver_id'] === (int)$me['user_id'];
+if ($volHidden && !$volReturning) {
+    $page_title = 'تذكرة الحجز #' . $b['booking_id'];
+    require_once 'includes/header.php'; ?>
+    <div class="kz-wrap"><div class="form-card empty-state">
+        <i class="fa-solid fa-circle-check"></i>
+        <h2>انتهت مهمتك في هذا الطلب</h2>
+        <p class="muted">العربة #<?php echo (int)$b['cart_id']; ?> · <?php echo e($b['zone_name']); ?>. بيانات الحاج ومكانه مخفية حفاظًا على خصوصيته. شكرًا لتطوعك.</p>
+        <a href="driver_requests.php" class="btn btn-primary"><i class="fa-solid fa-arrow-right"></i> صفحة المتطوع</a>
+    </div></div>
+    <?php require_once 'includes/footer.php'; exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -49,14 +64,16 @@ require_once 'includes/header.php';
         <div class="ticket-body">
             <?php if ($isDel): ?>
             <div class="summary-row"><span>الخدمة</span><strong><span class="svc-tag"><i class="fa-solid fa-<?php echo $b['service'] === 'push' ? 'person-walking-luggage' : 'wheelchair'; ?>"></i> <?php echo $b['service'] === 'push' ? 'عربة مع دفّاع' : 'توصيل عربة (بدون دفّاع)'; ?></span></strong></div>
-            <div class="summary-row"><span>مكانك</span><strong><?php echo e($b['pickup_note'] ?: 'على الخريطة'); ?></strong></div>
+            <?php if (!$volHidden): ?><div class="summary-row"><span><?php echo $is_renter ? 'مكانك' : 'مكان الحاج'; ?></span><strong><?php echo e($b['pickup_note'] ?: 'على الخريطة'); ?></strong></div><?php endif; ?>
             <div class="summary-row"><span>العربة من</span><strong><?php echo e($b['zone_name']); ?></strong></div>
             <?php else: ?>
             <div class="summary-row"><span>منطقة الاستلام</span><strong><?php echo e($b['zone_name']); ?></strong></div>
             <?php endif; ?>
             <?php if (dropoff_label($b)): ?><div class="summary-row"><span>مكان التسليم</span><strong><?php echo e(dropoff_label($b)); ?></strong></div><?php endif; ?>
-            <?php if (!$is_renter): ?>
-                <div class="summary-row"><span>الحاج</span><strong><?php echo e($b['renter_name']); ?></strong></div>
+            <?php if ($volHidden): ?>
+                <div class="summary-row"><span>الحاج</span><strong class="muted">انتهت الرحلة، وبيانات الحاج مخفية حفاظًا على خصوصيته</strong></div>
+            <?php elseif (!$is_renter): ?>
+                <div class="summary-row"><span>الحاج</span><strong><?php echo e($b['renter_name']); ?><?php echo user_age($b['renter_birth'] ?? null) !== null ? ' · ' . user_age($b['renter_birth']) . ' سنة' : ''; ?></strong></div>
                 <div class="summary-row"><span>جوال الحاج</span><strong dir="ltr"><a href="tel:<?php echo e(preg_replace('/\s/', '', full_phone(['phone' => $b['renter_phone'], 'country_code' => $b['renter_cc']]))); ?>"><?php echo e(full_phone(['phone' => $b['renter_phone'], 'country_code' => $b['renter_cc']])); ?></a></strong></div>
                 <?php echo emergency_rows(emergency_contacts((int)$b['renter_id'])); ?>
                 <?php echo access_row(access_needs_text($b['renter_access'] ?? null), full_phone(['phone' => $b['renter_phone'], 'country_code' => $b['renter_cc']])); ?>

@@ -4,7 +4,7 @@
 // المصدر الوحيد للجداول: database/schema.sql
 // الرقم SCHEMA_VERSION محفوظ في جدول APP_META، فالترقية تنفّذ مرة وحدة لكل قاعدة.
 // =====================================================================
-const SCHEMA_VERSION = '2026.12.17';
+const SCHEMA_VERSION = '2026.12.18';
 
 function ensure_schema($conn) {
     static $done = false;
@@ -142,7 +142,7 @@ function has_column($conn, $t, $c) {
 // قواعد قديمة: نضيف أي عمود ناقص (بدون حذف أو تغيير البيانات)
 function add_missing_columns($conn) {
     $need = [
-        'USER' => ['phone' => "VARCHAR(20) NULL", 'country_code' => "VARCHAR(6) NULL DEFAULT '+966'",
+        'USER' => ['birth_date' => "DATE NULL", 'phone' => "VARCHAR(20) NULL", 'country_code' => "VARCHAR(6) NULL DEFAULT '+966'",
                    'nationality' => "VARCHAR(60) NULL", 'gender' => "VARCHAR(10) NULL",
                    'has_condition' => "TINYINT(1) NOT NULL DEFAULT 0", 'condition_type' => "VARCHAR(100) NULL", 'condition_note' => "VARCHAR(255) NULL",
                    'blood_type' => "VARCHAR(5) NULL", 'photo_url' => "VARCHAR(255) NULL", 'access_needs' => "VARCHAR(60) NULL",
@@ -169,7 +169,7 @@ function add_missing_columns($conn) {
                       'service' => "VARCHAR(8) NULL", 'pickup_lat' => "DOUBLE NULL", 'pickup_lng' => "DOUBLE NULL", 'pickup_note' => "VARCHAR(150) NULL",
                       'search_started_at' => "DATETIME NULL", 'dispatch_phase' => "TINYINT NOT NULL DEFAULT 0",
                       'delivered_at' => "DATETIME NULL", 'delivered_by' => "VARCHAR(12) NULL", 'late_alert_at' => "DATETIME NULL"],
-        'TRIP_ASSIGNMENT' => ['arrived_at' => "DATETIME NULL", 'delivered_at' => "DATETIME NULL"],
+        'TRIP_ASSIGNMENT' => ['arrived_at' => "DATETIME NULL", 'delivered_at' => "DATETIME NULL", 'warned_at' => "DATETIME NULL"],
         'CART_COLLECTION' => ['lat' => "DOUBLE NULL", 'lng' => "DOUBLE NULL", 'place_note' => "VARCHAR(150) NULL",
                               'arrived_at' => "DATETIME NULL", 'escalated_at' => "DATETIME NULL", 'left_at' => "DATETIME NULL"],
         'HAJJ_CART' => ['pilgrim_nationality' => "VARCHAR(60) NULL", 'pilgrim_gender' => "VARCHAR(10) NULL",

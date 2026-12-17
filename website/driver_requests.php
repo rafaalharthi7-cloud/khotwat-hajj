@@ -95,6 +95,7 @@ require_once 'includes/header.php';
             <div class="ticket-head"><div><small>حجز #<?php echo $task['booking_id']; ?> · العربة <?php echo $task['cart_id']; ?></small><h2><?php echo e($task['renter']['full_name']); ?></h2></div><?php echo status_badge($task['status']); ?></div>
             <div class="ticket-body">
                 <div class="summary-row"><span>المنطقة</span><strong><?php echo e($task['zone_name']); ?></strong></div>
+                <?php if (!empty($task['renter']['age'])): ?><div class="summary-row"><span>العمر</span><strong><?php echo (int)$task['renter']['age']; ?> سنة</strong></div><?php endif; ?>
                 <div class="summary-row"><span>جوال الحاج</span><strong dir="ltr"><a href="tel:<?php echo e(str_replace(' ', '', $task['renter']['phone'])); ?>"><?php echo e($task['renter']['phone']); ?></a></strong></div>
                 <?php echo access_row($task['renter']['access_text'] ?? null, $task['renter']['phone']); ?>
                 <?php if ($task['renter']['has_condition']): ?><div class="summary-row"><span>حالة صحية</span><strong class="text-red"><?php echo e($task['renter']['condition_text'] ?: 'نعم'); ?></strong></div><?php endif; ?>
@@ -113,6 +114,8 @@ require_once 'includes/header.php';
             <div class="task-step <?php echo $stage === 'accepted' ? 'on' : 'done'; ?>">
                 <h4><b>1</b> خذ العربة #<?php echo (int)$task['cart_id']; ?> من «<?php echo e($task['zone_name']); ?>»</h4>
                 <?php if ($stage === 'accepted'): ?>
+                <?php $cartLeft = scalar("SELECT GREATEST(0, " . (TRIP_CART_MAX_MIN * 60) . " - TIMESTAMPDIFF(SECOND, accepted_at, NOW())) FROM TRIP_ASSIGNMENT WHERE booking_id = ? AND stage = 'accepted'", 'i', [(int)$task['booking_id']]); $cartLeft = $cartLeft === null ? null : (int)$cartLeft; ?>
+                <?php if ($cartLeft !== null): ?><div class="countdown-box <?php echo $cartLeft <= 180 ? 'urgent' : ''; ?>"><span>باقي لمسح العربة</span><strong data-countdown="<?php echo $cartLeft; ?>" data-reload="1"></strong><small>بعدها تنتقل المهمة لمتطوع ثاني</small></div><?php endif; ?>
                 <p class="muted small-text">روح لنقطة التوزيع وامسح الـ QR الملصق على العربة خلال <?php echo TRIP_CART_MAX_MIN; ?> دقايق من القبول، وإلا تنسحب المهمة منك لمتطوع ثاني. (لو العربة المحجوزة مو موجودة، امسح أي عربة متاحة في نفس النقطة.)</p>
                 <?php if ($dep): ?><a class="btn btn-outline btn-block" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=<?php echo $dep['lat'] . ',' . $dep['lng']; ?>"><i class="fa-solid fa-diamond-turn-right"></i> الطريق لـ<?php echo e($task['zone_name']); ?></a><?php endif; ?>
                 <form method="POST" class="trip-action" id="tripForm" style="margin-top:8px"><?php echo csrf_field(); ?><input type="hidden" name="action" value="trip_cart">
@@ -215,6 +218,7 @@ require_once 'includes/header.php';
             <div class="ticket-head"><div><small>العربة #<?php echo $coll['cart_id']; ?></small><h2><?php echo e($coll['from_zone_name']); ?></h2></div></div>
             <div class="ticket-body">
                 <div class="summary-row"><span>المطلوب</span><strong>روح لمكان الحاج، واستلم العربة منه، وامسح QR الملصق على العربة</strong></div>
+                <?php if (!empty($coll['pilgrim_name'])): ?><div class="summary-row"><span>الحاج</span><strong><?php echo e($coll['pilgrim_name']); ?> · <a dir="ltr" href="tel:<?php echo e(preg_replace('/\s/', '', $coll['pilgrim_phone'])); ?>"><?php echo e($coll['pilgrim_phone']); ?></a></strong></div><?php endif; ?>
                 <?php if (!empty($coll['note'])): ?><div class="summary-row"><span>ملاحظة الحاج</span><strong><?php echo e($coll['note']); ?></strong></div><?php endif; ?>
                 <?php if ($coll['cart_condition'] === 'damaged'): ?><div class="summary-row"><span>حالة العربة</span><strong class="text-red">بلّغ الحاج عن عطل</strong></div><?php endif; ?>
                 <?php if ($coll['lat'] !== null): ?><div class="summary-row"><span>موقع الحاج</span><strong><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<?php echo $coll['lat'] . ',' . $coll['lng']; ?>">افتح الطريق في الخرائط</a></strong></div><?php endif; ?>
@@ -248,6 +252,15 @@ require_once 'includes/header.php';
         <?php endforeach; ?>
     <?php endif; ?>
 
+    <?php if (!empty($d['recent_pilgrims'])): ?>
+    <details class="form-card">
+        <summary><i class="fa-solid fa-box-open"></i> لقيت غرض نسيه حاج في العربة؟</summary>
+        <p class="muted small-text">العربات اللي استلمتها من الحجاج آخر 24 ساعة. تواصل مع صاحب الغرض، أو سلّمه لمشرف المنطقة.</p>
+        <?php foreach ($d['recent_pilgrims'] as $rp): ?>
+        <div class="summary-row"><span>العربة #<?php echo (int)$rp['cart_id']; ?> · <?php echo fmt_time($rp['done_at']); ?></span><strong><?php echo e($rp['name']); ?> · <a dir="ltr" href="tel:<?php echo e(preg_replace('/\s/', '', $rp['phone'])); ?>"><?php echo e($rp['phone']); ?></a></strong></div>
+        <?php endforeach; ?>
+    </details>
+    <?php endif; ?>
     <h3 class="section-title small">طلبات المساعدة <?php if ($d['offers']): ?><span class="count-pill"><?php echo count($d['offers']); ?></span><?php endif; ?></h3>
     <?php if (!$d['offers']): ?>
         <div class="form-card empty-state"><i class="fa-regular fa-hourglass"></i><p><?php echo $d['is_online'] ? 'ما فيه طلبات حاليًا. الصفحة تتحدث تلقائيًا.' : 'فعّل «متاح للتطوع» عشان تستقبل الطلبات.'; ?></p></div>

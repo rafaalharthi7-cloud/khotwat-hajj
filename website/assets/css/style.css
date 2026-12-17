@@ -637,3 +637,4 @@ html[data-contrast] .btn, html[data-contrast] .form-control { border-width: 2px;
 .map-legend.live i.c { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
 .how-list { padding-inline-start: 20px; line-height: 2; color: var(--muted); }
 .how-list strong { color: var(--text); }
+.countdown-box.urgent { background: #F6DCD6; } .countdown-box.urgent strong { color: #9A3A30; }

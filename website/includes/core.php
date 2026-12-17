@@ -190,6 +190,30 @@ function condition_text(array $u, $prefix = '') {
     return trim(($t ?: 'حالة صحية') . ($n ? ' — ' . $n : ''));
 }
 
+// ---------------------------------------------------------------------
+// الأهلية: الخدمة لكبار السن (60 سنة فأكثر) وذوي الاحتياجات الخاصة والحالات الصحية
+// ---------------------------------------------------------------------
+const ELIGIBLE_AGE = 60;
+function parse_birth_date($v) {
+    $v = trim((string)$v);
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) return null;
+    if ((int)$m[1] < 1900 || $v > date('Y-m-d')) return null;
+    return $v;
+}
+function user_age($birth) {
+    if (!$birth) return null;
+    try { return (new DateTime($birth))->diff(new DateTime('today'))->y; } catch (Throwable $e) { return null; }
+}
+// [مؤهل؟, الرسالة]
+function booking_eligibility(array $u) {
+    $age = user_age($u['birth_date'] ?? null);
+    if ($age !== null && $age >= ELIGIBLE_AGE) return [true, 'كبير سن (' . $age . ' سنة)'];
+    if (!empty($u['has_condition'])) return [true, condition_text($u) ?: 'حالة صحية'];
+    if (access_needs_text($u['access_needs'] ?? null)) return [true, access_needs_text($u['access_needs'])];
+    if ($age === null) return [false, 'أضف تاريخ ميلادك من «حسابي» قبل الحجز. الخدمة مخصصة لكبار السن (' . ELIGIBLE_AGE . ' سنة فأكثر) وذوي الاحتياجات الخاصة.'];
+    return [false, 'خدمة خطوة حاج مخصصة لكبار السن (' . ELIGIBLE_AGE . ' سنة فأكثر) وذوي الاحتياجات الخاصة والحالات الصحية. لو عندك صعوبة في المشي أو حالة صحية أضفها من «حسابي».'];
+}
+
 // بيانات المستخدم اللي تنرسل للتطبيق (بدون كلمة المرور)
 function user_public(array $u) {
     return [
@@ -197,6 +221,7 @@ function user_public(array $u) {
         'phone' => $u['phone'], 'country_code' => $u['country_code'], 'full_phone' => full_phone($u),
         'role' => $u['role'], 'role_label' => role_label($u['role']),
         'nationality' => $u['nationality'] ?? null, 'gender' => $u['gender'] ?? null,
+        'birth_date' => $u['birth_date'] ?? null, 'age' => user_age($u['birth_date'] ?? null),
         'has_condition' => (bool)($u['has_condition'] ?? 0), 'condition_type' => $u['condition_type'] ?? null,
         'condition_note' => $u['condition_note'] ?? null, 'condition_text' => condition_text($u),
         'blood_type' => $u['blood_type'] ?? null, 'photo_url' => $u['photo_url'] ?? null,
@@ -316,6 +341,8 @@ function register_user_core(array $d, $type) {
 
     if ($type === 'pilgrim') {
         if (!$nat) return [false, 'اختر الجنسية.', null];
+        $birth = parse_birth_date($d['birth_date'] ?? '');
+        if (!$birth) return [false, 'اكتب تاريخ ميلادك (نتحقق منه لأن الخدمة لكبار السن وذوي الاحتياجات الخاصة).', null];
         [$cok, $c] = parse_condition($d);
         if (!$cok) return [false, $c, null];
         [$has, $cond, $note] = $c;
@@ -327,6 +354,7 @@ function register_user_core(array $d, $type) {
             global $conn; return (int)$conn->insert_id;
         });
         if ($acc = parse_access_needs($d['access_needs'] ?? null)) q("UPDATE `USER` SET access_needs=? WHERE user_id=?", 'si', [$acc, $uid]);
+        q("UPDATE `USER` SET birth_date=? WHERE user_id=?", 'si', [$birth, $uid]);
         return [true, 'تم إنشاء حسابك بنجاح.', load_user($uid)];
     }
 
@@ -393,6 +421,11 @@ function update_profile($user_id, array $d) {
         [$has, $cond, $note] = $c;
         $blood = in_array($d['blood_type'] ?? '', blood_types(), true) ? $d['blood_type'] : null;
         q("UPDATE `USER` SET has_condition=?, condition_type=?, condition_note=?, blood_type=? WHERE user_id=?", 'isssi', [$has, $cond, $note, $blood, (int)$user_id]);
+        if (array_key_exists('birth_date', $d)) {
+            $birth = parse_birth_date($d['birth_date']);
+            if ($birth) q("UPDATE `USER` SET birth_date=? WHERE user_id=?", 'si', [$birth, (int)$user_id]);
+            elseif (trim((string)$d['birth_date']) !== '') return [false, 'تاريخ الميلاد غير صحيح.', null];
+        }
         if (array_key_exists('access_needs', $d)) q("UPDATE `USER` SET access_needs=? WHERE user_id=?", 'si', [parse_access_needs($d['access_needs']), (int)$user_id]);
     } elseif ($u['role'] === 'driver') {
         $org = mb_substr(trim(strip_tags($d['organization_name'] ?? '')), 0, 150) ?: null;
@@ -590,7 +623,7 @@ function booking_detail($booking_id) {
                      TIMESTAMPDIFF(MINUTE, b.due_at, NOW())          AS overdue_minutes,
                      r.full_name AS renter_name, r.email AS renter_email, r.phone AS renter_phone, r.country_code AS renter_cc,
                      r.nationality AS renter_nationality, r.has_condition AS renter_has_condition, r.condition_type AS renter_condition, r.condition_note AS renter_condition_note,
-                     r.blood_type AS renter_blood, r.access_needs AS renter_access,
+                     r.blood_type AS renter_blood, r.access_needs AS renter_access, r.birth_date AS renter_birth,
                      d.full_name AS driver_name, d.phone AS driver_phone, d.country_code AS driver_cc, d.photo_url AS driver_photo,
                      (SELECT dr.sign_language FROM DRIVER dr WHERE dr.driver_id = b.driver_id) AS driver_sign,
                      cr.zone_id AS return_zone_id, rz.zone_name AS return_zone_name, cr.cart_condition AS return_condition,
@@ -718,7 +751,7 @@ function booking_public(array $b, $with_contact = false) {
             'nationality' => $b['renter_nationality'], 'has_condition' => (bool)$b['renter_has_condition'],
             'condition_type' => $b['renter_condition'], 'condition_note' => $b['renter_condition_note'] ?? null,
             'condition_text' => condition_text(['has_condition' => $b['renter_has_condition'], 'condition_type' => $b['renter_condition'], 'condition_note' => $b['renter_condition_note'] ?? null]),
-            'blood_type' => $b['renter_blood'],
+            'blood_type' => $b['renter_blood'], 'age' => user_age($b['renter_birth'] ?? null),
             'access_needs' => access_needs_array($b['renter_access'] ?? null), 'access_text' => access_needs_text($b['renter_access'] ?? null),
             'emergency_contacts' => emergency_contacts((int)$b['renter_id']),
         ];
@@ -755,6 +788,8 @@ function create_booking($user_id, $zone_id, $want_driver = false, $dropoff = nul
         return [false, $msg, booking_public($open)];
     }
     if (hajj_season()['active']) return [false, 'في موسم الحج خدمة خطوة حاج متاحة لحملات الحج فقط. تقدر تطلب العربة من حملتك.', null];
+    [$elig, $emsg] = booking_eligibility($u);
+    if (!$elig) return [false, $emsg, null];
 
     $loc = is_array($loc) ? $loc : [];
     $lat = $loc['lat'] ?? null; $lng = $loc['lng'] ?? null;
@@ -992,8 +1027,15 @@ function notify_collection_drivers_at($lat, $lng, $place, $cart_id, $zone_id = n
     notify_staff($zone_id, 'collection', 'عربة بانتظار الاستلام', 'العربة #' . $cart_id . ' عند «' . $place . '» بانتظار متطوع يستلمها.');
     return count($send);
 }
+// المتطوع اللي يستلم العربة يشوف اسم الحاج وجواله (عشان يتواصل معه أو لو نسي شي في العربة)
+function collection_with_pilgrim($c) {
+    if (!$c || !$c['booking_id']) return $c;
+    $p = row("SELECT u.full_name, u.phone, u.country_code FROM BOOKING b JOIN `USER` u ON u.user_id = b.renter_id WHERE b.booking_id = ?", 'i', [(int)$c['booking_id']]);
+    if ($p) { $c['pilgrim_name'] = $p['full_name']; $c['pilgrim_phone'] = full_phone($p); }
+    return $c;
+}
 function collection_public(array $c) {
-    return ['collection_id' => (int)$c['collection_id'], 'cart_id' => (int)$c['cart_id'], 'status' => $c['status'],
+    return ['collection_id' => (int)$c['collection_id'], 'booking_id' => $c['booking_id'] !== null ? (int)$c['booking_id'] : null, 'cart_id' => (int)$c['cart_id'], 'status' => $c['status'],
             'from_zone_id' => $c['from_zone_id'] !== null ? (int)$c['from_zone_id'] : null,
             'from_zone_name' => $c['place_note'] ?: ($c['from_zone_name'] ?: 'مكان الحاج'), 'place_note' => $c['place_note'] ?? null,
             'lat' => $c['lat'] !== null ? (float)$c['lat'] : null, 'lng' => $c['lng'] !== null ? (float)$c['lng'] : null,
@@ -1213,7 +1255,9 @@ function driver_dashboard($driver_id) {
         'current_task' => $cur ? booking_public(booking_detail($cur['booking_id']), true) : null,
         'completed_count' => $done, 'rating' => $avg !== null ? (float)$avg : null,
         'collections' => $u['is_online'] ? collections_near_driver($u) : [],
-        'current_collection' => (list_collections("'assigned'", $driver_id)[0] ?? null),
+        'current_collection' => collection_with_pilgrim(list_collections("'assigned'", $driver_id)[0] ?? null),
+        // آخر العربات اللي استلمها (24 ساعة): اسم الحاج وجواله لو لقى غرض نسيه
+        'recent_pilgrims' => array_map(function ($r) { return ['cart_id' => (int)$r['cart_id'], 'name' => $r['full_name'], 'phone' => full_phone($r), 'done_at' => $r['done_at']]; }, recent_collections_contacts($driver_id)),
         'stats' => volunteer_stats($driver_id),
     ];
 }

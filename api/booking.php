@@ -9,6 +9,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     elseif ($u['role'] === 'driver') { $id = scalar("SELECT booking_id FROM BOOKING WHERE driver_id = ? AND status IN (" . OPEN_STATUSES . ") ORDER BY booking_id DESC LIMIT 1", 'i', [(int)$u['user_id']]); $b = $id ? booking_detail($id) : null; }
     else $b = open_booking_for_renter($u['user_id']);
     if ($b && !booking_actor_ok($b, $u['user_id'])) $b = null;
+    // المتطوع بعد ما تخلص مهمته ما يشوف بيانات الحاج
+    if ($b && $u['role'] === 'driver' && !volunteer_sees_pilgrim($b)) {
+        if (empty($_GET['id'])) $b = null;
+        else { $pub = booking_public($b, false); unset($pub['pilgrim_code']); $pub['renter_name'] = 'الحاج'; api_out(true, '', ['booking' => $pub, 'rated' => false]); }
+    }
     $rated = $b ? (bool)row("SELECT 1 FROM RATING WHERE booking_id = ? AND user_id = ?", 'ii', [(int)$b['booking_id'], (int)$u['user_id']]) : false;
     api_out(true, '', ['booking' => $b ? booking_public($b, $u['role'] === 'driver') : null, 'rated' => $rated]);
 }

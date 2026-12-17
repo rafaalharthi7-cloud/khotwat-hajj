@@ -68,6 +68,11 @@ require_once 'includes/header.php';
                 <option value="male" <?php echo ($val['gender'] ?? '') === 'male' ? 'selected' : ''; ?>>ذكر</option><option value="female" <?php echo ($val['gender'] ?? '') === 'female' ? 'selected' : ''; ?>>أنثى</option></select></div>
             <?php endif; ?>
         </div>
+        <?php if ($me['role'] === 'pilgrim'): ?>
+        <div class="form-group"><label for="acc_birth">تاريخ الميلاد</label>
+            <input type="date" id="acc_birth" name="birth_date" class="form-control" max="<?php echo date('Y-m-d'); ?>" min="1900-01-01" value="<?php echo e($val['birth_date'] ?? ''); ?>">
+            <small class="muted">الخدمة لكبار السن (<?php echo ELIGIBLE_AGE; ?> سنة فأكثر) وذوي الاحتياجات الخاصة والحالات الصحية.</small></div>
+        <?php endif; ?>
         <?php endif; ?>
         <?php if ($me['role'] === 'pilgrim') echo condition_fields($val); ?>
         <?php if ($me['role'] === 'driver'): ?>

@@ -147,6 +147,9 @@ require_once 'includes/header.php';
                     <?php endif; ?>
                 </div>
                 <?php if ($type === 'pilgrim'): ?>
+                    <div class="form-group"><label for="reg_birth">تاريخ الميلاد *</label>
+                        <input type="date" id="reg_birth" name="birth_date" class="form-control" required max="<?php echo date('Y-m-d'); ?>" min="1900-01-01" value="<?php echo e($_POST['birth_date'] ?? ''); ?>">
+                        <small class="muted">الخدمة مخصصة لكبار السن (<?php echo ELIGIBLE_AGE; ?> سنة فأكثر) وذوي الاحتياجات الخاصة والحالات الصحية.</small></div>
                     <?php echo condition_fields($_POST); ?>
                 <?php else: ?>
                     <div class="grid-2">

@@ -46,6 +46,7 @@ require_once 'includes/header.php';
 
     <div class="form-card info-grid">
         <div><span>الجنسية</span><strong><?php echo e($me['nationality'] ?: '—'); ?></strong></div>
+        <?php if ($me['role'] === 'pilgrim'): ?><div><span>العمر</span><strong><?php echo user_age($me['birth_date'] ?? null) !== null ? user_age($me['birth_date']) . ' سنة' : '<a href="account.php">أضف تاريخ ميلادك</a>'; ?></strong></div><?php endif; ?>
         <div><span>فصيلة الدم</span><strong dir="ltr"><?php echo e($me['blood_type'] ?: '—'); ?></strong></div>
         <div><span>حالة صحية</span><strong><?php echo $me['has_condition'] ? e(condition_text($me) ?: 'نعم') : 'لا'; ?></strong></div>
     </div>

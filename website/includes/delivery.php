@@ -22,6 +22,7 @@ const DELIVERY_MAX_WAIT_MIN = 15;    // أقصى انتظار للحاج لين 
 const TRIP_CART_MAX_MIN     = 10;    // المتطوع لازم يمسح العربة خلال 10 دقايق من القبول، وإلا تنسحب منه
 const DELIVERY_DEADLINE_MIN = 60;    // مهلة الحجز الكاملة لين توصل العربة
 const CART_M_PER_MIN        = 60;    // سرعة المتطوع وهو يدفع عربة وسط الزحام (لحساب وقت الوصول)
+const EMAIL_ALERTS          = true;  // نرسل تنبيهات المتطوع المهمة على بريده كمان
 const SHIFT_PING_MAX_SEC    = 180;   // أقصى وقت يُحسب بين تحديثين للموقع (لو انقطع الموقع ما تنحسب الساعات)
 
 // ---------------------------------------------------------------------
@@ -143,7 +144,9 @@ function dispatch_delivery(array $b, $phase = null) {
         $what = $b['service'] === 'push'
             ? 'حاج يحتاج عربة مع دفّاع. خذ العربة #' . (int)$b['cart_id'] . ' من «' . ($depot['zone_name'] ?? '') . '» ووصّلها له ثم ادفعها معه.'
             : 'حاج طلب عربة بدون دفّاع: خذ العربة #' . (int)$b['cart_id'] . ' من «' . ($depot['zone_name'] ?? '') . '» وسلّمها له فقط.';
-        notify((int)$c['driver_id'], 'driver_request', $title, $what . ' مكانه: «' . $place . '» (يبعد عنك ' . fmt_meters($c['to_pilgrim']) . ').', (int)$b['booking_id']);
+        $msg = $what . ' مكانه: «' . $place . '» (يبعد عنك ' . fmt_meters($c['to_pilgrim']) . ').';
+        notify((int)$c['driver_id'], 'driver_request', $title, $msg, (int)$b['booking_id']);
+        send_alert_email((int)$c['driver_id'], $title, $msg . ' ادخل صفحة المتطوع واقبل الطلب خلال ' . DRIVER_OFFER_MIN . ' دقايق.');
     }
     return count($cands) > 0;
 }
@@ -176,6 +179,14 @@ function delivery_housekeeping() {
         notify((int)$b['renter_id'], 'trip', 'وسّعنا البحث', 'ما قبل أحد من المتطوعين القريبين بعد، فأرسلنا طلبك لكل متطوعي الحرم.', (int)$b['booking_id']);
         notify_staff((int)$b['zone_id'], 'delivery', 'حاج ينتظر متطوع', 'مرّت ' . DISPATCH_PHASE1_MIN . ' دقايق وما قبل أحد توصيل العربة #' . $b['cart_id'] . ' للحاج عند «' . ($b['pickup_note'] ?: $b['zone_name']) . '».', (int)$b['booking_id']);
     }
+    // ج-1) تنبيه قبل السحب: مرّت 7 دقايق وما مسح العربة → «باقي 3 دقايق» (يوصله بالتنبيهات وبالبريد)
+    foreach (rows("SELECT t.booking_id, t.driver_id, t.cart_id, z.zone_name FROM TRIP_ASSIGNMENT t JOIN BOOKING b ON b.booking_id = t.booking_id
+                   JOIN `ZONE` z ON z.zone_id = b.zone_id
+                   WHERE b.service IS NOT NULL AND b.status = 'pending_pickup' AND t.stage = 'accepted' AND t.warned_at IS NULL
+                   AND t.accepted_at < NOW() - INTERVAL " . (TRIP_CART_MAX_MIN - 3) . " MINUTE") as $r) {
+        q("UPDATE TRIP_ASSIGNMENT SET warned_at = NOW() WHERE booking_id = ? AND driver_id = ?", 'ii', [(int)$r['booking_id'], (int)$r['driver_id']]);
+        notify_volunteer((int)$r['driver_id'], 'تنبيه: باقي 3 دقايق', 'ما استلمت العربة #' . (int)$r['cart_id'] . ' من «' . $r['zone_name'] . '» للحين. امسح الـ QR الملصق عليها خلال 3 دقايق، وإلا تنتقل المهمة لمتطوع ثاني.', (int)$r['booking_id']);
+    }
     // ج) متطوع قبل وما استلم العربة خلال 10 دقايق: تنسحب منه ونرسل لغيره
     foreach (rows("SELECT t.booking_id, t.driver_id FROM TRIP_ASSIGNMENT t JOIN BOOKING b ON b.booking_id = t.booking_id
                    WHERE b.service IS NOT NULL AND b.status = 'pending_pickup' AND t.stage = 'accepted'
@@ -188,9 +199,41 @@ function delivery_housekeeping() {
                    AND t.cart_assigned_at < NOW() - INTERVAL 25 MINUTE") as $r) {
         q("UPDATE BOOKING SET late_alert_at = NOW() WHERE booking_id = ?", 'i', [(int)$r['booking_id']]);
         $b = booking_detail((int)$r['booking_id']);
+        notify_volunteer((int)$b['driver_id'], 'الحاج ينتظرك', 'العربة #' . $b['cart_id'] . ' معك من 25 دقيقة والحاج للحين ينتظر. لو فيه مشكلة اتصل عليه أو على المشرف.', (int)$b['booking_id']);
         notify_staff((int)$b['zone_id'], 'delivery', 'توصيل متأخر', 'المتطوع ' . $b['driver_name'] . ' استلم العربة #' . $b['cart_id'] . ' من 25 دقيقة وما سلّمها للحاج للحين. تواصلوا معه.', (int)$b['booking_id']);
     }
     shift_housekeeping();
+}
+
+// خصوصية الحاج: المتطوع يشوف بياناته (الجوال، الحالة الصحية، جهات الطوارئ) بس وهو في المهمة.
+// توصيل فقط: تختفي أول ما يستلم الحاج العربة. مع دفّاع: تختفي لما تنتهي الرحلة.
+// فريق العمليات (المدير ومشرف المنطقة) يشوفها دائمًا لأن العربة مسؤوليتهم.
+function volunteer_sees_pilgrim(array $b) {
+    $t = trip_by_booking((int)$b['booking_id']);
+    if ($t) return in_array($t['stage'], ['accepted', 'cart_assigned', 'met'], true);
+    return in_array($b['status'], ['pending_pickup', 'active', 'overdue'], true);
+}
+// العربات اللي استلمها المتطوع من الحجاج آخر 24 ساعة: يشوف اسم الحاج وجواله لو لقى غرض نسيه في العربة
+function recent_collections_contacts($driver_id) {
+    return rows("SELECT cc.cart_id, cc.done_at, u.full_name, u.phone, u.country_code FROM CART_COLLECTION cc
+                 JOIN BOOKING b ON b.booking_id = cc.booking_id JOIN `USER` u ON u.user_id = b.renter_id
+                 WHERE cc.driver_id = ? AND cc.status = 'done' AND cc.done_at > NOW() - INTERVAL 24 HOUR ORDER BY cc.done_at DESC LIMIT 5", 'i', [(int)$driver_id]);
+}
+
+// تنبيه للمتطوع: داخل الموقع/التطبيق + بريد إلكتروني (يوصله حتى لو الموقع مو مفتوح عنده).
+// البريد يعتمد على إن الاستضافة تسمح بالإرسال (mail)، ولو ما سمحت يكفي التنبيه الداخلي.
+function notify_volunteer($driver_id, $title, $body, $booking_id = null) {
+    notify((int)$driver_id, 'delivery', $title, $body, $booking_id);
+    send_alert_email((int)$driver_id, $title, $body);
+}
+function send_alert_email($user_id, $title, $body) {
+    if (!EMAIL_ALERTS || !function_exists('mail')) return false;
+    $email = scalar("SELECT email FROM `USER` WHERE user_id = ?", 'i', [(int)$user_id]);
+    if (!$email || !filter_var($email, FILTER_VALIDATE_EMAIL) || preg_match('/@khatwa-hajj\.sa$/i', $email)) return false; // الحسابات التجريبية ما نرسل لها
+    $host = preg_replace('/[^a-z0-9.\-]/i', '', $_SERVER['HTTP_HOST'] ?? 'khotwat-haj.atwebpages.com');
+    $link = 'http://' . $host . '/website/driver_requests.php';
+    $headers = "From: =?UTF-8?B?" . base64_encode('خطوة حاج') . "?= <noreply@" . $host . ">\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8";
+    return @mail($email, '=?UTF-8?B?' . base64_encode('خطوة حاج: ' . $title) . '?=', $body . "\n\nافتح صفحة المتطوع: " . $link, $headers);
 }
 
 // المتطوع ينسحب من المهمة (اعتذر أو تأخر): الحاج يرجع للبحث، والبحث يبدأ لكل الحرم مع 15 دقيقة جديدة
@@ -207,7 +250,7 @@ function trip_unassign($booking_id, $driver_id, $why = 'release') {
     if (!$done) return false;
     $b = booking_detail($booking_id);
     if ($why === 'timeout') {
-        notify((int)$driver_id, 'booking', 'انسحبت منك المهمة', 'ما استلمت العربة #' . $b['cart_id'] . ' خلال ' . TRIP_CART_MAX_MIN . ' دقايق، فأرسلنا الطلب لمتطوع ثاني.', (int)$booking_id);
+        notify_volunteer((int)$driver_id, 'انسحبت منك المهمة', 'ما استلمت العربة #' . $b['cart_id'] . ' خلال ' . TRIP_CART_MAX_MIN . ' دقايق، فأرسلنا الطلب لمتطوع ثاني.', (int)$booking_id);
         notify_staff((int)$b['zone_id'], 'delivery', 'متطوع ما تحرك', 'متطوع قبل توصيل العربة #' . $b['cart_id'] . ' وما استلمها خلال ' . TRIP_CART_MAX_MIN . ' دقايق، وانسحبت منه المهمة.', (int)$booking_id);
     }
     notify((int)$b['renter_id'], 'trip', 'نبحث لك عن متطوع ثاني', 'المتطوع السابق ما قدر يكمل، وأرسلنا طلبك لكل متطوعي الحرم الحين.', (int)$booking_id);

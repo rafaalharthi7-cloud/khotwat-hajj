@@ -11,6 +11,9 @@ String? _sn(dynamic v) => v?.toString();
 class AppUser {
   final int id;
   final String fullName, email, fullPhone, role, roleLabel;
+  /// تاريخ الميلاد (YYYY-MM-DD) والعمر: الخدمة لكبار السن وذوي الاحتياجات الخاصة
+  final String? birthDate;
+  final int? age;
   final String? nationality, gender, countryCode, phone, conditionType, conditionNote, conditionText, bloodType, photoUrl, staffZoneName, jobTitle, driverStatus, nationalId, organization;
   final List<String> permissions;
   /// حملة حج / متطوع حج
@@ -29,6 +32,8 @@ class AppUser {
         role = _s(j['role']),
         roleLabel = _s(j['role_label']),
         nationality = _sn(j['nationality']),
+        birthDate = _sn(j['birth_date']),
+        age = _in(j['age']),
         gender = _sn(j['gender']),
         countryCode = _sn(j['country_code']),
         phone = _sn(j['phone']),
@@ -112,10 +117,12 @@ class PersonInfo {
   /// طريقة التواصل المناسبة (إعاقة سمعية، كفيف…) — تظهر للمتطوع والفريق
   final String? accessText;
   final bool hasCondition, signLanguage;
+  final int? age;
   final List<EmergencyContact> emergencyContacts;
   bool get prefersText => (accessText ?? '').contains('إعاقة سمعية') || (accessText ?? '').contains('صعوبة في النطق');
   PersonInfo.fromJson(Map<String, dynamic> j)
       : id = _i(j['user_id']),
+        age = _in(j['age']),
         emergencyContacts = ((j['emergency_contacts'] as List?) ?? const []).map((e) => EmergencyContact.fromJson(Map<String, dynamic>.from(e))).toList(),
         fullName = _s(j['full_name']),
         phone = _s(j['phone']),
@@ -356,10 +363,14 @@ class CartCollection {
   final int? fromZoneId, distanceM;
   final String status, fromZoneName, cartCondition;
   final String? driverName, note, hotelName;
+  /// اسم الحاج وجواله: للمتطوع اللي يستلم العربة (لو نسي شي فيها)
+  final String? pilgrimName, pilgrimPhone;
   final double? lat, lng, hotelLat, hotelLng;
   final bool arrived;
   CartCollection.fromJson(Map<String, dynamic> j)
       : id = _i(j['collection_id']),
+        pilgrimName = _sn(j['pilgrim_name']),
+        pilgrimPhone = _sn(j['pilgrim_phone']),
         arrived = _b(j['arrived']),
         cartId = _i(j['cart_id']),
         fromZoneId = _in(j['from_zone_id']),

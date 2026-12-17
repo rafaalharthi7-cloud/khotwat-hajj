@@ -24,6 +24,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final jobTitle = TextEditingController(text: u.jobTitle ?? '');
   late final note = TextEditingController(text: u.conditionNote ?? '');
   late String countryCode = u.countryCode ?? '+966';
+  late String? birthDate = u.birthDate;
   late String? nationality = u.nationality, gender = u.gender, condition = u.conditionType, blood = u.bloodType;
   late bool hasCondition = u.hasCondition;
   late Set<String> accessNeeds = {...u.accessNeeds};
@@ -47,7 +48,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       'phone': phone.text.trim(),
       'country_code': countryCode,
       if (!u.isStaff) ...{'nationality': nationality, 'gender': gender},
-      if (u.role == 'pilgrim') ...{'has_condition': hasCondition, 'condition_type': condition, 'condition_note': note.text.trim(), 'blood_type': blood, 'access_needs': accessNeeds.toList()},
+      if (u.role == 'pilgrim') ...{'birth_date': birthDate ?? '', 'has_condition': hasCondition, 'condition_type': condition, 'condition_note': note.text.trim(), 'blood_type': blood, 'access_needs': accessNeeds.toList()},
       if (u.role == 'driver') ...{'organization_name': org.text.trim(), 'sign_language': signLanguage},
       if (u.role == 'driver' || u.role == 'hajj_volunteer') 'first_aid': firstAid,
       if (u.isStaff) 'job_title': jobTitle.text.trim(),
@@ -79,6 +80,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             if (u.role == 'pilgrim') _dd<String>(gender, const ['male', 'female'], 'الجنس', (v) => setState(() => gender = v), labels: const {'male': 'ذكر', 'female': 'أنثى'}),
           ],
           if (u.role == 'pilgrim') ...[
+            BirthDateField(value: birthDate, onChanged: (v) => setState(() => birthDate = v)),
             SwitchListTile(contentPadding: EdgeInsets.zero, value: hasCondition, onChanged: (v) => setState(() => hasCondition = v), title: const Text('عندي حالة صحية')),
             if (hasCondition) ...[
               _dd<String>(condition, info?.conditions ?? kConditions, 'نوع الحالة', (v) => setState(() => condition = v)),
