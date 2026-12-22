@@ -13,6 +13,8 @@ function nav_link($href, $icon, $label, $page) {
 <html lang="<?php echo current_lang(); ?>" dir="<?php echo current_lang() === 'en' ? 'ltr' : 'rtl'; ?>" data-needs="<?php echo e($__u['access_needs'] ?? ''); ?>">
 <head>
 <meta charset="UTF-8">
+<script>/* على استضافة InfinityFree: أي أحد يفتح http ننقله لـ https (الـ GPS والمايك يحتاجون رابط آمن). المتصفح يعرف بروتوكوله، فما فيه حلقة تحويل */
+if (location.protocol === 'http:' && /(^|\.)site\.je$/.test(location.hostname)) location.replace('https://' + location.host + location.pathname + location.search + location.hash);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#292A27">
 <meta name="description" content="<?php echo e($page_description ?? 'خطوة حاج: احجز عربة مجانية لكبار السن وذوي الإعاقة عند أبواب المسجد الحرام، مع متطوع يدفعها وتسليم في مكانك. موقع وتطبيق بقاعدة بيانات واحدة.'); ?>">
