@@ -292,6 +292,72 @@ function ai_intent($t) {
     if (ai_has($t, ['السلام', 'مرحبا', 'هلا', 'hello', 'hi', 'salam'])) return 'greet';
     return 'unknown';
 }
+// ---------------------------------------------------------------------
+// الحجز خطوة بخطوة: «احجز عربة» ← مع دفّاع أو بدون ← موقعي (GPS) أو أقرب باب ← تأكيد
+// الرد يرجّع step + ctx + choices (أزرار)، والحاج يضغط زر أو يجاوب بصوته.
+// ---------------------------------------------------------------------
+function ai_word($t, array $words) {
+    foreach ($words as $w) if (preg_match('/(^|\s)' . preg_quote(ai_norm($w), '/') . '(\s|$)/u', $t)) return true;
+    return false;
+}
+// جواب سؤال الدفّاع: true مع متطوع يدفع، false بدون، null ما فهمنا
+function ai_driver_answer($t, $strict = false) {
+    if (ai_has($t, ['بدون', 'لحالي', 'بنفسي', 'وحدي', 'ما ابي', 'ما احتاج', 'مو لازم', 'توصيل بس', 'يوصلها بس', 'without', 'myself', 'alone', 'just deliver', 'only deliver'])
+        || (!$strict && ai_word($t, ['لا', 'لا شكرا', 'no', 'nope']))) return false;
+    if (ai_has($t, ['دفاع', 'يدفع', 'يدفعني', 'متطوع', 'push', 'volunteer', 'helper', 'someone'])
+        || (!$strict && (ai_has($t, ['مع']) || ai_word($t, ['نعم', 'ايوه', 'ايه', 'اي', 'اكيد', 'yes', 'yeah', 'with'])))) return true;
+    return null;
+}
+function ai_wants_gps($t) {
+    return ai_has($t, ['موقعي', 'مكاني', 'لوكيشن', 'هنا', 'عندي', 'اقرب', 'قريب', 'gps', 'my location', 'here', 'nearest', 'closest', 'location']);
+}
+// أزرار الأبواب: المتاحة فيها عربات، والأقرب أول لو نعرف موقعه
+function ai_gate_choices($want, $lat = null, $lng = null, $en = false) {
+    $g = array_values(array_filter(zone_overview(null, true), function ($z) { return $z['zone_type'] === 'gate' && (int)$z['carts_available'] > 0 && $z['block_reason'] === '' && $z['lat'] !== null; }));
+    if ($lat !== null && $lng !== null) usort($g, function ($a, $b) use ($lat, $lng) { return meters_between($lat, $lng, (float)$a['lat'], (float)$a['lng']) <=> meters_between($lat, $lng, (float)$b['lat'], (float)$b['lng']); });
+    $out = [];
+    foreach (array_slice($g, 0, 6) as $z) $out[] = ['label' => $en && function_exists('kh_tr') ? kh_tr($z['zone_name']) : $z['zone_name'], 'action' => ['type' => 'book_gate', 'zone_id' => (int)$z['zone_id'], 'want_driver' => (bool)$want]];
+    return $out;
+}
+function ai_driver_phrase($want, $en) {
+    return $want ? ($en ? ' with a volunteer to push it' : '، ومتطوع يدفعها معك') : ($en ? ', delivered by a volunteer' : '، ويوصلها لك متطوع وتكمل بنفسك');
+}
+function ai_ask_driver($en, array $ctx = []) {
+    $say = $en ? 'Sure. Do you want a volunteer to push the cart with you, or just deliver it and you continue on your own?'
+               : 'أبشر. تبي متطوع يدفع العربة معك طول الطريق، ولا يوصلها لك بس وتكمل بنفسك؟';
+    return [$say, ['step' => 'driver', 'ctx' => $ctx, 'choices' => [
+        ['label' => $en ? 'With a volunteer pushing' : 'مع متطوع يدفعني', 'action' => ['type' => 'book_driver', 'want_driver' => true] + $ctx],
+        ['label' => $en ? 'Without, I will push it' : 'بدون، أدفعها بنفسي', 'action' => ['type' => 'book_driver', 'want_driver' => false] + $ctx],
+    ]]];
+}
+function ai_ask_location($want, $en, $lat = null, $lng = null, $pre = '') {
+    $say = $pre . ($en ? 'Where are you now? Share your location and the cart comes right to you, or pick the gate nearest to you.'
+                       : 'وين أنت الحين؟ شارك موقعك وتجيك العربة لين عندك، أو اختر أقرب باب لك.');
+    $choices = array_merge([['label' => $en ? 'Use my location' : 'استخدم موقعي', 'gps' => true, 'action' => ['type' => 'book_gps', 'want_driver' => (bool)$want]]],
+                           ai_gate_choices($want, $lat, $lng, $en));
+    return [$say, ['step' => 'location', 'ctx' => ['want_driver' => (bool)$want], 'choices' => $choices]];
+}
+function ai_book_gps($want, $lat, $lng, $en) {
+    if ($lat === null || $lng === null)
+        return ai_ask_location($want, $en, null, null, $en ? 'I could not get your location (allow location in your browser). ' : 'ما وصلني موقعك (اسمح بالموقع من المتصفح). ');
+    [$lat, $lng] = demo_map_point($lat, $lng);
+    if (!in_service_area($lat, $lng)) return ai_ask_location($want, $en, null, null, $en ? 'You are outside the service area (the Haram, its courtyards and nearby hotels). ' : 'موقعك برّا منطقة الخدمة (الحرم وساحاته والفنادق القريبة). ');
+    $p = delivery_preview($lat, $lng);
+    if (empty($p['depot'])) return [$p['msg'] ?? ($en ? 'No carts are available right now.' : 'ما فيه عربات متاحة الحين.'), ['step' => 'location', 'ctx' => ['want_driver' => (bool)$want], 'choices' => ai_gate_choices($want, $lat, $lng, $en)]];
+    $d = $p['depot'];
+    $say = $en ? 'Found you. The cart will come from ' . (function_exists('kh_tr') ? kh_tr($d['zone_name']) : $d['zone_name']) . ' (' . fmt_meters($d['distance_m']) . ' away)' . ai_driver_phrase($want, true) . '. Shall I confirm the booking?'
+               : 'لقيت موقعك. العربة بتجيك من ' . $d['zone_name'] . ' (تبعد ' . fmt_meters($d['distance_m']) . ')' . ai_driver_phrase($want, false) . '. أأكد الحجز؟';
+    return [$say, ['action' => ['type' => 'book', 'use_gps' => true, 'zone_id' => (int)$d['zone_id'], 'want_driver' => (bool)$want, 'label' => $d['zone_name']]]];
+}
+function ai_book_gate($zone_id, $want, $en) {
+    $z = null;
+    foreach (zone_overview(null, true) as $x) if ((int)$x['zone_id'] === (int)$zone_id) $z = $x;
+    if (!$z || $z['block_reason'] !== '' || (int)$z['carts_available'] < 1) return ai_ask_location($want, $en, null, null, $en ? 'That gate has no carts right now. ' : 'هذا الباب ما فيه عربات متاحة الحين. ');
+    $name = $en && function_exists('kh_tr') ? kh_tr($z['zone_name']) : $z['zone_name'];
+    $say = $en ? 'Shall I book a cart at ' . $name . ai_driver_phrase($want, true) . '?'
+               : 'أحجز لك عربة عند ' . $z['zone_name'] . ai_driver_phrase($want, false) . '؟';
+    return [$say, ['action' => ['type' => 'book', 'zone_id' => (int)$z['zone_id'], 'want_driver' => (bool)$want, 'label' => $z['zone_name']]]];
+}
 function ai_log($user_id, $text, $intent, $zone_id = null) {
     try { q("INSERT INTO ASSISTANT_LOG (user_id, utterance, intent, zone_id) VALUES (?,?,?,?)", 'issi', [(int)$user_id, mb_substr($text, 0, 255), $intent, $zone_id]); } catch (Throwable $e) {}
 }
@@ -308,15 +374,28 @@ function assistant_handle(array $u, array $in) {
     // تنفيذ إجراء بعد التأكيد
     if (!empty($in['confirm']) && is_array($in['confirm'])) {
         $a = $in['confirm'];
+        $want = !empty($a['want_driver']);
+        if (in_array($a['type'] ?? '', ['book_driver', 'book_gps', 'book_gate'], true) && $u['role'] !== 'pilgrim') return [$T('الحجز متاح لحسابات الحجاج فقط.', 'Booking is for pilgrim accounts only.'), ['intent' => 'book']];
+        if (($a['type'] ?? '') === 'book_driver') {
+            if (!empty($a['zone_id'])) return array_replace_recursive(ai_book_gate((int)$a['zone_id'], $want, $en), [1 => ['intent' => 'book']]);
+            if (!empty($a['gps'])) return array_replace_recursive(ai_book_gps($want, $lat, $lng, $en), [1 => ['intent' => 'book']]);
+            return array_replace_recursive(ai_ask_location($want, $en, $lat, $lng), [1 => ['intent' => 'book']]);
+        }
+        if (($a['type'] ?? '') === 'book_gps') return array_replace_recursive(ai_book_gps($want, $lat, $lng, $en), [1 => ['intent' => 'book']]);
+        if (($a['type'] ?? '') === 'book_gate') return array_replace_recursive(ai_book_gate((int)($a['zone_id'] ?? 0), $want, $en), [1 => ['intent' => 'book']]);
         if (($a['type'] ?? '') === 'book') {
             $drop = ($a['dropoff_type'] ?? '') === 'bus' && !empty($a['dropoff_zone_id'])
                 ? ['dropoff_type' => 'bus', 'dropoff_zone_id' => (int)$a['dropoff_zone_id']]
                 : ['dropoff_type' => 'zone', 'dropoff_zone_id' => (int)($a['zone_id'] ?? 0)];
-            if ($lat !== null && $lng !== null) [$lat, $lng] = demo_map_point($lat, $lng);
-            $gps = $lat !== null && $lng !== null && in_service_area($lat, $lng) ? ['lat' => $lat, 'lng' => $lng, 'note' => 'موقعي الحالي'] : null;
+            $gps = null;
+            if (!empty($a['use_gps'])) {   // اختار «موقعي»: العربة تروح لمكانه. اختار باب: تنتظره عند الباب
+                if ($lat !== null && $lng !== null) [$lat, $lng] = demo_map_point($lat, $lng);
+                if ($lat === null || $lng === null || !in_service_area($lat, $lng)) return [$T('ما قدرنا نحدد موقعك، اختر أقرب باب لك.', 'We could not get your location, please pick the nearest gate.'), ['intent' => 'book'] + ai_ask_location($want, $en)[1]];
+                $gps = ['lat' => $lat, 'lng' => $lng, 'note' => $T('موقعي الحالي (من المساعد)', 'My location (assistant)')];
+            }
             [$ok, $msg, $b] = create_booking($u['user_id'], (int)($a['zone_id'] ?? 0), !empty($a['want_driver']), $drop, $gps);
             ai_log($u['user_id'], '[confirm book]', 'book_confirmed', (int)($a['zone_id'] ?? 0));
-            $say = $ok ? $T('تم الحجز. حجزنا لك العربة #' . $b['cart_id'] . ' من ' . $b['zone_name'] . '، ونبحث الحين عن أقرب متطوع يجيبها لين عندك. تابع وصوله من تذكرتك، ولما يوصل امسح QR العربة.' . (($a['dropoff_type'] ?? '') === 'bus' ? ' ولما ترجع سلّم العربة في المحطة.' : ''),
+            $say = $ok ? $T('تم الحجز. حجزنا لك العربة #' . $b['cart_id'] . ' من ' . $b['zone_name'] . '، ونبحث الحين عن أقرب متطوع يجيبها ' . ($gps ? 'لين عندك' : 'لك') . '. تابع وصوله من تذكرتك، ولما يوصل امسح QR العربة.' . (($a['dropoff_type'] ?? '') === 'bus' ? ' ولما ترجع سلّم العربة في المحطة.' : ''),
                              'Booked. Cart #' . $b['cart_id'] . ' from ' . $ZN($b['zone_name']) . ' is reserved and we are finding the nearest volunteer to bring it to you. Follow them from your ticket and scan the cart QR when they arrive.')
                        : ($en && function_exists('kh_tr') ? kh_tr($msg) : $msg);
             return [$say, ['intent' => 'book', 'done' => $ok, 'booking' => $b, 'open' => $ok ? 'ticket' : null]];
@@ -335,6 +414,24 @@ function assistant_handle(array $u, array $in) {
     $raw = (string)($in['text'] ?? ''); $t = ai_norm($raw);
     if ($t === '') return [$T('ما سمعت شي، جرّب مرة ثانية.', 'I did not hear anything, please try again.'), ['intent' => 'empty']];
     $intent = ai_intent($t);
+    // جواب على سؤال سابق (مع دفّاع؟ / وين أنت؟)
+    $step = (string)($in['step'] ?? ''); $ctx = is_array($in['ctx'] ?? null) ? $in['ctx'] : [];
+    if ($u['role'] === 'pilgrim' && $step === 'driver' && in_array($intent, ['book', 'unknown', 'greet', 'help'], true)) {
+        $d = ai_driver_answer($t);
+        if ($d !== null) {
+            ai_log($u['user_id'], $raw, 'book_driver');
+            return array_replace_recursive((!empty($ctx['zone_id']) ? ai_book_gate((int)$ctx['zone_id'], $d, $en) : (!empty($ctx['gps']) ? ai_book_gps($d, $lat, $lng, $en) : ai_ask_location($d, $en, $lat, $lng))), [1 => ['intent' => 'book']]);
+        }
+        return array_replace_recursive(ai_ask_driver($en, $ctx), [0 => $T('ما فهمت عليك. ', 'Sorry, I did not get that. ') . ai_ask_driver($en, $ctx)[0], 1 => ['intent' => 'book']]);
+    }
+    if ($u['role'] === 'pilgrim' && $step === 'location' && in_array($intent, ['book', 'unknown', 'greet', 'help'], true)) {
+        $want = !empty($ctx['want_driver']);
+        ai_log($u['user_id'], $raw, 'book_location');
+        if (ai_wants_gps($t)) return array_replace_recursive(ai_book_gps($want, $lat, $lng, $en), [1 => ['intent' => 'book']]);
+        $z = ai_match_zone($raw);
+        if ($z && $z['zone_type'] === 'gate') return array_replace_recursive(ai_book_gate((int)$z['zone_id'], $want, $en), [1 => ['intent' => 'book']]);
+        return array_replace_recursive(ai_ask_location($want, $en, $lat, $lng, $T('ما عرفت المكان. ', 'I did not catch the place. ')), [1 => ['intent' => 'book']]);
+    }
     $open = $u['role'] === 'pilgrim' ? open_booking_for_renter($u['user_id']) : null;
     $zone = null;
 
@@ -342,13 +439,16 @@ function assistant_handle(array $u, array $in) {
         case 'book':
             if ($u['role'] !== 'pilgrim') { $r = [$T('الحجز متاح لحسابات الحجاج فقط.', 'Booking is for pilgrim accounts only.'), []]; break; }
             if ($open) { $r = [$T('عندك حجز مفتوح رقم ' . $open['booking_id'] . ' من ' . $open['zone_name'] . '.', 'You already have an open booking #' . $open['booking_id'] . ' at ' . $ZN($open['zone_name']) . '.'), ['open' => 'ticket']]; break; }
-            $zone = ai_match_zone($raw, $lat, $lng);
-            $driver = ai_has($t, ['متطوع', 'دفاع', 'احد يدفع', 'يدفعني', 'مع شخص', 'volunteer', 'someone', 'push me', 'helper']);
-            if (!$zone) { $r = [$T('من أي باب تبي تستلم العربة؟ قل مثلًا: «احجز من باب الملك فهد»، أو «أقرب باب».', 'Which gate do you want to pick up from? Say for example "book at King Fahd Gate", or "nearest gate".'), ['need' => 'zone']]; break; }
-            if ($zone['block_reason'] !== '' || (int)$zone['carts_available'] < 1) { $r = [$T('ما فيه عربات متاحة في ' . $zone['zone_name'] . ' الحين. جرّب باب ثاني.', 'No carts are available at ' . $ZN($zone['zone_name']) . ' right now. Try another gate.'), []]; break; }
-            $r = [$T('أحجز لك عربة من ' . $zone['zone_name'] . ($driver ? ' مع متطوع يدفعها' : '') . '؟ قل «نعم» أو اضغط تأكيد.',
-                     'Shall I book a cart at ' . $ZN($zone['zone_name']) . ($driver ? ' with a volunteer to push it' : '') . '? Say "yes" or tap confirm.'),
-                  ['action' => ['type' => 'book', 'zone_id' => (int)$zone['zone_id'], 'want_driver' => $driver, 'label' => $zone['zone_name']]]];
+            // لو قال كل شي في جملة وحدة («احجز من باب الفتح مع متطوع») نختصر الخطوات، وإلا نسأله خطوة خطوة
+            $driver = ai_driver_answer($t, true);
+            $gpsAsk = ai_wants_gps($t);
+            $zone = $gpsAsk ? null : ai_match_zone($raw);
+            if ($zone && $zone['zone_type'] !== 'gate') $zone = null;
+            $ctx = $zone ? ['zone_id' => (int)$zone['zone_id']] : ($gpsAsk ? ['gps' => true] : []);
+            if ($driver === null) { $r = ai_ask_driver($en, $ctx); break; }
+            if ($zone) { $r = ai_book_gate((int)$zone['zone_id'], $driver, $en); break; }
+            if ($gpsAsk) { $r = ai_book_gps($driver, $lat, $lng, $en); break; }
+            $r = ai_ask_location($driver, $en, $lat, $lng);
             break;
         case 'status':
             if (!$open) { $r = [$T('ما عندك حجز مفتوح. تقدر تقول: «احجز عربة من أقرب باب».', 'You have no open booking. You can say: "book a cart at the nearest gate".'), []]; break; }

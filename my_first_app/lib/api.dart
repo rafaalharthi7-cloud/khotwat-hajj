@@ -191,8 +191,8 @@ class Api {
 
   // ---------------- المساعد الصوتي (ذكاء اصطناعي) ----------------
   /// يرسل كلام الحاج (بعد تحويله لنص) أو تأكيد إجراء، ويرجع: reply, intent, action?, open?
-  Future<Map<String, dynamic>> assistant({String? text, Map<String, dynamic>? confirm, double? lat, double? lng}) =>
-      post('assistant.php', {'text': ?text, 'confirm': ?confirm, 'lang': L.I.lang, 'lat': ?lat, 'lng': ?lng});
+  Future<Map<String, dynamic>> assistant({String? text, Map<String, dynamic>? confirm, double? lat, double? lng, String? step, Map<String, dynamic>? ctx}) =>
+      post('assistant.php', {'text': ?text, 'confirm': ?confirm, 'lang': L.I.lang, 'lat': ?lat, 'lng': ?lng, 'step': ?step, 'ctx': ?ctx});
 
   // ---------------- الحاج ----------------
   /// dropoff: {dropoff_type: zone|bus|hotel|other, dropoff_zone_id, dropoff_place}
