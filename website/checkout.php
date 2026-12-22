@@ -61,14 +61,12 @@ require_once 'includes/header.php';
             <div class="form-group dropoff-box">
                 <label>وين تتوقع تسلّم العربة لما تخلص؟ <small class="muted">(تقدر تسلّمها في أي مكان داخل منطقة الخدمة)</small></label>
                 <small class="muted">لما تخلص تضغط «أبي أسلّم العربة هنا» في تذكرتك، ونرسل موقعك لأقرب المتطوعين يجون يستلمونها منك.</small>
-                <?php $dt = $pv('dropoff_type', 'zone'); foreach (['zone' => ['fa-mosque', 'داخل الحرم أو عند أحد أبوابه'], 'bus' => ['fa-bus', 'نقطة حافلات (توديك لمواقف السيارات)'], 'hotel' => ['fa-hotel', 'فندقي (الفنادق حول الحرم)'], 'other' => ['fa-location-dot', 'مكان آخر']] as $k => $v): ?>
+                <?php $dt = $pv('dropoff_type', 'zone'); foreach (['bus' => ['fa-bus', 'نقطة حافلات (توديك لمواقف السيارات)'], 'hotel' => ['fa-hotel', 'فندقي (الفنادق حول الحرم)'], 'other' => ['fa-location-dot', 'مكان آخر']] as $k => $v): ?>
                     <label class="choice choice-sm"><span class="choice-icon"><i class="fa-solid <?php echo $v[0]; ?>"></i></span>
                         <span><strong><?php echo $v[1]; ?></strong></span>
                         <input type="radio" name="dropoff_type" value="<?php echo $k; ?>" <?php echo $dt === $k ? 'checked' : ''; ?>></label>
                 <?php endforeach; ?>
-                <div class="drop-more" data-for="zone"><select name="dropoff_zone" class="form-control">
-                    <?php foreach ($dz as $z) if (!in_array($z['zone_type'], ['bus', 'hotel'], true)) echo '<option value="' . (int)$z['zone_id'] . '"' . ((int)$pv('dropoff_zone', $zone_id) === (int)$z['zone_id'] ? ' selected' : '') . '>' . e($z['zone_name']) . '</option>'; ?>
-                </select></div>
+                <?php /* ما اختار: يسلّمها في أي مكان داخل منطقة الخدمة (السيرفر يعتبر نقطة الاستلام) */ ?>
                 <div class="drop-more" data-for="bus"><select name="dropoff_bus" class="form-control">
                     <?php foreach ($dz as $z) if ($z['zone_type'] === 'bus') echo '<option value="' . (int)$z['zone_id'] . '"' . ((int)$pv('dropoff_bus') === (int)$z['zone_id'] ? ' selected' : '') . '>' . e($z['zone_name']) . '</option>'; ?>
                 </select></div>

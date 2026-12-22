@@ -147,7 +147,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   /// «وين بتسلّم العربة لما تخلص؟» — نفس checkout.php
   Widget _dropoffCard() {
-    final gates = zones.where((z) => !z.isBusPoint && !z.isHajjPoint && !z.isHotel).toList();
     final hotels = zones.where((z) => z.isHotel).toList();
     final buses = zones.where((z) => z.isBusPoint).toList();
     Widget opt(String v, String title, IconData icon) {
@@ -191,8 +190,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           child: Text('لما توصل تضغط «أبي أسلّم العربة هنا» في تذكرتك، ونرسل موقعك لأقرب المتطوعين يجون يستلمونها.',
               style: TextStyle(color: AppTheme.muted, fontSize: 12)),
         ),
-        opt('zone', 'نفس منطقة الاستلام أو أي باب حرم', Icons.mosque_outlined),
-        if (dropType == 'zone' && gates.isNotEmpty) dropdown(gates, dropZoneId, (v) => setState(() => dropZoneId = v)),
         if (buses.isNotEmpty) opt('bus', 'نقطة حافلات (توديك لمواقف السيارات)', Icons.directions_bus_outlined),
         if (dropType == 'bus' && buses.isNotEmpty) dropdown(buses, dropBusId, (v) => setState(() => dropBusId = v)),
         opt('hotel', 'فندقي (الفنادق حول الحرم)', Icons.hotel_outlined),
