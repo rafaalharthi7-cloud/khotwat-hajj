@@ -800,6 +800,7 @@ function create_booking($user_id, $zone_id, $want_driver = false, $dropoff = nul
         if (in_array($zone['zone_type'], ['hajj', 'mashair'], true)) return [false, 'هذي النقطة مو للحجز، اختر مكانك داخل الحرم.', null];
         $lat = (float)$zone['lat']; $lng = (float)$zone['lng']; $note = $note ?: 'عند ' . $zone['zone_name'];
     }
+    [$lat, $lng] = demo_map_point((float)$lat, (float)$lng);
     $lat = (float)$lat; $lng = (float)$lng;
     if (!in_service_area($lat, $lng)) return [false, service_area_msg(), null];
     $depots = nearest_depots($lat, $lng);

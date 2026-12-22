@@ -21,6 +21,7 @@ function driver_loc_sql($alias = 'd', $zoneAlias = 'z') {
 }
 function driver_update_location($driver_id, $lat, $lng) {
     if (!is_numeric($lat) || !is_numeric($lng) || abs($lat) > 90 || abs($lng) > 180 || ((float)$lat == 0 && (float)$lng == 0)) return [false, 'الموقع غير صحيح.', null];
+    [$lat, $lng] = demo_map_point($lat, $lng);
     q("UPDATE DRIVER SET last_lat = ?, last_lng = ?, loc_at = NOW() WHERE driver_id = ?", 'ddi', [(float)$lat, (float)$lng, (int)$driver_id]);
     shift_ping($driver_id, (float)$lat, (float)$lng);   // ساعات التطوع
     return [true, '', null];

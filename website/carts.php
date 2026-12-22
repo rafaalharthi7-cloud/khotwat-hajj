@@ -104,7 +104,7 @@ if (hajj_season()['active']) echo show_alert('في موسم الحج خدمة خ
 <script src="<?php echo asset('assets/js/khmap.js'); ?>"></script>
 <script>
 (function () {
-    var CENTER = [<?php echo MAKKAH_LAT; ?>, <?php echo MAKKAH_LNG; ?>], RADIUS = <?php echo SERVICE_RADIUS_M; ?>;
+    var CENTER = [<?php echo MAKKAH_LAT; ?>, <?php echo MAKKAH_LNG; ?>], RADIUS = <?php echo SERVICE_RADIUS_M; ?>, DEMO = <?php echo DEMO_ANYWHERE ? 'true' : 'false'; ?>;
     var PLACES = <?php echo json_encode($places, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
     var DEPOTS = <?php echo json_encode($depots, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
     var latI = document.getElementById('lat'), lngI = document.getElementById('lng'), st = document.getElementById('locStatus'), next = document.getElementById('nextBtn');
@@ -144,7 +144,7 @@ if (hajj_season()['active']) echo show_alert('في موسم الحج خدمة خ
                 st.innerHTML = '<i class="fa-solid fa-circle-check"></i> عربتك بتجيك من <b>' + KHMap.esc(d.depot.zone_name) + '</b>، تبعد عنك ' + KHMap.meters(d.depot.distance_m) + ' وفيها ' + KHMap.n(d.depot.carts_available, 'عربة', 'عربتين', 'عربات') + ' متاحة.' +
                     (d.fallback ? '<br><small>«' + KHMap.esc(d.fallback) + '» أقرب لك بس عرباتها محجوزة، فأخذنا من اللي بعدها.</small>' : '') +
                     '<br>' + (d.volunteers_near ? '<b>' + KHMap.n(d.volunteers_near, 'متطوع', 'متطوعَين', 'متطوعين') + '</b> متاحين قريب منك الحين.' : (d.volunteers_online ? '<b>' + KHMap.n(d.volunteers_online, 'متطوع', 'متطوعَين', 'متطوعين') + '</b> متاحين في الحرم الحين.' : 'ما فيه متطوعين متاحين الحين، بنرسل طلبك أول ما يتوفر أحد.')) +
-                    ' <small>(توصلك العربة تقريبًا خلال ' + walk + ' دقايق من قبول المتطوع)</small>';
+                    ' <small>(توصلك العربة تقريبًا خلال ' + KHMap.n(walk, 'دقيقة', 'دقيقتين', 'دقايق') + ' من قبول المتطوع)</small>';
                 next.disabled = false;
                 if (map) { if (depotLine) map.removeLayer(depotLine); depotLine = L.polyline([[d.depot.lat, d.depot.lng], [lat, lng]], { color: '#655D54', weight: 3, dashArray: '4 8', interactive: false }).addTo(map); if (!fromMap) KHMap.fit(map, [[d.depot.lat, d.depot.lng], [lat, lng]], 17); }
             }).catch(function () { st.className = 'loc-status'; st.textContent = 'تعذّر الاتصال، تقدر تكمل.'; next.disabled = false; });
@@ -156,8 +156,16 @@ if (hajj_season()['active']) echo show_alert('في موسم الحج خدمة خ
         b.disabled = true; b.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> نحدد موقعك…';
         navigator.geolocation.getCurrentPosition(function (p) {
             b.disabled = false; b.innerHTML = '<i class="fa-solid fa-location-crosshairs"></i> حدد موقعي تلقائيًا';
+            var acc = p.coords.accuracy;
+            if (DEMO && !inside(p.coords.latitude, p.coords.longitude)) {
+                fetch('live.php?demo_map=1&lat=' + p.coords.latitude + '&lng=' + p.coords.longitude, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+                    setPoint(d.lat, d.lng, false);
+                    var n = document.getElementById('note'); if (!n.value) { n.value = 'وضع العرض'; n.dataset.auto = '1'; }
+                }).catch(function () { setPoint(p.coords.latitude, p.coords.longitude, false); });
+                return;
+            }
             setPoint(p.coords.latitude, p.coords.longitude, false);
-            if (p.coords.accuracy > 60) st.insertAdjacentHTML('beforeend', '<br><small><i class="fa-solid fa-triangle-exclamation"></i> دقة الموقع ' + Math.round(p.coords.accuracy) + ' م. تأكد من الدبوس واكتب وصف مكانك.</small>');
+            if (acc > 60) st.insertAdjacentHTML('beforeend', '<br><small><i class="fa-solid fa-triangle-exclamation"></i> دقة الموقع ' + Math.round(p.coords.accuracy) + ' م. تأكد من الدبوس واكتب وصف مكانك.</small>');
         }, function () {
             b.disabled = false; b.innerHTML = '<i class="fa-solid fa-location-crosshairs"></i> حدد موقعي تلقائيًا';
             st.className = 'loc-status bad'; st.textContent = 'ما قدرنا نحدد موقعك. اسمح للمتصفح بالموقع، أو اضغط على الخريطة، أو اختر مكانك من القائمة.';

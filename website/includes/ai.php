@@ -312,6 +312,7 @@ function assistant_handle(array $u, array $in) {
             $drop = ($a['dropoff_type'] ?? '') === 'bus' && !empty($a['dropoff_zone_id'])
                 ? ['dropoff_type' => 'bus', 'dropoff_zone_id' => (int)$a['dropoff_zone_id']]
                 : ['dropoff_type' => 'zone', 'dropoff_zone_id' => (int)($a['zone_id'] ?? 0)];
+            if ($lat !== null && $lng !== null) [$lat, $lng] = demo_map_point($lat, $lng);
             $gps = $lat !== null && $lng !== null && in_service_area($lat, $lng) ? ['lat' => $lat, 'lng' => $lng, 'note' => 'موقعي الحالي'] : null;
             [$ok, $msg, $b] = create_booking($u['user_id'], (int)($a['zone_id'] ?? 0), !empty($a['want_driver']), $drop, $gps);
             ai_log($u['user_id'], '[confirm book]', 'book_confirmed', (int)($a['zone_id'] ?? 0));

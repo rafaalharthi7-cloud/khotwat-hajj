@@ -12,6 +12,10 @@ header('Cache-Control: no-store');
 function live_out($data) { echo json_encode($data, JSON_UNESCAPED_UNICODE); exit; }
 
 try {
+    if (isset($_GET['demo_map'])) {
+        [$la, $ln, $demo] = demo_map_point($_GET['lat'] ?? null, $_GET['lng'] ?? null);
+        live_out(['ok' => true, 'lat' => (float)$la, 'lng' => (float)$ln, 'demo' => $demo]);
+    }
     if (isset($_GET['preview'])) {
         live_out(delivery_preview($_GET['lat'] ?? null, $_GET['lng'] ?? null) + ['ok' => true]);
     }

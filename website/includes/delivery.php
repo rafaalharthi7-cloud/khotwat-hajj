@@ -23,6 +23,10 @@ const TRIP_CART_MAX_MIN     = 10;    // المتطوع لازم يمسح الع�
 const DELIVERY_DEADLINE_MIN = 60;    // مهلة الحجز الكاملة لين توصل العربة
 const CART_M_PER_MIN        = 60;    // سرعة المتطوع وهو يدفع عربة وسط الزحام (لحساب وقت الوصول)
 const EMAIL_ALERTS          = true;  // نرسل تنبيهات المتطوع المهمة على بريده كمان
+// وضع العرض: لو الـ GPS برّا مكة (مثل قاعة المعرض) ننقل الموقع لساحات الحرم ونحافظ على المسافات بين الأجهزة،
+// فالحاج والمتطوع في نفس القاعة يطلعون جنب بعض في الساحات، ولو مشى أحد يتحرك دبوسه. خلّه false وقت التشغيل الحقيقي.
+const DEMO_ANYWHERE         = true;
+const DEMO_LAT = 21.4248, DEMO_LNG = 39.8275;   // نقطة العرض: الساحة الشمالية الشرقية
 const SHIFT_PING_MAX_SEC    = 180;   // أقصى وقت يُحسب بين تحديثين للموقع (لو انقطع الموقع ما تنحسب الساعات)
 
 // ---------------------------------------------------------------------
@@ -33,6 +37,19 @@ function valid_point($lat, $lng) {
 }
 function in_service_area($lat, $lng) {
     return valid_point($lat, $lng) && meters_between(MAKKAH_LAT, MAKKAH_LNG, (float)$lat, (float)$lng) <= SERVICE_RADIUS_M;
+}
+// يرجّع [lat, lng, demo?]: داخل المنطقة يرجع كما هو. برّاها (مع وضع العرض) ننقله نسبةً لأول موقع شفناه برّا مكة.
+function demo_map_point($lat, $lng) {
+    if (!DEMO_ANYWHERE || !valid_point($lat, $lng) || in_service_area($lat, $lng)) return [$lat, $lng, false];
+    $lat = (float)$lat; $lng = (float)$lng;
+    $a = explode(',', (string)hajj_meta('demo_anchor'));
+    if (count($a) === 2 && is_numeric($a[0]) && is_numeric($a[1])) {
+        $mLat = DEMO_LAT + ($lat - (float)$a[0]);
+        $mLng = DEMO_LNG + ($lng - (float)$a[1]) * cos(deg2rad($lat)) / cos(deg2rad(DEMO_LAT));
+        if (meters_between(DEMO_LAT, DEMO_LNG, $mLat, $mLng) <= 500) return [round($mLat, 6), round($mLng, 6), true];
+    }
+    hajj_meta('demo_anchor', round($lat, 6) . ',' . round($lng, 6));   // مكان جديد (معرض ثاني): يصير هو المرجع
+    return [DEMO_LAT, DEMO_LNG, true];
 }
 function service_area_msg() {
     return 'الخدمة داخل الحرم وساحاته والفنادق ومحطات الحافلات المحيطة فقط. حرّك الدبوس على الخريطة لمكانك داخل المنطقة.';
@@ -320,6 +337,7 @@ function pilgrim_confirm_cart($user_id, $booking_id, $code) {
 }
 // الحاج يحدّث موقعه وهو ينتظر (تحرك، أو الدبوس مو دقيق)
 function booking_update_location($user_id, $booking_id, $lat, $lng, $note = null) {
+    [$lat, $lng] = demo_map_point($lat, $lng);
     $b = booking_detail($booking_id);
     if (!$b || (int)$b['renter_id'] !== (int)$user_id) return [false, 'الحجز غير موجود.', null];
     if (!booking_is_delivery($b) || $b['status'] !== 'pending_pickup') return [false, 'تقدر تحدّث موقعك قبل ما توصلك العربة فقط.', null];
