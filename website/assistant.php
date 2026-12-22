@@ -8,7 +8,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) { echo json_encode(['reply' => 'أعد تحميل الصفحة.']); exit; }
     $in = ['text' => $_POST['text'] ?? '', 'lang' => current_lang(), 'lat' => $_POST['lat'] ?? null, 'lng' => $_POST['lng'] ?? null,
            'confirm' => !empty($_POST['confirm']) ? json_decode($_POST['confirm'], true) : null,
-           'step' => $_POST['step'] ?? '', 'ctx' => !empty($_POST['ctx']) ? json_decode($_POST['ctx'], true) : null];
+           'geo_error' => $_POST['geo_error'] ?? '', 'step' => $_POST['step'] ?? '', 'ctx' => !empty($_POST['ctx']) ? json_decode($_POST['ctx'], true) : null];
     [$reply, $data] = assistant_handle(load_user($me['user_id']), $in);
     if (!empty($data['booking']['booking_id'])) $data['ticket_url'] = 'ticket.php?id=' . (int)$data['booking']['booking_id'];
     unset($data['booking']);

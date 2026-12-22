@@ -36,9 +36,16 @@ var khAI = (function () {
     var pending = null, step = '', ctx = {}, busy = false;
     function bubble(t, who) { var d = document.createElement('div'); d.className = 'ai-m ' + who; d.textContent = t; if (who === 'bot') d.setAttribute('aria-live', 'polite'); msgs.insertBefore(d, box); msgs.scrollTop = msgs.scrollHeight; }
     function say(t) { try { var u = new SpeechSynthesisUtterance(t); u.lang = /[؀-ۿ]/.test(t) ? 'ar-SA' : 'en-US'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+    // نحاول GPS دقيق، ولو تأخر (الآيفون داخل المباني) نحاول مرة ثانية بدقة أقل
+    var geoErr = '';
     function locate(cb) {
-        if (!navigator.geolocation) return cb(null);
-        navigator.geolocation.getCurrentPosition(function (p) { cb(p.coords); }, function () { cb(null); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
+        geoErr = '';
+        if (!navigator.geolocation) { geoErr = 'unsupported'; return cb(null); }
+        navigator.geolocation.getCurrentPosition(function (p) { cb(p.coords); }, function (e) {
+            if (e && e.code === 1) { geoErr = 'denied'; return cb(null); }
+            navigator.geolocation.getCurrentPosition(function (p) { cb(p.coords); }, function (e2) { geoErr = e2 && e2.code === 1 ? 'denied' : 'timeout'; cb(null); },
+                { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+        }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
     }
     function choices(list) {
         box.innerHTML = ''; box.hidden = !list.length;
@@ -62,6 +69,7 @@ var khAI = (function () {
             var f = new FormData(); f.append('csrf', csrf);
             Object.keys(data).forEach(function (k) { f.append(k, data[k]); });
             if (pos) { f.append('lat', pos.latitude); f.append('lng', pos.longitude); }
+            else if (needLoc && geoErr) f.append('geo_error', geoErr);
             fetch('assistant.php', { method: 'POST', body: f, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (r) {
                 bubble(r.reply, 'bot'); say(r.reply);
                 pending = r.action || null; step = r.step || ''; ctx = r.ctx || {};
