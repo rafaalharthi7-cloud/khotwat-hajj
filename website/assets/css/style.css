@@ -664,6 +664,7 @@ html[data-contrast] .btn, html[data-contrast] .form-control { border-width: 2px;
 .ai-mic { flex: none; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--gold); color: #fff; font-size: 1.4rem; cursor: pointer; box-shadow: 0 0 0 7px rgb(168 117 82 / .22); }
 .ai-mic.on { background: var(--red); animation: khPulse 1.2s infinite; }
 .ai-mic:disabled { opacity: .6; }
+.ai-panel .ai-head, .ai-panel button, .ai-m.bot { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .ai-note { margin: 0; padding: 0 14px 12px; font-size: 12px; color: var(--muted); text-align: center; }
 @keyframes khPulse { 0% { box-shadow: 0 0 0 0 rgb(158 59 49 / .5); } 100% { box-shadow: 0 0 0 20px rgb(158 59 49 / 0); } }
 @media (max-width: 520px) { .ai-panel { left: 8px; right: 8px; bottom: 8px; width: auto; max-width: none; max-height: calc(100dvh - 70px); } }

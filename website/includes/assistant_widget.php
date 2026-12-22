@@ -84,14 +84,38 @@ var khAI = (function () {
     }
     document.getElementById('aiForm').onsubmit = function (e) { e.preventDefault(); var i = document.getElementById('aiIn'); handle(i.value); i.value = ''; };
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var noteText = note.textContent;
     if (!SR) { mic.hidden = true; note.textContent = 'التحدث غير مدعوم في هذا المتصفح، اكتب طلبك. (تجريبي وقد يخطئ)'; }
     else {
-        var rec = new SR(); rec.lang = lang; rec.interimResults = false; rec.maxAlternatives = 1;
-        rec.onstart = function () { mic.classList.add('on'); };
-        rec.onend = function () { mic.classList.remove('on'); };
-        rec.onerror = function (e) { if (e.error === 'not-allowed') bubble('اسمح للمتصفح باستخدام الميكروفون.', 'bot'); };
-        rec.onresult = function (e) { handle(e.results[0][0].transcript); };
-        mic.onclick = function () { if (mic.classList.contains('on')) return rec.stop(); try { speechSynthesis.cancel(); rec.start(); } catch (e) {} };
+        // آيفون (Safari) أحيانًا ما يرسل النص النهائي ولا يوقف لحاله: نجمع النص أول بأول،
+        // ونوقف بعد ثانيتين سكوت (أو 10 ثواني كحد أقصى) ونرسل اللي سمعناه.
+        var rec = null, heard = '', sent = true, silence = null, maxT = null;
+        function stopRec() { clearTimeout(silence); clearTimeout(maxT); try { rec && rec.stop(); } catch (e) {} }
+        function finish() {
+            stopRec(); mic.classList.remove('on'); note.textContent = noteText;
+            if (!sent && heard.trim()) { sent = true; handle(heard); } else sent = true;
+        }
+        mic.onclick = function () {
+            if (mic.classList.contains('on')) return finish();
+            try { speechSynthesis.cancel(); } catch (e) {}
+            heard = ''; sent = false;
+            rec = new SR(); rec.lang = lang; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+            rec.onresult = function (e) {
+                var t = ''; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+                heard = t; note.textContent = '«' + t + '»';
+                clearTimeout(silence);
+                if (e.results[e.results.length - 1].isFinal) finish(); else silence = setTimeout(finish, 2000);
+            };
+            rec.onend = function () { if (mic.classList.contains('on')) finish(); };
+            rec.onerror = function (e) {
+                if (e.error === 'not-allowed' || e.error === 'service-not-allowed') bubble('اسمح للمتصفح باستخدام الميكروفون، أو اكتب طلبك.', 'bot');
+                else if (e.error === 'no-speech') bubble('ما سمعتك، اضغط المايك وتكلّم مرة ثانية، أو اكتب طلبك.', 'bot');
+                sent = sent || !heard; finish();
+            };
+            mic.classList.add('on'); note.textContent = 'أسمعك… تكلّم الحين (اضغط المايك مرة ثانية للإيقاف)';
+            maxT = setTimeout(finish, 10000);
+            try { rec.start(); } catch (e) { finish(); bubble('ما قدرنا نشغّل المايك، اكتب طلبك.', 'bot'); }
+        };
     }
     <?php endif; ?>
     return api;
