@@ -39,14 +39,20 @@ require_once 'includes/header.php';
 <?php endforeach; ?>
 </div>
 
+<?php $totalSec = (int)scalar("SELECT COALESCE(SUM(active_seconds),0) FROM VOLUNTEER_SHIFT"); $todaySec = (int)scalar("SELECT COALESCE(SUM(active_seconds),0) FROM VOLUNTEER_SHIFT WHERE started_at >= CURDATE()"); ?>
+<div class="stats-strip">
+    <div class="stat-item"><div class="stat-num"><?php echo e(fmt_hours($totalSec)); ?></div><div class="stat-label">إجمالي ساعات التطوع</div></div>
+    <div class="stat-item"><div class="stat-num"><?php echo e(fmt_hours($todaySec)); ?></div><div class="stat-label">ساعات التطوع اليوم</div></div>
+</div>
 <h2 class="section-title small"><i class="fa-solid fa-users"></i> كل المتطوعين</h2>
 <div class="table-wrap"><table class="data-table stack">
-    <thead><tr><th>المتطوع</th><th>الجوال</th><th>الحالة</th><th>متاح الآن</th><th>مهام منجزة</th><th></th></tr></thead>
+    <thead><tr><th>المتطوع</th><th>الجوال</th><th>الحالة</th><th>متاح الآن</th><th>مهام منجزة</th><th>ساعات التطوع</th><th></th></tr></thead>
     <tbody>
-    <?php if (!$others): ?><tr><td colspan="6" class="muted center">لا يوجد</td></tr><?php endif; ?>
+    <?php if (!$others): ?><tr><td colspan="7" class="muted center">لا يوجد</td></tr><?php endif; ?>
     <?php foreach ($others as $v): ?>
         <tr><td><?php echo e($v['full_name']); ?></td><td dir="ltr"><?php echo e($v['full_phone']); ?></td><td><?php echo status_badge($v['status']); ?></td>
             <td><?php echo $v['is_online'] ? '<span class="text-green">● ' . e($v['current_zone']) . '</span>' : '—'; ?></td><td><?php echo (int)$v['completed_count']; ?></td>
+            <td><?php $vs = volunteer_stats((int)$v['user_id']); echo e(fmt_hours($vs['total_seconds'])); ?><?php if ($vs['today_seconds']): ?> <small class="muted">(اليوم <?php echo e(fmt_hours($vs['today_seconds'])); ?>)</small><?php endif; ?></td>
             <td><form method="POST"><?php echo csrf_field(); ?><input type="hidden" name="driver_id" value="<?php echo (int)$v['user_id']; ?>">
                 <?php if ($v['status'] === 'approved'): ?><button name="status" value="suspended" class="btn btn-ghost btn-sm text-red">إيقاف</button>
                 <?php else: ?><button name="status" value="approved" class="btn btn-ghost btn-sm">اعتماد</button><?php endif; ?></form></td></tr>

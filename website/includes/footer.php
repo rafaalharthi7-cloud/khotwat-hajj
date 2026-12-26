@@ -116,5 +116,6 @@ var khA11y = (function () {
     };
 })();
 </script>
+<?php require __DIR__ . '/assistant_widget.php'; ?>
 </body>
 </html>

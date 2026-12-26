@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $type) {
         unset($_SESSION['after_login']);
         // نرجّع المستخدم للصفحة اللي كان يبيها (مثل مسح QR) لو مسموحة لدوره
         if ($next && preg_match('#^/?[^/]#', $next) && preg_match('#(^|/)(scan|ticket|checkout|cart)\.php#', $next) && in_array($user['role'], ['pilgrim', 'driver'], true)) redirect($next);
-        if ($user['role'] === 'pilgrim' && !empty($_SESSION['booking_zone'])) redirect('checkout.php');
+        if ($user['role'] === 'pilgrim' && (!empty($_SESSION['booking_zone']) || !empty($_SESSION['booking_loc']))) redirect('checkout.php');
         redirect(home_for_role($user['role']));
     }
     $error = $msg;

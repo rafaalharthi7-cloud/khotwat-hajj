@@ -8,7 +8,7 @@ import '../../widgets/common.dart';
 import 'checkout_screen.dart';
 import '../../i18n.dart';
 
-/// اختيار المنطقة — نفس carts.php: تحديد الموقع تلقائيًا أو اختيار المنطقة، والنظام يختار العربة
+/// الخطوة 1 «وين أنت؟» — نفس carts.php: الحاج يحدد مكانه (GPS أو من القائمة) والعربة تجيه مع متطوع
 class ZonesScreen extends StatefulWidget {
   final VoidCallback onBooked;
   const ZonesScreen({super.key, required this.onBooked});
@@ -17,9 +17,13 @@ class ZonesScreen extends StatefulWidget {
 }
 
 class _ZonesScreenState extends State<ZonesScreen> {
-  Future<(List<Zone>, Booking?)>? future;
-  int? selected;
+  Future<(List<Map<String, dynamic>>, List<Zone>, Booking?)>? future;
+  final note = TextEditingController();
+  double? lat, lng;
+  int? placeId;
   String geoMsg = '';
+  bool locating = false, checking = false;
+  Map<String, dynamic>? preview;
 
   @override
   void initState() {
@@ -27,63 +31,71 @@ class _ZonesScreenState extends State<ZonesScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() => future = () async {
-          final zones = (await Api.I.zones()).where((z) => !z.isBusPoint && !z.isHajjPoint && !z.isHotel && !(z.type == 'mashair' && z.status == 'closed')).toList(); // نقاط الحافلات للتسليم فقط، والمشاعر المغلقة ما تنعرض
-          final (open, _) = await Api.I.booking();
-          return (zones, open);
-        }());
-    final (zones, _) = await future!;
-    if (selected == null || !zones.any((z) => z.id == selected && z.bookable)) {
-      setState(() => selected = zones.where((z) => z.bookable).firstOrNull?.id);
-    }
+  @override
+  void dispose() {
+    note.dispose();
+    super.dispose();
   }
 
-  Future<void> _locate(List<Zone> zones) async {
-    setState(() => geoMsg = 'جاري تحديد موقعك...');
+  Future<void> _load() async {
+    setState(() => future = () async {
+          final places = await Api.I.deliveryPlaces();
+          final zones = await Api.I.zones();
+          final (open, _) = await Api.I.booking();
+          return (places, zones, open);
+        }());
+  }
+
+  Future<void> _setPoint(double la, double ln) async {
+    setState(() {
+      lat = la;
+      lng = ln;
+      checking = true;
+      preview = null;
+    });
+    final p = await Api.I.deliveryPreview(la, ln);
+    if (!mounted) return;
+    setState(() {
+      preview = p;
+      checking = false;
+    });
+  }
+
+  Future<void> _locate() async {
+    setState(() {
+      locating = true;
+      geoMsg = 'نحدد موقعك…';
+      placeId = null;
+    });
     try {
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
-        setState(() => geoMsg = 'ما سمحت بتحديد الموقع، اختر المنطقة يدويًا.');
+        setState(() => geoMsg = 'ما سمحت بتحديد الموقع. اختر مكانك من القائمة.');
         return;
       }
-      final p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 12)));
-      Zone? best;
-      double? bd;
-      for (final z in zones) {
-        if (!z.bookable || z.lat == null) continue;
-        final d = (z.lat! - p.latitude) * (z.lat! - p.latitude) + (z.lng! - p.longitude) * (z.lng! - p.longitude);
-        if (bd == null || d < bd) {
-          bd = d;
-          best = z;
-        }
-      }
-      setState(() {
-        if (best != null) {
-          selected = best.id;
-          geoMsg = 'تم اختيار أقرب منطقة متاحة لك: ${best.name}';
-        } else {
-          geoMsg = 'ما لقينا منطقة متاحة قريبة، اختر منطقة يدويًا.';
-        }
-      });
+      final p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)));
+      setState(() => geoMsg = p.accuracy > 60 ? 'دقة الموقع ${p.accuracy.round()} م. اكتب وصف مكانك عشان المتطوع يلقاك.' : 'تم تحديد موقعك.');
+      await _setPoint(p.latitude, p.longitude);
     } catch (_) {
-      setState(() => geoMsg = 'لم نتمكن من تحديد موقعك، اختر المنطقة يدويًا.');
+      setState(() => geoMsg = 'ما قدرنا نحدد موقعك. اختر مكانك من القائمة.');
+    } finally {
+      if (mounted) setState(() => locating = false);
     }
   }
 
+  String _plural(int n, String one, String two, String few) => n == 1 ? '$one وحدة' : (n == 2 ? two : (n >= 3 && n <= 10 ? '$n $few' : '$n $one'));
+
   @override
   Widget build(BuildContext context) {
-    return AsyncBody<(List<Zone>, Booking?)>(
+    return AsyncBody<(List<Map<String, dynamic>>, List<Zone>, Booking?)>(
       future: future,
       onRefresh: _load,
       builder: (data) {
-        final (zones, open) = data;
-        const order = {'gate': 0, 'district': 1, 'mashair': 2};
-        final sorted = [...zones]..sort((a, b) {
-            final c = (order[a.type] ?? 1).compareTo(order[b.type] ?? 1);
-            return c != 0 ? c : a.name.compareTo(b.name);
-          });
+        final (places, zones, open) = data;
+        final ok = preview != null && preview!['ok'] != false && preview!['depot'] != null;
+        final depot = ok ? Map<String, dynamic>.from(preview!['depot']) : null;
+        const groups = {'hotel': 'الفنادق', 'bus': 'محطات الحافلات', 'gate': 'أبواب الحرم'};
         return ListView(padding: const EdgeInsets.all(16), children: [
           if (open == null) const BookingSteps(0),
           if (open != null)
@@ -109,47 +121,74 @@ class _ZonesScreenState extends State<ZonesScreen> {
               const Row(children: [
                 Icon(Icons.location_on, color: AppTheme.primaryColor),
                 SizedBox(width: 8),
-                Text('حدد نقطة استلام العربة', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                Expanded(child: Text('وين نوصّل لك العربة؟', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
               ]),
+              const SizedBox(height: 6),
+              const Text('ما تحتاج تروح لأي مكان. حدد مكانك، والمتطوع يجيب لك العربة من أقرب نقطة توزيع.', style: TextStyle(color: AppTheme.muted)),
               const SizedBox(height: 14),
-              Material(
-                color: AppTheme.soft,
-                borderRadius: BorderRadius.circular(16),
-                child: ListTile(
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  leading: const Icon(Icons.my_location, color: AppTheme.primaryColor),
-                  title: const Text('تحديد موقعي تلقائيًا', style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text('نختار لك أقرب منطقة فيها عربة متاحة'),
-                  trailing: const Icon(Icons.chevron_left),
-                  onTap: () => _locate(zones),
-                ),
-              ),
+              CustomButton(text: 'حدد موقعي تلقائيًا', icon: Icons.my_location, loading: locating, onPressed: locating ? null : _locate),
               if (geoMsg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(geoMsg, style: const TextStyle(color: AppTheme.muted, fontSize: 13))),
-              const SizedBox(height: 10),
-              const Text('أو اختر نقطة الاستلام', style: TextStyle(color: AppTheme.muted)),
-              for (var i = 0; i < sorted.length; i++) ...[
-                if (i == 0 || sorted[i].type != sorted[i - 1].type)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 14, bottom: 6),
-                    child: Text(Zone.groupTitles[sorted[i].type] ?? 'مناطق', style: const TextStyle(fontWeight: FontWeight.bold)),
-                  ),
-                _zoneTile(sorted[i]),
-              ],
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: AppTheme.soft, borderRadius: BorderRadius.circular(16)),
-                child: const Text('سيختار النظام عربة متاحة وسليمة في المنطقة المحددة ويحجزها لك تلقائيًا.', style: TextStyle(color: AppTheme.muted)),
+              const SizedBox(height: 14),
+              const Text('أو اختر مكانك من القائمة', style: TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              DropdownButtonFormField<int>(
+                isExpanded: true,
+                initialValue: placeId,
+                hint: const Text('— أنا عند… —'),
+                items: [
+                  for (final g in groups.entries)
+                    for (final p in places.where((p) => p['type'] == g.value || p['type'] == g.key))
+                      DropdownMenuItem(value: (p['id'] as num).toInt(), child: Text('${p['name']} (${g.value})', overflow: TextOverflow.ellipsis)),
+                ],
+                onChanged: (v) {
+                  if (v == null) return;
+                  final p = places.firstWhere((p) => (p['id'] as num).toInt() == v);
+                  setState(() {
+                    placeId = v;
+                    geoMsg = '';
+                    if (note.text.trim().isEmpty) note.text = 'عند ${p['name']}';
+                  });
+                  _setPoint((p['lat'] as num).toDouble(), (p['lng'] as num).toDouble());
+                },
               ),
               const SizedBox(height: 12),
+              TextField(
+                controller: note,
+                maxLength: 150,
+                decoration: const InputDecoration(labelText: 'وصف مكانك (يساعد المتطوع يلقاك بسرعة)', hintText: 'مثال: عند باب الفندق الرئيسي، لابس شماغ أحمر'),
+              ),
+              if (checking) const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator())),
+              if (preview != null && !ok) Notice(preview!['msg']?.toString() ?? 'هذا المكان خارج منطقة الخدمة.', error: true),
+              if (ok)
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(color: AppTheme.infoBg, borderRadius: BorderRadius.circular(14)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('عربتك بتجيك من «${depot!['zone_name']}»، تبعد عنك ${depot['distance_m']} م وفيها ${_plural((depot['carts_available'] as num).toInt(), 'عربة', 'عربتين', 'عربات')} متاحة.',
+                        style: const TextStyle(fontWeight: FontWeight.w600, height: 1.5)),
+                    if (preview!['fallback'] != null) Text('«${preview!['fallback']}» أقرب لك بس عرباتها محجوزة، فأخذنا من اللي بعدها.', style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
+                    const SizedBox(height: 4),
+                    Text(
+                      (preview!['volunteers_near'] ?? 0) > 0
+                          ? '${_plural((preview!['volunteers_near'] as num).toInt(), 'متطوع', 'متطوعَين', 'متطوعين')} متاحين قريب منك الحين.'
+                          : ((preview!['volunteers_online'] ?? 0) > 0 ? '${_plural((preview!['volunteers_online'] as num).toInt(), 'متطوع', 'متطوعَين', 'متطوعين')} متاحين في الحرم الحين.' : 'ما فيه متطوعين متاحين الحين، بنرسل طلبك أول ما يتوفر أحد.'),
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                  ]),
+                ),
+              const SizedBox(height: 4),
               CustomButton(
                 text: 'التالي',
                 icon: Icons.arrow_forward,
-                onPressed: selected == null || open != null
+                onPressed: !ok || open != null || lat == null
                     ? null
                     : () async {
-                        final z = zones.firstWhere((z) => z.id == selected);
-                        final booked = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => CheckoutScreen(zone: z)));
+                        final depotId = (depot!['zone_id'] as num).toInt();
+                        final z = zones.where((z) => z.id == depotId).firstOrNull;
+                        if (z == null) return;
+                        final booked = await Navigator.push<bool>(
+                            context, MaterialPageRoute(builder: (_) => CheckoutScreen(zone: z, loc: PickupLoc(lat!, lng!, note.text.trim()))));
                         if (booked == true) {
                           widget.onBooked();
                           _load();
@@ -159,39 +198,19 @@ class _ZonesScreenState extends State<ZonesScreen> {
               if (open != null) const Padding(padding: EdgeInsets.only(top: 8), child: Text('أنهِ حجزك الحالي قبل حجز جديد.', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted))),
             ]),
           ),
+          AppCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
+              Text('كيف توصلك العربة؟', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              SizedBox(height: 8),
+              Text('1. النظام يحجز لك عربة من أقرب نقطة توزيع لمكانك.', style: TextStyle(height: 1.7)),
+              Text('2. طلبك يوصل لأقرب المتطوعين أول 5 دقايق، وبعدها لكل متطوعي الحرم (أقصى انتظار 15 دقيقة).', style: TextStyle(height: 1.7)),
+              Text('3. تشوف اسم المتطوع وجواله والوقت المتوقع لوصوله.', style: TextStyle(height: 1.7)),
+              Text('4. لما يوصل، امسح QR الملصق على العربة من تذكرتك وتصير العربة معك.', style: TextStyle(height: 1.7)),
+              Text('5. لما تخلص، اضغط «أبي أسلّم العربة هنا» ويجيك متطوع يستلمها.', style: TextStyle(height: 1.7)),
+            ]),
+          ),
         ]);
       },
-    );
-  }
-
-  Widget _zoneTile(Zone z) {
-    final sel = z.id == selected;
-    return GestureDetector(
-      onTap: z.bookable ? () => setState(() => selected = z.id) : null,
-      child: Opacity(
-        opacity: z.bookable ? 1 : .55,
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: sel ? AppTheme.primaryLight : AppTheme.soft,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: sel ? AppTheme.olive : AppTheme.line, width: 1.5),
-          ),
-          child: Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(z.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                Text(
-                  z.bookable ? '${z.cartsAvailable} عربات متاحة${z.cartsMaintenance > 0 ? ' · ${z.cartsMaintenance} تحت الصيانة' : ''}' : z.blockReason,
-                  style: TextStyle(fontSize: 12, color: z.bookable ? const Color(0xFF3F4935) : AppTheme.red),
-                ),
-              ]),
-            ),
-            Icon(sel ? Icons.check_circle : Icons.circle_outlined, color: sel ? AppTheme.olive : const Color(0xFFD8CFBD)),
-          ]),
-        ),
-      ),
     );
   }
 }

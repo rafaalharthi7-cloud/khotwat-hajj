@@ -6,7 +6,7 @@ $list = list_notifications($me['user_id'], 50);
 mark_notifications_read($me['user_id']);
 $icons = ['overdue' => 'triangle-exclamation', 'expired' => 'clock', 'driver' => 'hand-holding-heart', 'trip' => 'route', 'driver_request' => 'bell',
           'volunteer' => 'user-check', 'staff' => 'id-badge', 'support' => 'headset', 'maintenance' => 'screwdriver-wrench', 'returned' => 'rotate-left', 'booking' => 'ticket',
-          'hajj' => 'kaaba', 'hajj_volunteer' => 'id-card', 'campaign' => 'people-group', 'collection' => 'location-dot', 'sos' => 'kit-medical'];
+          'hajj' => 'kaaba', 'hajj_volunteer' => 'id-card', 'campaign' => 'people-group', 'collection' => 'location-dot', 'sos' => 'kit-medical', 'delivery' => 'wheelchair', 'fleet' => 'warehouse'];
 $page_title = 'التنبيهات';
 require_once 'includes/header.php';
 ?>

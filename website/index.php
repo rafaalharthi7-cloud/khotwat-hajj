@@ -41,18 +41,18 @@ require_once 'includes/header.php';
 <div class="steps-grid">
     <div class="step-card">
         <div class="step-num">١</div>
-        <h3>اختر منطقتك</h3>
-        <p>اسمح بتحديد موقعك واختر المنطقة القريبة منك.</p>
+        <h3>حدد مكانك</h3>
+        <p>بالـ GPS أو بالدبوس على الخريطة أو من قائمة الفنادق ونقاط الحافلات، واكتب وصف بسيط لمكانك.</p>
     </div>
     <div class="step-card">
         <div class="step-num">٢</div>
-        <h3>النظام يختار لك العربة</h3>
-        <p>بعد اختيار المنطقة، يخصص لك النظام عربة متاحة وسليمة تلقائيًا دون اختيارها بنفسك.</p>
+        <h3>نحجز لك عربة من أقرب نقطة</h3>
+        <p>النظام يحجز عربة سليمة من أقرب باب للحرم، ولو خلصت ياخذ من النقطة اللي بعدها.</p>
     </div>
     <div class="step-card">
         <div class="step-num">٣</div>
-        <h3>امسح QR واستلمها</h3>
-        <p>خلال 30 دقيقة امسح QR المنطقة واستلم عربتك، ومع خيار متطوع «دفّاع» لو تحتاج مساعدة.</p>
+        <h3>المتطوع يجيبها لك</h3>
+        <p>أقرب متطوع ياخذ العربة ويجيك، وتشوفه على الخريطة. لما يوصل امسح QR العربة وتكون لك. وتقدر تطلبه يدفّك بعد.</p>
     </div>
     <div class="step-card">
         <div class="step-num">٤</div>
@@ -93,7 +93,7 @@ require_once 'includes/header.php';
 
 <section class="form-card" style="text-align:center;margin:10px auto 36px;max-width:700px;">
     <h2>جاهز تحجز عربتك؟</h2>
-    <p style="color:var(--muted);margin:12px 0 18px;">حدد موقعك، اختر المنطقة القريبة منك، ودع النظام يخصص لك عربة متاحة تلقائيًا.</p>
+    <p style="color:var(--muted);margin:12px 0 18px;">حدد مكانك، وأقرب متطوع يجيب لك العربة لين عندك.</p>
     <a href="carts.php" class="btn btn-primary btn-lg"><i class="fa-solid fa-wheelchair"></i> حجز عربة</a>
 </section>
 

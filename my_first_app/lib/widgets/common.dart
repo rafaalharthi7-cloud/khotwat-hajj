@@ -495,3 +495,76 @@ class HandoverSteps extends StatelessWidget {
     ]);
   }
 }
+
+
+/// مراحل توصيل العربة للحاج — نفس الموقع
+class DeliverySteps extends StatelessWidget {
+  final DeliveryLive d;
+  const DeliverySteps(this.d, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    if (d.stage == 'cancelled') return const Center(child: Text('أُلغي الطلب', style: TextStyle(color: AppTheme.red)));
+    final steps = [
+      (Icons.search, 'البحث عن متطوع'),
+      (Icons.how_to_reg, 'قبل المتطوع'),
+      (Icons.directions_walk, 'استلم العربة وفي الطريق'),
+      (Icons.location_on_outlined, 'وصل لمكانك'),
+      (Icons.handshake_outlined, 'استلمت العربة'),
+    ];
+    final cur = d.step;
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      for (var i = 0; i < steps.length; i++)
+        Expanded(
+          child: Column(children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: cur > i ? AppTheme.primaryColor : (cur == i ? AppTheme.secondaryColor : AppTheme.soft),
+              child: Icon(steps[i].$1, size: 18, color: cur >= i ? Colors.white : AppTheme.muted),
+            ),
+            const SizedBox(height: 4),
+            Text(steps[i].$2, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: cur == i ? FontWeight.bold : FontWeight.normal)),
+          ]),
+        ),
+    ]);
+  }
+}
+
+
+/// تاريخ الميلاد (YYYY-MM-DD) — نتحقق من العمر لأن الخدمة لكبار السن وذوي الاحتياجات الخاصة
+class BirthDateField extends StatelessWidget {
+  final String? value;
+  final ValueChanged<String> onChanged;
+  final bool required;
+  const BirthDateField({super.key, required this.value, required this.onChanged, this.required = false});
+  @override
+  Widget build(BuildContext context) {
+    final d = value == null ? null : DateTime.tryParse(value!);
+    int? age;
+    if (d != null) {
+      final n = DateTime.now();
+      age = n.year - d.year - ((n.month < d.month || (n.month == d.month && n.day < d.day)) ? 1 : 0);
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () async {
+          final picked = await showDatePicker(
+            context: context,
+            initialDate: d ?? DateTime(1960, 1, 1),
+            firstDate: DateTime(1900),
+            lastDate: DateTime.now(),
+            initialDatePickerMode: DatePickerMode.year,
+          );
+          if (picked != null) {
+            onChanged('${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}');
+          }
+        },
+        child: InputDecorator(
+          decoration: InputDecoration(labelText: required ? '${tr('تاريخ الميلاد')} *' : tr('تاريخ الميلاد'), prefixIcon: const Icon(Icons.cake_outlined)),
+          child: Text(d == null ? 'اختر التاريخ' : '${value!}${age != null ? '  ($age ${tr('سنة')})' : ''}', textDirection: TextDirection.ltr),
+        ),
+      ),
+    );
+  }
+}

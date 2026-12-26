@@ -13,6 +13,8 @@ function nav_link($href, $icon, $label, $page) {
 <html lang="<?php echo current_lang(); ?>" dir="<?php echo current_lang() === 'en' ? 'ltr' : 'rtl'; ?>" data-needs="<?php echo e($__u['access_needs'] ?? ''); ?>">
 <head>
 <meta charset="UTF-8">
+<script>/* على استضافة InfinityFree: أي أحد يفتح http ننقله لـ https (الـ GPS والمايك يحتاجون رابط آمن). المتصفح يعرف بروتوكوله، فما فيه حلقة تحويل */
+if (location.protocol === 'http:' && /(^|\.)site\.je$/.test(location.hostname)) location.replace('https://' + location.host + location.pathname + location.search + location.hash);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#292A27">
 <meta name="description" content="<?php echo e($page_description ?? 'خطوة حاج: احجز عربة مجانية لكبار السن وذوي الإعاقة عند أبواب المسجد الحرام، مع متطوع يدفعها وتسليم في مكانك. موقع وتطبيق بقاعدة بيانات واحدة.'); ?>">
@@ -53,6 +55,7 @@ try { var a = JSON.parse(localStorage.getItem('kh_a11y') || 'null'), r = documen
         <nav class="main-nav">
             <?php if (is_staff_role($__role)): ?>
                 <?php echo nav_link('ops.php', 'gauge-high', 'لوحة العمليات', $__page); ?>
+                <?php echo nav_link('ops_live.php', 'map-location-dot', 'الخريطة الحية', $__page); ?>
                 <?php echo nav_link('ops_trips.php', 'route', 'إسناد الرحلات', $__page); ?>
                 <?php if (staff_can($__role, 'support')) echo nav_link('ops_support.php', 'headset', 'رسائل الدعم', $__page); ?>
                 <?php if (staff_can($__role, 'volunteers')) echo nav_link('ops_volunteers.php', 'person-walking-luggage', 'المتطوعين', $__page); ?>
@@ -73,7 +76,7 @@ try { var a = JSON.parse(localStorage.getItem('kh_a11y') || 'null'), r = documen
             <?php else: ?>
                 <?php echo nav_link('index.php', 'house', t('nav_home'), $__page); ?>
                 <?php echo nav_link('carts.php', 'location-dot', t('nav_carts'), $__page); ?>
-                <?php if ($__role === 'pilgrim'): ?><?php echo nav_link('profile.php', 'ticket', t('nav_cart'), $__page); ?><?php echo nav_link('assistant.php', 'microphone', 'المساعد الصوتي (تجريبي)', $__page); ?><?php endif; ?>
+                <?php if ($__role === 'pilgrim'): ?><?php echo nav_link('profile.php', 'ticket', t('nav_cart'), $__page); ?><?php endif; ?>
                 <?php echo nav_link('map.php', 'map-location-dot', t('nav_map'), $__page); ?>
                 <?php echo nav_link('about.php', 'users', t('nav_about'), $__page); ?>
                 <?php echo nav_link('ratings.php', 'star', t('nav_ratings'), $__page); ?>

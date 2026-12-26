@@ -191,13 +191,39 @@ class Api {
 
   // ---------------- المساعد الصوتي (ذكاء اصطناعي) ----------------
   /// يرسل كلام الحاج (بعد تحويله لنص) أو تأكيد إجراء، ويرجع: reply, intent, action?, open?
-  Future<Map<String, dynamic>> assistant({String? text, Map<String, dynamic>? confirm, double? lat, double? lng}) =>
-      post('assistant.php', {'text': ?text, 'confirm': ?confirm, 'lang': L.I.lang, 'lat': ?lat, 'lng': ?lng});
+  Future<Map<String, dynamic>> assistant({String? text, Map<String, dynamic>? confirm, double? lat, double? lng, String? step, Map<String, dynamic>? ctx}) =>
+      post('assistant.php', {'text': ?text, 'confirm': ?confirm, 'lang': L.I.lang, 'lat': ?lat, 'lng': ?lng, 'step': ?step, 'ctx': ?ctx});
 
   // ---------------- الحاج ----------------
   /// dropoff: {dropoff_type: zone|bus|hotel|other, dropoff_zone_id, dropoff_place}
-  Future<ApiResult> createBooking(int zoneId, bool wantDriver, [Map<String, dynamic> dropoff = const {}]) =>
-      send('create_booking.php', {'zone_id': zoneId, 'want_driver': wantDriver, 'accept_terms': true, ...dropoff});
+  /// loc: مكان الحاج (العربة تجيه). zoneId: نقطة التوزيع (احتياط لو ما فيه موقع)
+  Future<ApiResult> createBooking(int zoneId, bool wantDriver, [Map<String, dynamic> dropoff = const {}, PickupLoc? loc]) =>
+      send('create_booking.php', {
+        'zone_id': zoneId,
+        'want_driver': wantDriver,
+        'accept_terms': true,
+        ...dropoff,
+        if (loc != null) ...{'lat': loc.lat, 'lng': loc.lng, 'place_note': loc.note},
+      });
+
+  /// الأماكن المعروفة داخل منطقة الخدمة (فنادق، محطات حافلات، أبواب الحرم)
+  Future<List<Map<String, dynamic>>> deliveryPlaces() async =>
+      List<Map<String, dynamic>>.from((await get('delivery.php?places=1'))['places'] as List);
+
+  /// معاينة قبل الحجز: أقرب نقطة فيها عربات + المتطوعين القريبين. لو المكان خارج منطقة الخدمة يرجّع ok=false مع الرسالة
+  Future<Map<String, dynamic>> deliveryPreview(double lat, double lng) async {
+    try {
+      return await get('delivery.php?lat=$lat&lng=$lng');
+    } on ApiException catch (e) {
+      return {'ok': false, 'msg': e.message};
+    }
+  }
+
+  /// التتبع الحي لطلب التوصيل: المرحلة، المتطوع وموقعه، المسافة والوقت المتوقع
+  Future<DeliveryLive?> deliveryLive(int bookingId) async {
+    final r = await get('delivery.php?booking_id=$bookingId');
+    return r['live'] == null ? null : DeliveryLive.fromJson(Map<String, dynamic>.from(r['live']), r['stage_label']?.toString() ?? '');
+  }
 
   /// «أبي أسلّم العربة هنا»: يرسل موقع الحاج والمتطوعين القريبين يجون يستلمونها
   Future<ApiResult> handover(int bookingId, {double? lat, double? lng, String condition = 'good', String? note}) =>
@@ -214,7 +240,7 @@ class Api {
     return (r['bookings'] as List).map((b) => Booking.fromJson(b)).toList();
   }
 
-  /// action: pickup | return | handover | cancel | request_driver | rate
+  /// action: confirm_cart(code) | update_location(lat,lng,note) | pickup | return | handover | cancel | request_driver | rate
   Future<ApiResult> bookingAction(int bookingId, String action, [Map<String, dynamic> extra = const {}]) =>
       send('booking.php', {'booking_id': bookingId, 'action': action, ...extra});
 

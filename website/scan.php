@@ -36,6 +36,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $tripCart && $cart && ($_POST['acti
     if ($ok) { flash($msg); redirect('driver_requests.php'); }
     $error = $msg;
 }
+// الحاج يمسح QR العربة اللي جابها له المتطوع (توصيل العربة لمكانه)
+$pilDel = $me['role'] === 'pilgrim' && $b && booking_is_delivery($b) && $b['status'] === 'pending_pickup';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pilDel && $cart && ($_POST['action'] ?? '') === 'confirm_cart') {
+    csrf_check();
+    [$ok, $msg] = pilgrim_confirm_cart($me['user_id'], $b['booking_id'], $code);
+    if ($ok) { flash($msg); redirect('ticket.php?id=' . $b['booking_id']); }
+    $error = $msg;
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $coll && ($_POST['action'] ?? '') === 'collect') {
     csrf_check();
     [$ok, $msg] = collection_finish($me['user_id'], $coll['collection_id'], $code);
@@ -80,7 +88,22 @@ require_once 'includes/header.php';
         </script>
 
     <?php elseif ($cart): ?>
-        <?php if ($tripCart): ?>
+        <?php if ($pilDel): $tst = trip_by_booking((int)$b['booking_id'])['stage'] ?? null; ?>
+        <?php if ($tst === 'cart_assigned'): ?>
+        <form method="POST" class="form-card">
+            <?php echo csrf_field(); ?>
+            <input type="hidden" name="code" value="<?php echo e($code); ?>"><input type="hidden" name="action" value="confirm_cart">
+            <div class="big-icon"><i class="fa-solid fa-wheelchair"></i></div>
+            <h3 class="center">استلام العربة رقم <?php echo (int)$cart['cart_id']; ?></h3>
+            <p class="center muted">تأكد إن المتطوع سلّمك العربة، وبعدها تصير معك لمدة <?php echo RETURN_DUE_HOURS; ?> ساعات.</p>
+            <button class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-circle-check"></i> استلمت العربة</button>
+        </form>
+        <?php else: ?>
+        <div class="form-card empty-state"><i class="fa-solid fa-hourglass-half"></i>
+            <p>المتطوع لسّا ما استلم عربتك من نقطة التوزيع. لما يوصلك بالعربة امسح الـ QR الملصق عليها.</p>
+            <a href="ticket.php?id=<?php echo (int)$b['booking_id']; ?>" class="btn btn-outline">رجوع لتذكرتي</a></div>
+        <?php endif; ?>
+        <?php elseif ($tripCart): ?>
         <form method="POST" class="form-card">
             <?php echo csrf_field(); ?>
             <input type="hidden" name="code" value="<?php echo e($code); ?>"><input type="hidden" name="action" value="trip_cart">
@@ -125,6 +148,11 @@ require_once 'includes/header.php';
             <p>ما عندك حجز مفتوح حاليًا.</p>
             <?php if ($me['role'] === 'pilgrim'): ?><a href="carts.php" class="btn btn-primary">احجز عربة</a><?php endif; ?>
         </div>
+
+    <?php elseif ($pilDel): ?>
+        <div class="form-card empty-state"><i class="fa-solid fa-person-walking-luggage"></i>
+            <p>ما تحتاج تروح لنقطة التوزيع: المتطوع بيجيب لك العربة لمكانك. لما يوصل امسح الـ QR الملصق على العربة نفسها.</p>
+            <a href="ticket.php?id=<?php echo (int)$b['booking_id']; ?>" class="btn btn-primary">تابع المتطوع في تذكرتك</a></div>
 
     <?php elseif ($b['status'] === 'pending_pickup'): ?>
         <form method="POST" class="form-card">

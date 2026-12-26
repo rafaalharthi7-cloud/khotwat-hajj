@@ -30,6 +30,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
   final List<_Msg> msgs = [];
   bool sttReady = false, listening = false, busy = false;
   Map<String, dynamic>? pending; // إجراء ينتظر التأكيد (حجز / إلغاء / تسليم)
+  // الحجز خطوة بخطوة: مع دفّاع أو بدون ← موقعي أو أقرب باب ← تأكيد
+  List<Map<String, dynamic>> choices = [];
+  String step = '';
+  Map<String, dynamic> ctx = {};
   Position? pos;
 
   static final _yes = RegExp(r'^(نعم|ايوه|إيوه|ايه|إيه|اي|أكد|اكد|تمام|موافق|yes|yeah|ok|okay|confirm|sure)', caseSensitive: false);
@@ -40,8 +44,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     super.initState();
     _initStt();
     _locate();
-    msgs.add(_Msg(tr('أهلًا بك. قل مثلًا: «احجز عربة من باب الملك فهد مع متطوع»، أو «فندقي في العزيزية، وين أنزل من الباص؟».'), false));
-    msgs.add(_Msg(tr('المساعد تجريبي وقد يخطئ في الفهم، فراجع الطلب قبل التأكيد.'), false));
+    msgs.add(_Msg(tr('أهلًا بك، كيف أقدر أساعدك؟'), false));
   }
 
   Future<void> _initStt() async {
@@ -102,17 +105,31 @@ class _AssistantScreenState extends State<AssistantScreen> {
     _add(text, true);
     if (pending != null && _yes.hasMatch(text)) return _confirm();
     if (pending != null && _no.hasMatch(text)) {
-      setState(() => pending = null);
+      setState(() {
+        pending = null;
+        choices = [];
+        step = '';
+      });
       _reply(tr('تمام، ما سويت شي.'));
       return;
     }
-    await _send(text: text);
+    final gps = RegExp(r'(موقعي|مكاني|اقرب|أقرب|here|nearest|my location)', caseSensitive: false).hasMatch(text);
+    setState(() => choices = []);
+    await _send(text: text, needLoc: gps);
+  }
+
+  Future<void> _pick(Map<String, dynamic> c) async {
+    if (busy) return;
+    _add((c['label'] ?? '').toString(), true);
+    setState(() => choices = []);
+    final a = c['action'] is Map ? Map<String, dynamic>.from(c['action']) : <String, dynamic>{};
+    await _send(confirm: a, needLoc: c['gps'] == true || a['use_gps'] == true);
   }
 
   Future<void> _confirm() async {
     final a = pending;
     setState(() => pending = null);
-    if (a != null) await _send(confirm: a);
+    if (a != null) await _send(confirm: a, needLoc: a['use_gps'] == true);
   }
 
   void _reply(String t) {
@@ -120,12 +137,30 @@ class _AssistantScreenState extends State<AssistantScreen> {
     AppA11y.I.speak(t);
   }
 
-  Future<void> _send({String? text, Map<String, dynamic>? confirm}) async {
+  Future<void> _send({String? text, Map<String, dynamic>? confirm, bool needLoc = false}) async {
     setState(() => busy = true);
     try {
-      final r = await Api.I.assistant(text: text, confirm: confirm, lat: pos?.latitude, lng: pos?.longitude);
+      if (needLoc) await _locate();
+      final r = await Api.I.assistant(
+        text: text,
+        confirm: confirm,
+        lat: pos?.latitude,
+        lng: pos?.longitude,
+        step: text != null && step.isNotEmpty ? step : null,
+        ctx: text != null && step.isNotEmpty ? ctx : null,
+      );
       if (!mounted) return;
-      setState(() => pending = r['action'] is Map ? Map<String, dynamic>.from(r['action']) : null);
+      setState(() {
+        pending = r['action'] is Map ? Map<String, dynamic>.from(r['action']) : null;
+        step = (r['step'] ?? '').toString();
+        ctx = r['ctx'] is Map ? Map<String, dynamic>.from(r['ctx']) : {};
+        choices = pending == null && r['choices'] is List
+            ? [
+                for (final c in r['choices'])
+                  if (c is Map) Map<String, dynamic>.from(c),
+              ]
+            : [];
+      });
       _reply((r['reply'] ?? '').toString());
       final open = r['open'];
       if (open == 'ticket' && r['done'] == true) {
@@ -148,97 +183,128 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const examples = ['احجز عربة من أقرب باب مع متطوع', 'فندقي في العزيزية، وين أنزل من الباص؟', 'وين حجزي؟', 'أبي أسلّم العربة'];
     return Scaffold(
       appBar: AppBar(
-        title: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Text('المساعد الصوتي'),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(color: AppTheme.secondaryColor, borderRadius: BorderRadius.circular(20)),
-            child: const Text('تجريبي', style: TextStyle(fontSize: 11, color: Colors.white)),
-          ),
-        ]),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('المساعد الصوتي'),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(color: AppTheme.secondaryColor, borderRadius: BorderRadius.circular(20)),
+              child: const Text('تجريبي', style: TextStyle(fontSize: 11, color: Colors.white)),
+            ),
+          ],
+        ),
       ),
-      body: Column(children: [
-        Expanded(
-          child: ListView.builder(
-            controller: _scroll,
-            padding: const EdgeInsets.all(16),
-            itemCount: msgs.length,
-            itemBuilder: (c, i) {
-              final m = msgs[i];
-              return Align(
-                alignment: m.me ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.8),
-                  decoration: BoxDecoration(color: m.me ? AppTheme.soft : AppTheme.primaryColor, borderRadius: BorderRadius.circular(16)),
-                  child: Text(m.text, style: TextStyle(color: m.me ? AppTheme.text : Colors.white, height: 1.5)),
-                ),
-              );
-            },
-          ),
-        ),
-        if (pending != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(children: [
-              Expanded(child: CustomButton(text: 'تأكيد', icon: Icons.check, onPressed: _confirm)),
-              const SizedBox(width: 10),
-              Expanded(child: CustomButton(text: 'إلغاء', outlined: true, onPressed: () => setState(() => pending = null))),
-            ]),
-          ),
-        SizedBox(
-          height: 46,
-          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsetsDirectional.only(start: 64, end: 12), children: [
-            for (final e in examples)
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: ActionChip(label: Text(e), onPressed: busy ? null : () => _handle(tr(e)))),
-          ]),
-        ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-            child: Row(children: [
-              Expanded(
-                child: TextField(
-                  controller: _input,
-                  textInputAction: TextInputAction.send,
-                  decoration: InputDecoration(hintText: tr('اكتب طلبك…'), isDense: true),
-                  onSubmitted: (v) {
-                    _input.clear();
-                    _handle(v);
-                  },
-                ),
-              ),
-              const SizedBox(width: 10),
-              Semantics(
-                button: true,
-                label: tr(listening ? 'إيقاف الاستماع' : 'تحدث'),
-                child: GestureDetector(
-                  onTap: busy ? null : _listen,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: 62,
-                    height: 62,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: listening ? AppTheme.red : AppTheme.primaryColor,
-                      boxShadow: [BoxShadow(color: (listening ? AppTheme.red : AppTheme.primaryColor).withValues(alpha: 0.35), blurRadius: listening ? 18 : 8)],
-                    ),
-                    child: busy
-                        ? const Padding(padding: EdgeInsets.all(18), child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                        : Icon(listening ? Icons.stop : Icons.mic, color: Colors.white, size: 30),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView.builder(
+              controller: _scroll,
+              padding: const EdgeInsets.all(16),
+              itemCount: msgs.length,
+              itemBuilder: (c, i) {
+                final m = msgs[i];
+                return Align(
+                  alignment: m.me ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.8),
+                    decoration: BoxDecoration(color: m.me ? AppTheme.soft : AppTheme.primaryColor, borderRadius: BorderRadius.circular(16)),
+                    child: Text(m.text, style: TextStyle(color: m.me ? AppTheme.text : Colors.white, height: 1.5)),
                   ),
-                ),
-              ),
-            ]),
+                );
+              },
+            ),
           ),
-        ),
-      ]),
+          if (pending != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: CustomButton(text: 'تأكيد', icon: Icons.check, onPressed: _confirm),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: CustomButton(text: 'لا', outlined: true, onPressed: () => setState(() => pending = null)),
+                  ),
+                ],
+              ),
+            ),
+          if (pending == null && choices.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final c in choices)
+                    SizedBox(
+                      width: c['gps'] == true ? double.infinity : (MediaQuery.of(context).size.width - 40) / 2,
+                      child: c['gps'] == true
+                          ? CustomButton(text: (c['label'] ?? '').toString(), icon: Icons.my_location, onPressed: busy ? null : () => _pick(c))
+                          : CustomButton(text: (c['label'] ?? '').toString(), outlined: true, onPressed: busy ? null : () => _pick(c)),
+                    ),
+                ],
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: const Text('تجريبي وقد يخطئ، راجع الطلب قبل التأكيد', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _input,
+                      textInputAction: TextInputAction.send,
+                      decoration: InputDecoration(hintText: tr('اكتب هنا… مثل: احجز عربة'), isDense: true),
+                      onSubmitted: (v) {
+                        _input.clear();
+                        _handle(v);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Semantics(
+                    button: true,
+                    label: tr(listening ? 'إيقاف الاستماع' : 'تحدث'),
+                    child: GestureDetector(
+                      onTap: busy ? null : _listen,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        width: 62,
+                        height: 62,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: listening ? AppTheme.red : AppTheme.primaryColor,
+                          boxShadow: [
+                            BoxShadow(color: (listening ? AppTheme.red : AppTheme.primaryColor).withValues(alpha: 0.35), blurRadius: listening ? 18 : 8),
+                          ],
+                        ),
+                        child: busy
+                            ? const Padding(
+                                padding: EdgeInsets.all(18),
+                                child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                              )
+                            : Icon(listening ? Icons.stop : Icons.mic, color: Colors.white, size: 30),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

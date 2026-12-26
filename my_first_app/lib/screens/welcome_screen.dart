@@ -118,9 +118,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const SectionTitle('رحلتك مع خطوة حاج', icon: Icons.route),
-              _step('١', 'اختر منطقتك', 'حدد موقعك أو اختر المنطقة القريبة منك.'),
-              _step('٢', 'النظام يختار لك العربة', 'يخصص لك عربة متاحة وسليمة تلقائيًا.'),
-              _step('٣', 'امسح QR واستلمها', 'خلال ${info?.pickupTimeoutMin ?? 30} دقيقة امسح QR المنطقة واستلم عربتك.'),
+              _step('١', 'حدد مكانك', 'بالـ GPS أو من قائمة الفنادق ونقاط الحافلات، واكتب وصف بسيط لمكانك.'),
+              _step('٢', 'نحجز لك عربة من أقرب نقطة', 'النظام يحجز عربة سليمة من أقرب باب للحرم، ولو خلصت ياخذ من النقطة اللي بعدها.'),
+              _step('٣', 'المتطوع يجيبها لك', 'أقرب متطوع ياخذ العربة ويجيك. لما يوصل امسح QR العربة وتكون لك.'),
               _step('٤', 'سلّمها في مكانك', 'خلال ${info?.returnDueHours ?? 4} ساعات: اضغط «أبي أسلّم العربة هنا» في الفندق أو نقطة الحافلات، وأقرب متطوع يستلمها.'),
               const SectionTitle('لماذا خطوة حاج؟', icon: Icons.volunteer_activism),
               _service(Icons.accessible_forward, 'عربات مجهّزة وآمنة', 'جميع العربات مملوكة لخطوة حاج وتُفحص قبل كل استخدام.'),
